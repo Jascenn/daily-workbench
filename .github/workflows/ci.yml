@@ -6,12 +6,21 @@ on:
   pull_request:
 
 jobs:
-  # 兼容名 job：分支保护的必过检查仍要求「Logic tests (491 assertions)」这个历史检查名。
+  # ⚠️ 这个 job 名是分支保护的必过检查名，改名会卡住合并。不要动。
+  # 名字里的「491 assertions」是历史数字：它以前只跑 test -f / grep -q，
+  # 写着断言数却一条断言都不跑。现在跑真的逻辑套件，真实条数见 job 日志。
   logic-compat:
     name: Logic tests (491 assertions)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
       - name: Key files present
         run: |
           test -f workbench.html
@@ -21,6 +30,15 @@ jobs:
           test -f scripts/build-workbench.py
           grep -q "function newsReaderBlocksHTML" workbench.html
           grep -q "function openNewsReader" workbench.html
+
+      # 逻辑套件读 data.json / sections.json / social.json，而这三份不入库（含个人收益）。
+      # 所以 CI 现场生成夹具：结构合法、规模足够，正文全部带 [CI fixture] 标记。
+      # 生成器默认拒绝覆盖非夹具文件，这里显式 --out 到仓库根（CI 上是空目录，安全）。
+      - name: Generate CI fixture
+        run: python3 scripts/tests/make-fixture.py --out .
+
+      - name: Run logic suite
+        run: node scripts/tests/test-workbench-logic.mjs
 
   python:
     name: Python compile check

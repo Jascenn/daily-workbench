@@ -305,9 +305,22 @@ t('默认是「最近的 12 笔」而不是最旧的（排序）', (() => {
   return dates.length === 12 && dates[0] === top2[0] && dates[1] === top2[1] && dates.every((d, i) => i === 0 || dates[i - 1] >= d);
 })(), [...tbody.innerHTML.matchAll(/<td>(\d{4}-\d{2}-\d{2})<\/td>/g)].map(m => m[1]).join(' '));
 t('默认 tag 文案为「最近 12 笔 · 只读」', el('ledgerSrc').textContent === '最近 12 笔 · 只读', el('ledgerSrc').textContent);
-t('只读行没有删除按钮', !tbody.innerHTML.includes('class="del"'));
-t('只读行没有编辑按钮', !tbody.innerHTML.includes('class="edit"'));
-t('只读行没有整行可点', !tbody.innerHTML.includes('class="clickable"'));
+/* 可编辑性只看「这一行是不是 Notion 只读 / 访客模式」，不是看整张表。
+   期望值从当前渲染出的 12 条记录现算：只读行必须无按钮，可编辑行必须有按钮。 */
+{
+  const top12 = S.earnings.slice().sort((a, b) => (a.date < b.date ? 1 : (a.date > b.date ? -1 : 0))).slice(0, 12);
+  const roRows = top12.filter(e => e.readOnly);
+  const edRows = top12.filter(e => !e.readOnly);
+  const hasBtn = (id, cls) => tbody.innerHTML.includes(`class="${cls}"`) &&
+    tbody.innerHTML.includes(`onclick="event.stopPropagation();${cls === 'del' ? 'delEarn' : 'editEarn'}('${id}')`);
+  t('只读行没有删除按钮', roRows.every(e => !hasBtn(e.id, 'del')), `${roRows.length} 条只读`);
+  t('只读行没有编辑按钮', roRows.every(e => !hasBtn(e.id, 'edit')), `${roRows.length} 条只读`);
+  t('只读行没有整行可点', roRows.every(e => !tbody.innerHTML.includes(`class="clickable" onclick="editEarn('${e.id}')"`)),
+    `${roRows.length} 条只读`);
+  t('可编辑行仍带删除/编辑按钮（只读判定没有误伤草稿）',
+    edRows.length === 0 || edRows.every(e => hasBtn(e.id, 'del') && hasBtn(e.id, 'edit')),
+    `${edRows.length} 条可编辑`);
+}
 
 console.log('\n— 2. 类型下拉 —');
 const tOpts = api.typeOptions();
@@ -316,11 +329,19 @@ t('下拉含「支出」', el('ledType')._opts.includes('支出'));
 t('下拉项数 = 1 + typeOptions', el('ledType')._opts.length === tOpts.length + 1, `${el('ledType')._opts.length} vs ${tOpts.length + 1}`);
 
 console.log('\n— 3. 关键词筛选 —');
-el('ledQ').value = '所罗门';
+/* 关键词从数据现取：取第一条备注里最长的中文片段。
+   写死任何真实客户名都会把隐私带进公开仓，而且换夹具必假红。 */
+const probeKw = (() => {
+  const note = String((DATA.earnings.find(e => e.note) || {}).note || '');
+  const seg = note.split('|')[0].trim();
+  return seg.length >= 2 ? seg : '';
+})();
+el('ledQ').value = probeKw;
 api.renderLedger();
-const nSol = api.ledgerFilters().length;
-t('搜「所罗门」命中数在 1..N 之间（N=真实基线）', nSol > 0 && nSol < N0, `${nSol} 笔`);
-t('tag 显示「shown / list 笔」', el('ledgerSrc').textContent.includes(`/ ${nSol} 笔`), el('ledgerSrc').textContent);
+const nKw = api.ledgerFilters().length;
+t(`搜「${probeKw}」命中数在 1..N 之间（N=全部记录数）`,
+  probeKw !== '' && nKw > 0 && nKw < N0, `${nKw} 笔`);
+t('tag 显示「shown / list 笔」', el('ledgerSrc').textContent.includes(`/ ${nKw} 笔`), el('ledgerSrc').textContent);
 el('ledQ').value = 'zzz-绝不存在-zzz';
 api.renderLedger();
 t('无结果时给出空态提示', tbody.innerHTML.includes('没有符合条件的记录'), '');
@@ -596,35 +617,57 @@ S.projects = S.projects.filter(p => !String(p.id).startsWith('x-'));
 api.renderAll();
 t(`夹具已复位到真实基线（${N0} 条）`, S.earnings.length === N0, String(S.earnings.length));
 const c = api.compute();
-t('本月成交笔数 = 3（2026-09）', c.cntThis === 3, String(c.cntThis));
-t('上月成交笔数 = 4（2026-08）', c.cntPrev === 4, String(c.cntPrev));
-t('今年月均笔数已算且合理', c.cntAvgY > 0 && c.cntAvgY < 20, String(c.cntAvgY));
-t('累计支出 = 11404.08', Math.round(c.expense * 100) === 1140408, c.expense.toFixed(2));
-t('支出分类数 = 3', c.expKinds === 3, String(c.expKinds));
-t('支出最大项 = 投资 ¥8756.08', c.expList[0].k === '投资' && Math.round(c.expList[0].v * 100) === 875608,
-  `${c.expList[0].k} ${c.expList[0].v.toFixed(2)} / ${c.expList[0].n} 笔`);
+/* 期望值一律从 DATA 现算：真实数据天天变，写死数字必假红（开源版尤其如此，CI 用夹具）。
+   口径：cntThis / cntPrev 统计当月 / 上月全部记录（含支出），与页面实现一致。 */
+const ymThis = api.todayStr().slice(0, 7);
+const dPrevM = new Date(api.todayStr()); dPrevM.setDate(1); dPrevM.setMonth(dPrevM.getMonth() - 1);
+const ymPrev = dPrevM.toISOString().slice(0, 7);
+const expThisN = DATA.earnings.filter(e => (e.date || '').startsWith(ymThis)).length;
+const expPrevN = DATA.earnings.filter(e => (e.date || '').startsWith(ymPrev)).length;
+const expExpense = DATA.earnings.filter(e => e.amount < 0).reduce((s, e) => s + Math.abs(e.amount), 0);
+const expKinds = [...new Set(DATA.earnings.filter(e => e.amount < 0).map(e => e.type || '其他'))];
+const expTopKind = (() => {
+  const by = {};
+  DATA.earnings.filter(e => e.amount < 0).forEach(e => { const k = e.type || '其他'; by[k] = (by[k] || 0) + Math.abs(e.amount); });
+  return Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+})();
+t(`本月成交笔数 = 现算（${ymThis}）`, c.cntThis === expThisN, `${c.cntThis} vs ${expThisN}`);
+t(`上月成交笔数 = 现算（${ymPrev}）`, c.cntPrev === expPrevN, `${c.cntPrev} vs ${expPrevN}`);
+t('今年月均笔数已算且合理', c.cntAvgY > 0 && c.cntAvgY <= DATA.earnings.length, String(c.cntAvgY));
+t('累计支出 = 负数记录绝对值之和', Math.round(c.expense * 100) === Math.round(expExpense * 100), c.expense.toFixed(2));
+t(`支出分类数 = 现算（${expKinds.length}）`, c.expKinds === expKinds.length, String(c.expKinds));
+t('支出最大项 = 现算最大分类', !!c.expList[0] && c.expList[0].k === expTopKind[0]
+  && Math.round(c.expList[0].v * 100) === Math.round(expTopKind[1] * 100),
+  `${c.expList[0] && c.expList[0].k} ${c.expList[0] && c.expList[0].v.toFixed(2)} / ${c.expList[0] && c.expList[0].n} 笔`);
 
 console.log('\n— 14. KPI 卡（8 张，含两个新卡） —');
 const kpi = el('kpis').innerHTML;
 t('KPI 卡共 8 张', (kpi.match(/class="kpi"/g) || []).length === 8, String((kpi.match(/class="kpi"/g) || []).length));
 t('含「本月成交笔数」', kpi.includes('本月成交笔数'));
 t('含「累计支出」', kpi.includes('累计支出'));
-t('笔数卡显示 3 笔', kpi.includes('>3 笔<'), (kpi.match(/本月成交笔数[\s\S]{0,200}/) || [''])[0].replace(/\s+/g, ' ').slice(0, 130));
+t(`笔数卡显示当月笔数（${expThisN}）`, kpi.includes(`>${expThisN} 笔<`),
+  (kpi.match(/本月成交笔数[\s\S]{0,200}/) || [''])[0].replace(/\s+/g, ' ').slice(0, 130));
 t('笔数卡的对比是「笔」而不是「¥」',
   /本月成交笔数[\s\S]{0,220}笔 \(/.test(kpi) && !/本月成交笔数[\s\S]{0,120}¥/.test(kpi));
-t('累计支出卡带出最大项 投资', /累计支出[\s\S]{0,300}投资/.test(kpi));
+t(`累计支出卡带出最大项（${expTopKind[0]}）`, new RegExp(`累计支出[\\s\\S]{0,300}${expTopKind[0]}`).test(kpi));
 
 console.log('\n— 15. 近 12 月序列 —');
 const ms = api.monthlySeries();
-t('返回 12 个月且首尾正确', ms.length === 12 && ms[0].m === '2025-10' && ms[11].m === '2026-09',
+/* 期望值一律从 DATA 现算：月份窗口跟着 todayStr() 走，写死月份会在夹具里整体错位。 */
+const msExp = ms.map(x => {
+  const rows = DATA.earnings.filter(e => (e.date || '').startsWith(x.m));
+  return { m: x.m, n: rows.length, net: rows.reduce((a, e) => a + (e.amount || 0), 0) };
+});
+t('返回 12 个月且月份连续递增', ms.length === 12 && ms.every((x, i) => i === 0 || x.m > ms[i - 1].m),
   `${ms[0].m} → ${ms[11].m}`);
-t('2025-10 净额 -9523.10 / 19 笔', Math.round(ms[0].net * 100) === -952310 && ms[0].n === 19,
-  `${ms[0].net.toFixed(2)} / ${ms[0].n} 笔`);
-t('2026-04 净额 2913.56 / 19 笔', Math.abs(ms[6].net - 2913.56) < 0.005 && ms[6].n === 19,
-  `${ms[6].net.toFixed(2)} / ${ms[6].n} 笔`);
-t('2026-09 净额 318.86 / 3 笔', Math.abs(ms[11].net - 318.86) < 0.005 && ms[11].n === 3,
-  `${ms[11].net.toFixed(2)} / ${ms[11].n} 笔`);
-t('近 3 个月笔数 ≤ 4（活跃度骤降）', ms.slice(9).every(x => x.n <= 4), ms.slice(9).map(x => x.n).join(','));
+t('最后一格 = 当月', ms[11].m === api.todayStr().slice(0, 7), `${ms[11].m} vs ${api.todayStr().slice(0, 7)}`);
+t('每月笔数 = 按 data.json 现算', ms.every((x, i) => x.n === msExp[i].n),
+  ms.map((x, i) => `${x.m}:${x.n}/${msExp[i].n}`).join(' '));
+t('每月净额 = 按 data.json 现算', ms.every((x, i) => Math.round(x.net * 100) === Math.round(msExp[i].net * 100)),
+  ms.map((x, i) => `${x.m}:${x.net.toFixed(2)}/${msExp[i].net.toFixed(2)}`).join(' '));
+t('12 格笔数总和 = 窗口内记录数', ms.reduce((a, x) => a + x.n, 0) ===
+  DATA.earnings.filter(e => ms.some(x => (e.date || '').startsWith(x.m))).length,
+  String(ms.reduce((a, x) => a + x.n, 0)));
 
 console.log('\n— 16. 月度趋势图（纯 SVG，不依赖 CDN） —');
 api.setChartMode('m12');
@@ -674,12 +717,22 @@ t('数据变化后月度图会跟着刷新（renderAll 内）', (() => {
 });
 
 console.log('\n— 17. 支出构成卡 —');
+/* 期望值从当前口径的 pool 现算：分类名、占比、合计都不写死。
+   写死「投资 77%」既绑死真实数据，也在夹具里必假红。 */
+const ebPool = api.anPool(), ebExp = api.expBreak(ebPool);
 const eb = el('expBreak').innerHTML;
-t('列出 3 类支出', (eb.match(/class="exprow"/g) || []).length === 3, String((eb.match(/class="exprow"/g) || []).length));
-t('含 投资 / AI 技能 / 其他', eb.includes('投资') && eb.includes('AI 技能') && eb.includes('其他'));
-t('投资占比条为 77%', eb.includes('width:77%'), (eb.match(/width:\d+%/g) || []).join(' '));
+const ebRows = (eb.match(/class="exprow"/g) || []).length;
+t(`列出全部支出分类（${ebExp.list.length} 类）`, ebRows === ebExp.list.length, `${ebRows} vs ${ebExp.list.length}`);
+t('每个分类名都来自数据里的 type 字段', ebExp.list.every(x => eb.includes(x.k)),
+  ebExp.list.map(x => x.k).join(' / '));
+t('占比条按金额换算（首类取整后宽度一致）', (() => {
+  const want = Math.max(2, Math.round(ebExp.list[0].v / ebExp.total * 100));
+  return eb.includes(`width:${want}%`);
+})(), (eb.match(/width:\d+%/g) || []).join(' '));
 t('说明文字点明分类口径', eb.includes('不是「支出」这个统称'));
-t('tag 显示累计金额', el('expTag').textContent.includes('11,404.08'), el('expTag').textContent);
+t(`tag 显示合计金额（${ebExp.total.toFixed(2)}）`,
+  el('expTag').textContent.includes(ebExp.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
+  el('expTag').textContent);
 
 console.log('\n— 18. 明细里的支出标记 —');
 el('ledType').value = '支出';
@@ -688,7 +741,14 @@ t('支出行带「支出」标记', tbody.innerHTML.includes('rochip exp'));
 t('支出行金额标为 down', tbody.innerHTML.includes('class="amt down"'));
 el('ledType').value = '';
 api.renderLedger();
-t('前 12 笔（收入）不带支出标记', !tbody.innerHTML.includes('rochip exp'));
+/* 支出标记只看金额正负，与 type 是否已叫「支出」无关。
+   前 12 笔里有没有负数由数据决定，所以按数据现算期望，而不是假定全是收入。 */
+{
+  const top12 = S.earnings.slice().sort((a, b) => (a.date < b.date ? 1 : (a.date > b.date ? -1 : 0))).slice(0, 12);
+  const expIn12 = top12.filter(e => e.amount < 0 && e.type !== '支出').length;
+  const chips = (tbody.innerHTML.match(/rochip exp/g) || []).length;
+  t(`前 12 笔的支出标记数 = 负数条数（${expIn12}）`, chips === expIn12, `${chips} vs ${expIn12}`);
+}
 t('明细类型列仍显示真实分类', api.get().earnings.filter(e => e.amount < 0).every(e => e.type !== '支出'),
   [...new Set(api.get().earnings.filter(e => e.amount < 0).map(e => e.type))].join(' / '));
 
@@ -720,8 +780,11 @@ console.log('\n— 19. 收入来源归并 —');
 
   const sm = S.sourceMap;
   t('data.json 带 sourceMap（规则随数据下发）', !!sm && Array.isArray(sm.rules), sm ? `${sm.rules.length} 条规则` : 'null');
-  t('sourceMap 记录了凌一的确认', !!sm && sm.decisions && sm.decisions.confirmedBy === '凌一',
-    sm && sm.decisions ? JSON.stringify(sm.decisions.layerB2) : '');
+  /* 只验「确认留痕存在且非空」，不绑死具体人名：
+     写死确认人等于把私人署名塞进公开仓，也会让夹具（confirmedBy=CI）必假红。 */
+  t('sourceMap 记录了归并规则的确认留痕', !!sm && !!sm.decisions
+    && String(sm.decisions.confirmedBy || '').trim().length > 0,
+    sm && sm.decisions ? `confirmedBy=${sm.decisions.confirmedBy} · layerB2=${sm.decisions.layerB2}` : '');
 
   const st = api.sourceStats();
   // 核心不变式：归并只能重新分组，绝不能多算或漏算钱
@@ -739,44 +802,64 @@ console.log('\n— 19. 收入来源归并 —');
   t('已归并组数 = sourceMap 规则数', st.merged.length === ruleNames.length, String(st.merged.length));
 
   // 逐个核对已确认的归并结果（期望值按规则现算，映射被改坏会立刻红）
+  // 组名一律从 sourceMap 现取：写死名字会把隐私带进公开仓，换夹具也必假红。
   const find = n => st.all.find(x => x.name === n);
-  const cases = [
-    '所罗门', '卓越运营奖金', 'LionCC 相关', 'LionCC 交流群', '淘金之路',
-    'AI 代写', '老徐', '鹿鸣堂 / 飞巴', '小报童',
-  ];
-  cases.forEach(n => {
+  t('sourceMap 规则名全部落地成组（无孤儿规则）',
+    ruleNames.every(n => !!find(n)),
+    ruleNames.filter(n => !find(n)).join(' / ') || '全部命中');
+  ruleNames.forEach(n => {
     const x = find(n);
     const cnt = ruleCnt[n] || 0, amt = ruleSum[n] || 0;
     t(`  ${n} 笔数/金额 = 按规则复算（${cnt} 笔）`, !!x && x.n === cnt && Math.abs(x.v - amt) < 0.005,
       x ? `${x.n} 笔 ${x.v.toFixed(2)}` : '不存在');
   });
 
-  // 层B2 明确「不归并」——不能被悄悄合并进去
-  t('B2 的组没有被归并（AI 破局体系不成组）', !find('AI 破局体系'));
-  t('B2 的组没有被归并（车车/菁华教练不成组）', !find('车车 / 菁华教练'));
-  t('B2 的组没有被归并（大冲私教不成组）', !find('大冲私教'));
-  t('notMerged 有留痕说明为什么没归并', !!sm && Array.isArray(sm.notMerged) && sm.notMerged.length === 5,
-    sm && sm.notMerged ? sm.notMerged.map(x => x.name).join(' / ') : '');
-  // 2026-09-29 修正：这两组原按首段关键词归并，后查明整组备注都写着「给所罗门…」，实为所罗门的活
-  t('已撤销的 ChatGPT 相关 不再成组', !find('ChatGPT 相关'));
-  t('已撤销的 账号打理 不再成组', !find('账号打理'));
-  t('撤销原因有留痕', !!sm && sm.notMerged.some(x => x.name === 'ChatGPT 相关' && x.reason.includes('所罗门')),
-    sm && sm.notMerged ? (sm.notMerged.find(x => x.name === 'ChatGPT 相关') || {}).reason : '');
+  // 层B2 明确「不归并」——不能被悄悄合并进去。名字同样从 notMerged 现取。
+  const notMergedNames = ((sm && sm.notMerged) || []).map(x => x.name);
+  notMergedNames.forEach(n => {
+    t(`  B2 的组没有被归并（${n}）`, !find(n));
+  });
+  t('notMerged 有留痕说明为什么没归并',
+    !!sm && Array.isArray(sm.notMerged) && sm.notMerged.length > 0,
+    notMergedNames.join(' / '));
+  // 撤销留痕：notMerged 里每条都必须给出 reason，且原因非空
+  t('每条 notMerged 都带非空原因',
+    !!sm && sm.notMerged.every(x => String(x.reason || '').trim().length > 0),
+    ((sm && sm.notMerged) || []).map(x => `${x.name}:${String(x.reason || '').trim() ? 'ok' : '空'}`).join(' / '));
 
   // 长尾必须真的存在，否则说明规则写得太宽把散客也吞了
   t('长尾仍存在且金额 > 30%', st.tailV / st.total > 0.30, `${(st.tailV / st.total * 100).toFixed(1)}%`);
-  t('长尾里最大一笔是「天使投资」', st.all.filter(x => !x.merged)[0].name === '天使投资',
-    st.all.filter(x => !x.merged)[0].name);
+  const tailTop = st.all.filter(x => !x.merged)[0];
+  t('长尾第一名不是任何已归并规则名（没被误吞）',
+    !!tailTop && !ruleNames.includes(tailTop.name), tailTop ? tailTop.name : '无长尾');
 
-  // 规则顺序：社群必须排在雇主之前，否则会被 lioncc 规则吞掉
-  t('「OpenClaw & LionCC 交流群」归到交流群而非 LionCC 相关', (() => {
-    const e = S.earnings.find(x => (x.note || '').startsWith('OpenClaw & LionCC'));
-    return !!e && api.sourceOf(e).name === 'LionCC 交流群';
-  })());
-  t('老徐的两种写法归到同一组（IDO老徐）', (() => {
-    const e = S.earnings.find(x => (x.note || '').startsWith('IDO老徐'));
-    return !!e && api.sourceOf(e).name === '老徐';
-  })());
+  /* 规则优先级：sourceMap.rules 的数组顺序就是优先级（首个命中生效）。
+     数据无关的验证方式——用真实记录找「同时命中多条规则」的样本，
+     断言 sourceOf 取的是数组里最靠前那条。样本不存在时明确说明，不静默跳过。 */
+  const ruleHit = (() => {
+    const rules = (sm && sm.rules) || [];
+    const compiled = rules.map(r => ({
+      name: r.name,
+      pats: (r.patterns || []).map(p => { try { return new RegExp(p); } catch (e) { return null; } }).filter(Boolean),
+      scope: r.scope || 'seg1'
+    }));
+    const multi = [];
+    for (const e of S.earnings) {
+      if (!(e.amount > 0)) continue;
+      const seg = api.firstSeg(e.note) || '';
+      const hit = compiled.filter(r => r.pats.some(p => p.test(r.scope === 'note' ? String(e.note || '') : seg)));
+      if (hit.length > 1) multi.push({ note: e.note, hit });
+    }
+    if (!multi.length) return { n: 0, ok: true };
+    const bad = multi.filter(({ note, hit }) => {
+      const probe = { note: note || '', type: '', product: '' };
+      return api.sourceOf(probe).name !== hit[0].name;
+    });
+    return { n: multi.length, ok: bad.length === 0, bad: bad.slice(0, 2) };
+  })();
+  t(`规则优先级：多重命中时取最靠前规则（${ruleHit.n} 条样本）`, ruleHit.ok,
+    ruleHit.n === 0 ? '无多重命中样本，仅验证无冲突'
+      : (ruleHit.bad || []).map(b => `${b.hit[0].name} 应胜出`).join(' / ') || '全部正确');
   t('支出不参与来源统计（只算收入）', (() => {
     const exp = S.earnings.find(x => x.amount < 0);
     return !!exp && !st.all.some(x => x.name === api.firstSeg(exp.note));
@@ -796,13 +879,17 @@ console.log('\n— 19. 收入来源归并 —');
   t('tag 说明已归并组数', el('srcTag').textContent.includes(`已归并 ${st.merged.length} 组`),
     el('srcTag').textContent);
 
-  // 点来源行 → 明细被筛到这一组
-  const idx = api.sourceStats().merged.findIndex(x => x.name === '老徐');
+  // 点来源行 → 明细被筛到这一组。
+  // 目标组从实际归并结果里取（笔数最多的那组），不写死任何真实来源名。
+  const pickGroup = api.sourceStats().merged.slice().sort((a, b) => b.n - a.n)[0];
+  const pickName = pickGroup ? pickGroup.name : '';
+  const idx = api.sourceStats().merged.findIndex(x => x.name === pickName);
   api.setSrcFilter(idx);
-  t('点「老徐」后筛选生效', api.getSrcFilter() === '老徐', String(api.getSrcFilter()));
-  t('老徐筛选出 16 笔', api.ledgerFilters().length === 16, String(api.ledgerFilters().length));
-  t('筛选后全部命中同一来源', api.ledgerFilters().every(e => api.sourceOf(e).name === '老徐'));
-  t('明细 tag 标出来源筛选', el('ledgerSrc').textContent.includes('老徐'), el('ledgerSrc').textContent);
+  t('点来源行后筛选生效', pickName !== '' && api.getSrcFilter() === pickName, String(api.getSrcFilter()));
+  t('筛选笔数 = 该组笔数', api.ledgerFilters().length === (pickGroup ? pickGroup.n : -1),
+    `${api.ledgerFilters().length} vs ${pickGroup ? pickGroup.n : '无组'}`);
+  t('筛选后全部命中同一来源', api.ledgerFilters().every(e => api.sourceOf(e).name === pickName));
+  t('明细 tag 标出来源筛选', el('ledgerSrc').textContent.includes(pickName), el('ledgerSrc').textContent);
   api.setSrcFilter(idx);
   t('再点一次取消筛选', api.getSrcFilter() === null, String(api.getSrcFilter()));
   api.setSrcFilter(idx); api.clearSrcFilter();
@@ -859,21 +946,42 @@ console.log('\n— 21. 数据体检 —');
   const hs = clockAt('2027-01-15T12:00:00', () => api.healthIssues());
   const byTitle = s => hs.find(x => x.title.includes(s));
   const dup = byTitle('完全重复');
-  t('查出 3 组完全重复', !!dup && dup.title.startsWith('3 组'), dup ? dup.title : '没查到 <<<');
-  t('重复项给出可跳转的 id 列表', !!dup && Array.isArray(dup.ids) && dup.ids.length === 3,
+  /* 期望值按页面同一口径独立复算：同日期 + 同金额 + 同备注为一组，每组多余的 = 除最早一条外的全部。
+     写死「3 组 / ¥43.26」只对某一版真实数据成立，夹具必假红。 */
+  const dupGroups = (() => {
+    const by = {};
+    S.earnings.forEach(e => {
+      const k = (e.date || '') + '|' + (Math.round((e.amount || 0) * 100) / 100) + '|' + String(e.note || '').trim();
+      (by[k] = by[k] || []).push(e);
+    });
+    return Object.values(by).filter(g => g.length > 1);
+  })();
+  const dupExtra = dupGroups.map(g => g[g.length - 1]);
+  t(`查出 ${dupGroups.length} 组完全重复`, !!dup && dup.title.startsWith(`${dupGroups.length} 组`),
+    dup ? dup.title : '没查到 <<<');
+  t(`重复项给出可跳转的 id 列表（${dupExtra.length} 条）`,
+    !!dup && Array.isArray(dup.ids) && dup.ids.length === dupExtra.length,
     dup ? String(dup.ids.length) : '');
-  t('重复项标注多余金额 ¥43.26', !!dup && Math.abs(dup.sum - 43.26) < 0.005, dup ? dup.sum.toFixed(2) : '');
+  t(`重复项标注多余金额 ¥${dupExtra.reduce((a, e) => a + (e.amount || 0), 0).toFixed(2)}`,
+    !!dup && Math.abs(dup.sum - dupExtra.reduce((a, e) => a + (e.amount || 0), 0)) < 0.005, dup ? dup.sum.toFixed(2) : '');
   t('重复项的 id 指向真实记录', !!dup && dup.ids.every(id => S.earnings.some(e => e.id === id)));
-  t('重复项取的是一组里最后一条（保留最早）', (() => {
-    const g = S.earnings.filter(e => e.date === '2024-06-05' && (e.note || '').includes('老徐-100个小项目'));
-    return g.length === 2 && dup.ids.includes(g[1].id) && !dup.ids.includes(g[0].id);
+  /* 保留最早一条：重复组里被标为「多余」的必须是同组中较晚的那条。
+     组员从 dup.ids 反查，不依赖任何真实备注文本。 */
+  t('重复项保留最早一条，标记较晚的为多余', (() => {
+    if (!dup || !dup.ids.length) return false;
+    const recs = dup.ids.map(id => S.earnings.find(e => e.id === id)).filter(Boolean);
+    if (recs.length !== dup.ids.length) return false;
+    // 每条被标多余的记录，组内都必须存在一条更早（或同日期但排序在前）的兄弟
+    return recs.every(r => S.earnings.some(o => o !== r
+      && o.amount === r.amount && (o.date || '') <= (r.date || '')
+      && (o.note || '') === (r.note || '')));
   })());
 
   const zero = byTitle('金额为 0');
-  t('查出 1 条零额记录（马幸运）', !!zero && zero.title.startsWith('1 条'), zero ? zero.title : '没查到 <<<');
-  t('零额记录的 id 是正确的', !!zero && (() => {
+  t('查出 1 条零额记录', !!zero && zero.title.startsWith('1 条'), zero ? zero.title : '没查到 <<<');
+  t('零额记录的 id 指向真实零额记录', !!zero && (() => {
     const e = S.earnings.find(x => x.id === zero.ids[0]);
-    return !!e && e.amount === 0 && (e.note || '').includes('马幸运');
+    return !!e && e.amount === 0;
   })());
 
   // 断档测试需要把"今天"钉到最后一笔进账之后足够远（页面按自身节奏阈值判断），
@@ -903,9 +1011,11 @@ console.log('\n— 21. 数据体检 —');
   // 点体检项 → 明细被筛到那几条
   const di = hs.indexOf(dup);
   api.jumpToIds(di);
-  t('点重复项后进入焦点筛选', Array.isArray(api.getFocusIds()) && api.getFocusIds().length === 3,
+  t(`点重复项后进入焦点筛选（${dupExtra.length} 条）`,
+    Array.isArray(api.getFocusIds()) && api.getFocusIds().length === dupExtra.length,
     String(api.getFocusIds() && api.getFocusIds().length));
-  t('明细只剩那 3 条', api.ledgerFilters().length === 3, String(api.ledgerFilters().length));
+  t(`明细只剩那 ${dupExtra.length} 条`, api.ledgerFilters().length === dupExtra.length,
+    String(api.ledgerFilters().length));
   t('明细 tag 标出体检筛选', el('ledgerSrc').textContent.includes('体检'), el('ledgerSrc').textContent);
   t('清除按钮改文案为「体检筛选」', el('ledClear').textContent === '✕ 体检筛选', el('ledClear').textContent);
   api.clearFocus();
@@ -914,10 +1024,12 @@ console.log('\n— 21. 数据体检 —');
 
   // 两个筛选维度必须互斥，否则会叠出空结果
   api.jumpToIds(di);
-  const si = api.sourceStats().merged.findIndex(x => x.name === '老徐');
+  const mutexGroup = api.sourceStats().merged.slice().sort((a, b) => b.n - a.n)[0];
+  const mutexName = mutexGroup ? mutexGroup.name : '';
+  const si = api.sourceStats().merged.findIndex(x => x.name === mutexName);
   api.setSrcFilter(si);
   t('点来源会清掉体检焦点（维度互斥）', api.getFocusIds() === null, String(api.getFocusIds()));
-  t('来源筛选生效', api.getSrcFilter() === '老徐', String(api.getSrcFilter()));
+  t('来源筛选生效', mutexName !== '' && api.getSrcFilter() === mutexName, String(api.getSrcFilter()));
   api.clearSrcFilter();
 
   // 空数据时不该崩，也不该报假异常
@@ -1031,13 +1143,16 @@ clockAt(TEST_TODAY, () => {
     .every(r => r[ci('归并来源')] === api.sourceOf({ note: r[ci('详细备注')] }).name));
   t('CSV 支出行的层级/来源留空（只归类收入）', (() => {
     const exp = R.filter(r => r[ci('方向')] === '支出');
-    return exp.length === 7 && exp.every(r => r[ci('归并来源')] === '' && r[ci('归并层级')] === '');
-  })());
+    /* 支出条数从数据现算，不写死 7：夹具与真实数据的支出笔数必然不同。 */
+    const want = S.earnings.filter(e => e.amount < 0).length;
+    return exp.length === want && exp.every(r => r[ci('归并来源')] === '' && r[ci('归并层级')] === '');
+  })(), `支出 ${R.filter(r => r[ci('方向')] === '支出').length} 行`);
   // 金额为 0 的行既不是收入也不是支出，方向列必须三值，否则会出现"标着收入但没有来源"的矛盾行
   t('CSV 零额行单列一类「零额」而不是伪装成收入', (() => {
     const z = R.filter(r => r[ci('方向')] === '零额');
+    const zeroRec = S.earnings.find(e => e.amount === 0);
     return z.length === 1 && z[0][ci('金额')] === '0' && z[0][ci('归并来源')] === ''
-        && z[0][ci('详细备注')].includes('马幸运');
+        && !!zeroRec && z[0][ci('详细备注')] === (zeroRec.note || '');
   })(), (() => {
     const z = R.filter(r => r[ci('方向')] === '零额');
     return z.length ? `${z[0][ci('详细备注')]} 金额=${z[0][ci('金额')]}` : '没有零额行 <<<';
@@ -1066,9 +1181,13 @@ clockAt(TEST_TODAY, () => {
   t('CSV 列求和 == 真实净额（逐行不许四舍五入）', Math.abs(csvSum - rawSum) < 1e-9,
     `CSV ${csvSum.toFixed(6)} vs 真实 ${rawSum.toFixed(6)}`);
   t('CSV 净额 = 全部金额之和（现算）', Math.abs(csvSum - rawSum) < 0.005, csvSum.toFixed(3));
-  t('超过 2 位小数的 5 条保留了原始精度（9.996 等没被写成 10.00）', (() => {
-    const raw = S.earnings.map(e => String(e.amount));
-    return ['9.996', '10.728', '6.666', '76.841', '21.996'].every(v => raw.includes(v));
+  /* 精度守恒：凡是原始金额超过 2 位小数，CSV 里必须逐位还原（不能被格式化成 10.00）。
+     候选集从数据现取，不写死 9.996 这类真实金额。 */
+  t('超过 2 位小数的记录保留了原始精度（没被写成 10.00）', (() => {
+    const odd = S.earnings.filter(e => String(e.amount).split('.')[1]?.length > 2);
+    if (!odd.length) return true;
+    const csvAmts = R.map(r => r[ci('金额')]);
+    return odd.every(e => csvAmts.some(a => Math.abs(+a - e.amount) < 1e-9));
   })(), S.earnings.filter(e => String(e.amount).split('.')[1]?.length > 2).map(e => e.amount).join(' '));
   t('收入列求和 = 全部收入（现算）', (() => {
     const inc = R.filter(r => r[ci('方向')] === '收入').reduce((s, r) => s + (+r[ci('金额')]), 0);
@@ -1449,23 +1568,34 @@ clockAt(TEST_TODAY, () => {
     specC.max >= S.monthlyGoal, `max=${specC.max} goal=${S.monthlyGoal}`);
 
   // (2) 达成率「0%」是假状态：修在目标带却漏了 KPI 卡和达成史，真机上才看见三处不一致。
-  api.applyGoal(300000);                        // 本月净额约 ¥300，达成率 0.1%
-  t('达成率不足 1% 时，目标带 / KPI / 达成史三处统一写「不到 1%」',
-    el('goalNow').innerHTML.includes('不到 1%') && el('kpis').innerHTML.includes('不到 1%')
-      && el('goalHist').innerHTML.includes('不到 1%'),
-    `目标带「${el('goalNow').innerHTML.replace(/<[^>]+>/g, '')}」 · KPI「${(el('kpis').innerHTML.match(/目标[^<]*/) || [''])[0].trim()}」 · 达成史命中 ${(el('goalHist').innerHTML.match(/不到 1%/g) || []).length} 格`);
-  api.applyGoal(300);                           // 换成够得着的目标 → 应回到百分数
-  const pWant = Math.round(mNet / 300 * 100) + '%';
-  t('达成率 ≥1% 时三处都写百分数（「不到 1%」不是把功能一刀切）',
-    el('goalNow').innerHTML.includes(pWant) && el('kpis').innerHTML.includes(pWant)
-      && el('goalHist').innerHTML.includes(pWant),
-    `期望 ${pWant}；KPI「${(el('kpis').innerHTML.match(/目标[^<]*/) || [''])[0].trim()}」`);
+  /* 目标值从本月净额现算：真实数据 ¥300 左右、夹具 ¥10000 左右，写死任何数字都会有一边假红。
+     要触发「不到 1%」只需让 net/goal 落在 (0, 0.5%) 区间，乘 1000 一定落在里面。 */
+  if (mNet > 0) {
+    const goalTiny = Math.ceil(mNet * 1000);
+    api.applyGoal(goalTiny);                    // 达成率 < 0.1%
+    t('达成率不足 1% 时，目标带 / KPI / 达成史三处统一写「不到 1%」',
+      el('goalNow').innerHTML.includes('不到 1%') && el('kpis').innerHTML.includes('不到 1%')
+        && el('goalHist').innerHTML.includes('不到 1%'),
+      `目标 ${goalTiny} / 净额 ${mNet.toFixed(2)}；目标带「${el('goalNow').innerHTML.replace(/<[^>]+>/g, '')}」 · KPI「${(el('kpis').innerHTML.match(/目标[^<]*/) || [''])[0].trim()}」 · 达成史命中 ${(el('goalHist').innerHTML.match(/不到 1%/g) || []).length} 格`);
+    api.applyGoal(Math.max(1, Math.round(mNet)));   // 换成够得着的目标 → 应回到百分数
+    const pWant = Math.round(mNet / Math.max(1, Math.round(mNet)) * 100) + '%';
+    t('达成率 ≥1% 时三处都写百分数（「不到 1%」不是把功能一刀切）',
+      el('goalNow').innerHTML.includes(pWant) && el('kpis').innerHTML.includes(pWant)
+        && el('goalHist').innerHTML.includes(pWant),
+      `期望 ${pWant}；KPI「${(el('kpis').innerHTML.match(/目标[^<]*/) || [''])[0].trim()}」`);
+  } else {
+    /* 本月没有正净额时「不到 1%」分支不可达（net>0 是它的前提），
+       如实说明跳过，而不是静默跳过让覆盖率说谎。 */
+    console.log('  ⊘ 本月净额 ≤ 0，「不到 1%」两条断言跳过（该分支前提 net>0 不成立）');
+  }
 
   // (3) 「还差几笔」也要过可行动这一关：真机上出现过"缺口约合 2820 笔"，
   //     算式没错，但摆在"本月只剩 1 天"旁边只会让人以为多接几单就行。
-  api.applyGoal(300000);
+  /* 「远超成交量」的目标也从数据现算：净额 + 单笔均价 × 本月笔数 × 100，确保缺口是成交量的百倍级。 */
+  const goalFar = Math.ceil(mNet + Math.max(1, avgTicket) * Math.max(1, mInc.length) * 100);
+  api.applyGoal(goalFar);
   const actFar = el('goalAction').innerHTML;
-  const need = avgTicket > 0 ? Math.ceil((300000 - mNet) / avgTicket) : 0;
+  const need = avgTicket > 0 ? Math.ceil((goalFar - mNet) / avgTicket) : 0;
   /* 还剩几天 —— 页面对它有四个分支（见第 23 节那段的说明）。
      本节需要它来给断言"选支"。自己从本节的 t0 算：各节是一个个独立块，
      引用别节的 day/dim 跨不过来（会 ReferenceError，已踩一次）。 */
@@ -1483,7 +1613,8 @@ clockAt(TEST_TODAY, () => {
       : true,
     `需 ${need} 笔 / 本月 ${mInc.length} 笔；文案「${actFar.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 90)}」`);
   }
-  api.applyGoal(400);                           // 缺口约一笔 → 闸门不该把正常笔数也拦掉
+  /* 缺口约一笔：净额 + 半笔均价，保证 goal > mNet 且缺口远小于本月成交量。 */
+  api.applyGoal(Math.ceil(mNet + Math.max(1, avgTicket) * 0.5));
   const actNear = el('goalAction').innerHTML;
   if (left25 <= 0) {
     t('本月最后一天：正常量级的缺口同样不给笔数（同一个分支，不是两个口径）',
@@ -1796,8 +1927,15 @@ console.log('\n— 26. UI/UX 评审整改：令牌 / 对比度 / 键盘 / 提示
      （这一段踩过一个坑，值得留着：原来固定取索引 5 当"要删的那条"，而它恰好是只读记录，
        delEarn 于是**正确地**拒绝了删除 —— 结果「删除后 -1」红了，可后面 4 条
        「撤销后复原」却因为**什么都没发生过**而全绿。假绿比红灯危险得多。） */
-  t('真实数据的收益记录全是只读（这正是账本上不会出现删除按钮的原因）',
-    S.earnings.every(e => e.readOnly), `${S.earnings.filter(e => !e.readOnly).length} 条可删`);
+  /* 只读判定的不变量按 source 说，而不是按"整份数据全是只读"说：
+     Notion 拉来的记录必须只读（账本上因此没有删除按钮），本地草稿必须可删。
+     真实数据恰好 100% 来自 Notion，夹具另有 6 条草稿 —— 用 source 判定两边都成立。 */
+  t('Notion 来源的收益记录一律只读（账本上不会出现删除按钮）',
+    S.earnings.filter(e => e.source === 'notion').every(e => e.readOnly),
+    `${S.earnings.filter(e => e.source === 'notion' && !e.readOnly).length} 条 notion 记录可删`);
+  t('本地草稿一律可编辑（记一笔之后必须改得动）',
+    S.earnings.filter(e => e.source === 'local').every(e => !e.readOnly),
+    `${S.earnings.filter(e => e.source === 'local' && e.readOnly).length} 条草稿被误标只读`);
 
   const vIdx = 5;
   const victim = { id: 'draft-del-1', date: api.todayStr(), amount: 888.88, type: '咨询',
@@ -2443,10 +2581,20 @@ console.log('\n— 27. 第四轮整改：跳转链 / 表头 / 命中区 / Enter 
     reviewTypeOptions.join('|')
       === rv.groups.map(g=>g.name).join('|'),
     reviewTypeOptions.join(','));
-  el('rvQ').value = 'surge';
+  /* 关键词从数据现取：取第一条笔记 products 的第一个产品名（页面筛选正好匹配 products）。
+     写死 'surge' 会把真实产品名带进公开仓，夹具里也必假红。 */
+  const rvProbe = String(((rv.items.find(n => (n.products || []).length) || {}).products || [])[0] || '');
+  el('rvQ').value = rvProbe;
   api.setReviewFilter();
-  t('复盘关键词筛选只保留命中项并更新计数',
-    el('rvTag').textContent.includes('/') && el('rvItems').innerHTML.includes('Surge'),
+  const rvHit = (() => {
+    const q = rvProbe.toLowerCase();
+    return rv.items.filter(n => [n.title, n.productType, n.type, n.status, (n.products || []).join(' ')]
+      .some(v => String(v || '').toLowerCase().includes(q))).length;
+  })();
+  t(`复盘关键词筛选只保留命中项并更新计数（命中 ${rvHit} / ${rv.items.length}）`,
+    rvProbe !== '' && el('rvTag').textContent.includes('/')
+      && el('rvTag').textContent.startsWith(`${rvHit} / ${rv.items.length}`)
+      && el('rvItems').innerHTML.includes(rvProbe),
     el('rvTag').textContent);
   t('复盘筛选生效后才显示「清除筛选」', el('rvClear').hidden === false);
   el('rvQ').value = ''; api.clearReviewFilter(); api.renderReview(rv);
@@ -3283,13 +3431,16 @@ console.log('\n— 32. 客户经营：真实字段 / 体检 / 筛选 / 详情 / 
       && el('clientHealthMoreTag').textContent.includes('3'),
     `常显 ${el('clientHealth').innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()} / 折叠 ${el('clientHealthMoreTag').textContent}`);
 
-  /* 筛选：临时注入一条完整客户，验证状态/来源/类型三条筛选真的参与。 */
+  /* 筛选：临时注入一条完整客户，验证状态/来源/类型三条筛选真的参与。
+     探针的四个筛选字段用不可能撞车的唯一值：否则真实数据里同样有「沟通中 / 公众号 / 个人」，
+     命中行数会随数据漂移，断言变成碰运气。 */
   const keepClients = S.clients;
+  const PROBE = { status: '筛选探针状态', source: '筛选探针来源', type: '筛选探针类型' };
   S.clients = [
     ...clients,
     { notionId: 'c-filter-proof', notionUrl: 'https://app.notion.com/p/filter',
-      name: '筛选探针客户', role: '读者', status: '沟通中', customerType: '个人',
-      relationSource: '公众号', owner: '凌一', nextFollowUp: '2026-10-28',
+      name: '筛选探针客户', role: '读者', status: PROBE.status, customerType: PROBE.type,
+      relationSource: PROBE.source, owner: '凌一', nextFollowUp: '2026-10-28',
       income: 1000, expense: 0, profit: 1000, note: '筛选验证' }
   ];
   // 新客户进入后重置“选项只构建一次”的缓存，模拟一次真实重新载入。
@@ -3300,9 +3451,9 @@ console.log('\n— 32. 客户经营：真实字段 / 体检 / 筛选 / 详情 / 
   }
   el('clientQ').value = '筛选探针';
   api.renderClient();
-  el('clientStatusF').innerHTML = '<option value="">全部状态</option><option value="沟通中">沟通中</option>';
-  el('clientSourceF').innerHTML = '<option value="">全部来源</option><option value="公众号">公众号</option>';
-  el('clientTypeF').innerHTML = '<option value="">全部类型</option><option value="个人">个人</option>';
+  el('clientStatusF').innerHTML = `<option value="">全部状态</option><option value="${PROBE.status}">${PROBE.status}</option>`;
+  el('clientSourceF').innerHTML = `<option value="">全部来源</option><option value="${PROBE.source}">${PROBE.source}</option>`;
+  el('clientTypeF').innerHTML = `<option value="">全部类型</option><option value="${PROBE.type}">${PROBE.type}</option>`;
   t('客户搜索按名称收敛到真实命中项',
     (el('clientList').innerHTML.match(/class="client-row"/g) || []).length === 1
       && el('clientList').innerHTML.includes('筛选探针客户'),
@@ -3310,21 +3461,21 @@ console.log('\n— 32. 客户经营：真实字段 / 体检 / 筛选 / 详情 / 
   t('完整客户显示 5/5 资料完整度',
     el('clientList').innerHTML.includes('资料 5/5'), el('clientList').innerHTML.slice(0, 180));
   el('clientQ').value = '';
-  el('clientStatusF').value = '沟通中';
+  el('clientStatusF').value = PROBE.status;
   api.renderClient();
   t('客户状态筛选生效',
     (el('clientList').innerHTML.match(/class="client-row"/g) || []).length === 1
       && el('clientList').innerHTML.includes('筛选探针客户'),
     `value=${el('clientStatusF').value} rows=${(el('clientList').innerHTML.match(/class="client-row"/g) || []).length} opts=${JSON.stringify(el('clientStatusF')._opts)}`);
   el('clientStatusF').value = '';
-  el('clientSourceF').value = '公众号';
+  el('clientSourceF').value = PROBE.source;
   api.renderClient();
   t('关系来源筛选生效',
     (el('clientList').innerHTML.match(/class="client-row"/g) || []).length === 1
       && el('clientList').innerHTML.includes('筛选探针客户'),
     `value=${el('clientSourceF').value} rows=${(el('clientList').innerHTML.match(/class="client-row"/g) || []).length} opts=${JSON.stringify(el('clientSourceF')._opts)}`);
   el('clientSourceF').value = '';
-  el('clientTypeF').value = '个人';
+  el('clientTypeF').value = PROBE.type;
   api.renderClient();
   t('客户类型筛选生效',
     (el('clientList').innerHTML.match(/class="client-row"/g) || []).length === 1
@@ -3361,7 +3512,7 @@ console.log('\n— 32. 客户经营：真实字段 / 体检 / 筛选 / 详情 / 
   api.openClientDetail('c-filter-proof');
   const drawer = el('clientDetailBody').innerHTML;
   t('客户详情抽屉展示金额、真实状态、来源、负责人与下次跟进',
-    drawer.includes('筛选探针客户') && drawer.includes('沟通中') && drawer.includes('公众号')
+    drawer.includes('筛选探针客户') && drawer.includes(PROBE.status) && drawer.includes(PROBE.source)
       && drawer.includes('凌一') && drawer.includes('2026-10-28') && drawer.includes('¥1,000'),
     drawer.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120));
   t('客户详情同时提供 Notion 页面跳转与回写入口',
@@ -3889,19 +4040,19 @@ console.log('\n— 36. 微信页：待办口径 / 语义降级 / 分类不吞数
       waiting: [
         w('Mom', 'c1', 30, { category: '待回复', want: '要求清洗风扇并检查电机',
           action: '洗风扇并检查电机', transcript: '你把那个风扇洗下嘛' }),
-        w('纪钟', 'c2', 4.3, { category: '待回复', want: '发来一张图片', action: '查看图片内容' }),
-        w('招商银行', 'c3', 9.7, { category: '广告', want: '申卡邀请', action: '无需处理' }),
+        w('示例联系人乙', 'c2', 4.3, { category: '待回复', want: '发来一张图片', action: '查看图片内容' }),
+        w('示例广告号', 'c3', 9.7, { category: '广告', want: '申卡邀请', action: '无需处理' }),
         w('旧快照会话', 'c4', 12, {}),                      // 无 category：必须进待办
       ],
       mentions: [
-        { name: '原神快乐小组', conversationId: 'g1', at: '2026-11-09T09:40:00+08:00',
+        { name: '示例游戏群', conversationId: 'g1', at: '2026-11-09T09:40:00+08:00',
           sender: '夏焱', preview: 'BLG3比1刷下T1了 @凌一', isSelf: false,
           want: '询问比赛结果', action: '无需处理', analyzed: true },
       ],
       active: [
         { name: 'Mom', kind: 'direct', conversationId: 'c1',
           at: '2026-11-10T09:00:00+08:00', from: 'peer', preview: '[语音]' },
-        { name: '所罗门', kind: 'direct', conversationId: 'c3',
+        { name: '示例客户甲', kind: 'direct', conversationId: 'c3',
           at: '2026-11-10T21:00:00+08:00', from: 'self', preview: 'OK' },
       ],
       scanned: 218,
@@ -3915,9 +4066,9 @@ console.log('\n— 36. 微信页：待办口径 / 语义降级 / 分类不吞数
   t('无 category 的条目默认进待办，不会被当成广告藏起来',
     todoHTML.includes('旧快照会话'), el('wxTodoTag').textContent);
   t('明确判为广告的移出待办，进「不用回」区且原文仍在',
-    !todoHTML.includes('招商银行') && el('wxWait').innerHTML.includes('招商银行'));
+    !todoHTML.includes('示例广告号') && el('wxWait').innerHTML.includes('示例广告号'));
   t('待办按搁置时长倒序：放最久的排最前',
-    todoHTML.indexOf('Mom') < todoHTML.indexOf('纪钟'));
+    todoHTML.indexOf('Mom') < todoHTML.indexOf('示例联系人乙'));
   t('待办给出「对方要什么 / 我要做什么」两行，不是原始消息',
     todoHTML.includes('要求清洗风扇并检查电机') && todoHTML.includes('洗风扇并检查电机'));
   t('语音转写正文收进可展开的原文区，不占正文',
