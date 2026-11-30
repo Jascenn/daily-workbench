@@ -5366,7 +5366,7 @@ function compileSrcRules(){
     (r.patterns||[]).forEach(p=>{ try{ pats.push(new RegExp(p)); }catch(e){} });
     // scope="note" = 在整个备注里找；默认只看第一段。
     // 备注真实结构常是「任务 | 给<客户>做某事」——客户名在第二段，
-    // 只看首段会把「给所罗门远程配置API」误判成 LionCC 的活（2026-09-29 踩过）。
+    // 只看首段会把「给示例客户甲远程配置API」误判成 LionCC 的活（2026-09-29 踩过）。
     return {name:r.name, kind:r.kind||"", scope:r.scope||"seg1", note:r.note||"", pats:pats};
   });
   srcRulesKey=sm;
@@ -7631,7 +7631,8 @@ function clientRenderFollowups(){
     :"客户库与跟进库的 relation 已接通；先在 Notion 新增跟进记录。";
   $("clientFollowups").innerHTML=rows.length?rows.join(""):
     `<div class="client-follow-empty"><div class="cfe-copy"><b>${emptyTitle}</b><span>${emptyCopy}</span></div>`+
-    `<a class="btn" href="https://www.notion.so/f8f6fe86ccfe40248b70cfb2e222a02e" target="_blank" rel="noopener noreferrer">打开 Notion 跟进库</a></div>`;
+    /* 开源版不携带真实 Notion 页面链接。接入自己的库时，把这里的 URL 换成你自己的跟进库页面。 */
+    `<a class="btn" href="https://www.notion.so/00000000000000000000000000000000" target="_blank" rel="noopener noreferrer">打开 Notion 跟进库</a></div>`;
 }
 function clientRow(c,idx){
   const nxt=clientNextText(c);

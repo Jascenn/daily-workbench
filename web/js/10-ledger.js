@@ -581,7 +581,7 @@ function compileSrcRules(){
     (r.patterns||[]).forEach(p=>{ try{ pats.push(new RegExp(p)); }catch(e){} });
     // scope="note" = 在整个备注里找；默认只看第一段。
     // 备注真实结构常是「任务 | 给<客户>做某事」——客户名在第二段，
-    // 只看首段会把「给所罗门远程配置API」误判成 LionCC 的活（2026-09-29 踩过）。
+    // 只看首段会把「给示例客户甲远程配置API」误判成 LionCC 的活（2026-09-29 踩过）。
     return {name:r.name, kind:r.kind||"", scope:r.scope||"seg1", note:r.note||"", pats:pats};
   });
   srcRulesKey=sm;

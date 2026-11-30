@@ -745,21 +745,38 @@ for (const theme of ['light', 'dark']) {
         && clientFocusUi.followHeight <= 90))
       && !clientFocusUi.overflow,
     JSON.stringify(clientFocusUi));
-  await page3.evaluate(() => {
-    const q = document.querySelector('#clientQ');
-    q.value = '所罗门';
-    q.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-  await page3.waitForTimeout(50);
-  const clientFilterUi = await page3.evaluate(() => ({
-    clearHidden: document.querySelector('#clientClear')?.hidden,
-    count: document.querySelector('#clientCount')?.textContent || '',
-    rows: document.querySelectorAll('#clientList .client-row').length
+  // 筛选词从页面首行客户名现取，不写死任何真实客户名。
+  // 这样测试与数据无关：换成本地试验区数据或 CI 夹具都能跑。
+  const beforeFilter = await page3.evaluate(() => ({
+    rows: document.querySelectorAll('#clientList .client-row').length,
+    count: document.querySelector('#clientCount')?.textContent || ''
   }));
-  t('客户筛选激活后显示一键清除入口',
-    clientFilterUi.clearHidden === false && clientFilterUi.rows === 1
-      && clientFilterUi.count.includes('显示 1 / 1'),
-    JSON.stringify(clientFilterUi));
+  const probeName = await page3.evaluate(() => {
+    const b = document.querySelector('#clientList .client-row .cname b');
+    return b ? b.textContent.trim() : '';
+  });
+  await page3.evaluate(name => {
+    const q = document.querySelector('#clientQ');
+    q.value = name;
+    q.dispatchEvent(new Event('input', { bubbles: true }));
+  }, probeName);
+  await page3.waitForTimeout(50);
+  const clientFilterUi = await page3.evaluate(name => {
+    const rows = [...document.querySelectorAll('#clientList .client-row')];
+    return {
+      clearHidden: document.querySelector('#clientClear')?.hidden,
+      count: document.querySelector('#clientCount')?.textContent || '',
+      rows: rows.length,
+      allHit: rows.every(r => r.textContent.includes(name))
+    };
+  }, probeName);
+  // 必须真的收窄：命中行数严格少于筛选前的行数，且每行都含筛选词。
+  t('客户筛选激活后只留命中行并显示一键清除入口',
+    probeName !== '' && clientFilterUi.clearHidden === false
+      && clientFilterUi.rows >= 1 && clientFilterUi.rows < beforeFilter.rows
+      && clientFilterUi.allHit === true
+      && /显示 \d+ \/ \d+/.test(clientFilterUi.count),
+    `probe=${probeName} before=${beforeFilter.rows} ${JSON.stringify(clientFilterUi)}`);
   await page3.evaluate(() => document.querySelector('#clientClear').click());
   await page3.waitForTimeout(50);
   const clientClearUi = await page3.evaluate(() => ({
