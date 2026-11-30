@@ -4,7 +4,17 @@
 
 [在线预览](https://workbench.lingyi.tools/) · [更新日志](CHANGELOG.md) · [安全说明](SECURITY.md) · [问题反馈](https://github.com/Jascenn/daily-workbench/issues)
 
-当前公开版本：**v1.3.1**
+[![CI](https://github.com/Jascenn/daily-workbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jascenn/daily-workbench/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/Jascenn/daily-workbench)](https://github.com/Jascenn/daily-workbench/releases) [![License](https://img.shields.io/github/license/Jascenn/daily-workbench)](LICENSE)
+
+![每日工作台界面预览](docs/screenshots/overview.png)
+
+当前版本：**v1.3.1**
+
+## 适合谁
+
+适合希望在本机整理经营记录、客户跟进和内容工作的独立开发者、一人公司与内容创作者。它尤其适合已经使用 Notion 管理业务资料、使用 Obsidian 保存 Markdown 正文的人。
+
+它不是云端多人协作服务，也不会替你自动发送消息、发布内容或写入所有数据源。Notion 写回只支持明确列出的项目与客户字段，并且需要你主动操作。
 
 ## 能做什么
 
@@ -16,7 +26,7 @@
 
 ## 隐私与数据边界
 
-- 工作台运行在自己的电脑上。公开仓库不包含个人数据连接配置、客户记录或本机数据快照。
+- 工作台运行在自己的电脑上。下载的程序不包含你的个人数据连接配置、客户记录或本机数据快照。
 - 默认同步脚本只读读取已配置的数据源。Notion 写回仅限明确列出的字段，并由用户主动操作触发。
 - 收益、自媒体平台、微信和 Obsidian 索引保持只读；工作台不会自动发送微信消息或发布内容。
 - 访客模式使用内置脱敏样例，不读取或覆盖本机真实快照。
@@ -38,7 +48,7 @@ python3 app.py
 
 服务启动后，在终端按提示打开带访问令牌的本地链接。默认地址为 `http://127.0.0.1:8787`。只在本机访问时不要将服务绑定到公共网络。
 
-首次运行前，检查 `.env.example` 和 `~/.config/daily-workbench/` 下的配置说明。不要把令牌、数据库 ID 或个人快照提交到 Git。
+没有接入数据源时，对应页面会显示“未接入”；你仍可以使用访客模式查看工作台和脱敏演示内容。首次连接 Notion、Obsidian 或微信 MCP 前，请按 [`docs/sync-pipeline.md`](docs/sync-pipeline.md) 配置所需访问权限。令牌、数据库标识和个人快照应留在本机，不要分享或上传。
 
 ## 数据源接入
 
