@@ -51,7 +51,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 CACHE = ROOT / "words-cache.json"
 SEEN_FILE = ROOT / "words-seen.json"
 
-WORDS_URL = "https://word-radar-jascens-projects.vercel.app/words.json"
+WORDS_URL = os.environ.get("WORDS_URL", "https://radar.lingyi.tools/words.json")
 
 REFRESH_HOURS = 6
 HTTP_TIMEOUT = 15
