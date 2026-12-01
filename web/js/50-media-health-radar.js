@@ -785,16 +785,16 @@ function renderNewsReaderList(){
   const box=$("newsReaderList"), count=$("newsReaderListCount");
   if(!box||!count) return;
   count.textContent=newsReaderItems.length
-    ? `${newsReaderItems.length} 篇 · 点选切换，当前文章已标记`
-    : "当前筛选下没有可切换的文章";
+    ? `${newsReaderItems.length} 条 · 点选切换，当前条目已标记`
+    : "当前筛选下没有可切换的条目";
   box.innerHTML=newsReaderItems.length?newsReaderItems.map((item,i)=>{
     const active=i===newsReaderIndex;
     const date=newsReaderItemDate(item);
     return `<button class="reader-news-item${active?" active":""}" type="button"
-      ${active?'aria-current="true"':""}${item.url?"":' disabled'}
+      ${active?'aria-current="true"':""}${item.url||item.topicId?"":' disabled'}
       onclick="return selectNewsReader(${i},event)">
-      <span class="reader-news-source">${esc(item.source||"资讯")}</span>
-      <span class="reader-news-title">${esc(item.title||"未命名文章")}</span>
+      <span class="reader-news-source">${esc(item.source||(newsReaderMode==="zsxq"?"知识星球":"资讯"))}</span>
+      <span class="reader-news-title">${esc(item.title||"未命名条目")}</span>
       ${date?`<span class="reader-news-date">${esc(date)}</span>`:""}
     </button>`;
   }).join(""):`<div class="empty">没有可切换的文章。</div>`;
@@ -925,12 +925,13 @@ async function loadNewsReaderArticle(item){
 function selectNewsReader(index,event){
   if(event&&event.preventDefault) event.preventDefault();
   const item=newsReaderItems[index];
-  if(!item||!item.url) return false;
-  if(index===newsReaderIndex&&newsReaderUrl===item.url&&!newsReaderAbort) return false;
+  if(!item||(!item.url&&!item.topicId)) return false;
+  if(index===newsReaderIndex&&newsReaderUrl===(item.url||item.topicId)&&!newsReaderAbort) return false;
   newsReaderIndex=index;
-  newsReaderUrl=item.url;
+  newsReaderUrl=item.url||item.topicId||"";
   renderNewsReaderList();
-  loadNewsReaderArticle(item);
+  if(newsReaderMode==="zsxq"&&typeof loadZsxqReaderTopic==="function") loadZsxqReaderTopic(item);
+  else loadNewsReaderArticle(item);
   return false;
 }
 function openNewsReader(anchor,event){

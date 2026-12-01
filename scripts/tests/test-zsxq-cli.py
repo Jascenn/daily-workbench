@@ -6,6 +6,7 @@
 import importlib.util
 import os
 import sys
+from datetime import date
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 spec = importlib.util.spec_from_file_location("social_sync", os.path.join(ROOT, "scripts", "sync", "social-sync.py"))
@@ -76,6 +77,86 @@ check("perGroup 计数与实际条目一致",
       account["metrics"]["perGroup"])
 check("来源写成 CLI，不冒充 Web API",
       "zsxq-cli" in account["sourceKind"], account["sourceKind"])
+
+# ── 本人周报口径：加入的其他星球不能进入 weekly_recap ────────────────
+knowledge_spec = importlib.util.spec_from_file_location(
+    "social_knowledge", os.path.join(ROOT, "scripts", "sync", "social", "knowledge.py"))
+knowledge = importlib.util.module_from_spec(knowledge_spec)
+sys.modules["social_knowledge"] = knowledge
+knowledge_spec.loader.exec_module(knowledge)
+weekly = knowledge.weekly_recap([
+    {"platform": "知识星球", "group": "我的星球", "mine": True,
+     "publishedAt": date.today().isoformat() + "T10:00:00+08:00", "title": "我的帖子",
+     "metrics": {"reads": 10, "likes": 1, "comments": 0}},
+    {"platform": "知识星球", "group": "加入的星球", "mine": False,
+     "publishedAt": date.today().isoformat() + "T11:00:00+08:00", "title": "别人的帖子",
+     "metrics": {"reads": 99999, "likes": 999, "comments": 99}},
+    {"platform": "知识星球", "group": "未标记星球",
+     "publishedAt": date.today().isoformat() + "T12:00:00+08:00", "title": "归属未知",
+     "metrics": {"reads": 200000, "likes": 9999, "comments": 999}},
+])
+check("周报只统计本人知识星球发布",
+      weekly["perPlatform"]["知识星球"]["posts"] == 1
+      and weekly["perPlatform"]["知识星球"]["thisWeek"] == 1
+      and weekly["best"]["title"] == "我的帖子"
+      and weekly["worst"]["title"] == "我的帖子", weekly)
+weekly_only = knowledge.weekly_recap([
+    {"platform": "知识星球", "mine": True,
+     "publishedAt": "2026-11-20T10:00:00+08:00", "title": "历史本人帖子",
+     "metrics": {"reads": 100, "likes": 1, "comments": 0}},
+], week_only=True, today=date(2026, 11, 30))
+check("周报表现排名只看本周", weekly_only["best"] is None and weekly_only["worst"] is None, weekly_only)
+
+report_spec = importlib.util.spec_from_file_location(
+    "weekly_report", os.path.join(ROOT, "scripts", "sync", "weekly-report.py"))
+report_module = importlib.util.module_from_spec(report_spec)
+sys.modules["weekly_report"] = report_module
+report_spec.loader.exec_module(report_module)
+report_posts = [
+    {"platform": "知识星球", "group": "我的星球", "mine": True,
+     "publishedAt": date.today().isoformat() + "T10:00:00+08:00", "title": "我的帖子",
+     "metrics": {"reads": 10, "likes": 1, "comments": 0}},
+    {"platform": "知识星球", "group": "AI 破局俱乐部", "mine": False,
+     "publishedAt": date.today().isoformat() + "T11:00:00+08:00", "title": "别人的高阅读帖",
+     "metrics": {"reads": 99999, "likes": 999, "comments": 99}},
+    {"platform": "知识星球", "group": "我的星球", "mine": True,
+     "publishedAt": "2026-11-20T10:00:00+08:00", "title": "上周历史高阅读帖",
+     "metrics": {"reads": 88888, "likes": 888, "comments": 88}},
+]
+report_files = {
+    "data.json": {},
+    "social.json": {"posts": report_posts, "weeklyRecap": {"best": {"title": "旧快照中的别人帖子"}}},
+    "web-presence.json": {},
+    "sync-log.json": [],
+    "wechat.json": {},
+}
+report_module._load = lambda name: report_files.get(name)
+report_text = report_module.build_report()
+check("自动周报忽略旧汇总，并排除其他星球帖子",
+      "我的帖子" in report_text
+      and "别人的高阅读帖" not in report_text
+      and "上周历史高阅读帖" not in report_text
+      and "旧快照中的别人帖子" not in report_text, report_text)
+
+# 历史 Excel 回退也必须带 mine 标记，否则自动周报无法区分作者。
+import social.zsxq as zsxq_module
+old_reader, old_path = zsxq_module.read_simple_xlsx, zsxq_module.ZSXQ_XLSX
+try:
+    zsxq_module.read_simple_xlsx = lambda _: [{
+        "发布时间": date.today().isoformat() + "T10:00:00+0800",
+        "主题": "历史本人帖子", "主题链接": "https://wx.zsxq.com/topic/history",
+        "用户昵称": "凌一", "阅读数": 3, "点赞数": 0, "评论数": 0,
+    }, {
+        "发布时间": date.today().isoformat() + "T11:00:00+0800",
+        "主题": "历史他人帖子", "主题链接": "https://wx.zsxq.com/topic/other",
+        "用户昵称": "其他成员", "阅读数": 999, "点赞数": 9, "评论数": 9,
+    }]
+    zsxq_module.ZSXQ_XLSX = "fixture.xlsx"
+    _, export_posts, _ = zsxq_module.zsxq_snapshot()
+    check("历史导出按用户昵称标记本人帖子",
+          {p["title"]: p.get("mine") for p in export_posts} == {"历史本人帖子": True, "历史他人帖子": False}, export_posts)
+finally:
+    zsxq_module.read_simple_xlsx, zsxq_module.ZSXQ_XLSX = old_reader, old_path
 
 # ── 帖子带上星球归属（时间线要按星球筛）───────────────────────────
 _topic = {"topic_id": "1", "create_time": "2026-11-22T10:00:00+08:00",

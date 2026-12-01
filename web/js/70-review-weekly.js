@@ -180,8 +180,8 @@ function renderMorningBrief(){
     const dItems=Array.isArray(zsxqDaily.items)?zsxqDaily.items:[];
     const wk=zsxqDaily.weekly||null;
     zdCount=dItems.length;
-    zdSub=wk?` · 7 天 ${wk.total??0} 条${wk.digestedCount?`（精华 ${wk.digestedCount}）`:""}`:"";
-    const pick=(dItems.length?dItems:(wk&&wk.highlights)||[]).slice(0,2);
+    zdSub=wk?` · 我的星球 7 天 ${wk.items?.filter(it=>it&&it.mine===true).length??0} 条${wk.digestedCount?`（精华 ${wk.digestedCount}）`:""}`:"";
+    const pick=(dItems.length?dItems:((wk&&wk.highlights)||[]).filter(it=>it&&it.mine===true)).slice(0,2);
     zdRows=pick.map(it=>`<div class="morning-col-row">${it.digested?"★ ":""}<b>${esc(it.group||"星球")}</b> · ${esc(it.title||"")}</div>`);
   }
   const zdHtml=zdCount===null

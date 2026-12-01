@@ -42,6 +42,10 @@
   .workspace-screen .card{box-shadow:none}
   .workspace-screen .grid{gap:24px}
   .workspace-screen .grid.eq{grid-template-columns:1.5fr 1fr}
+  /* 写作页采用保守侧栏：主区优先，右栏不随左栏拉高。 */
+  #screenWriting>.grid{grid-template-columns:minmax(0,1.72fr) minmax(260px,.78fr);gap:18px;align-items:start}
+  #screenWriting>.grid>.rightcol{align-self:start}
+  #screenWriting>.grid>.rightcol>.card{margin-bottom:12px}
 
   /* 来源与实验边界保持可见，但退成安静的上下文行。 */
   .workspace-screen>.fresh,.workspace-screen>.labnote{margin:0 0 18px;padding:10px 2px;background:transparent;

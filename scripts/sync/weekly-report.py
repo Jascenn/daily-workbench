@@ -8,6 +8,11 @@ import os
 import sys
 from datetime import date, datetime, timedelta
 
+SYNC_DIR = os.path.dirname(os.path.abspath(__file__))
+if SYNC_DIR not in sys.path:
+    sys.path.insert(0, SYNC_DIR)
+from social.knowledge import weekly_recap
+
 DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
@@ -34,7 +39,9 @@ def _money(v):
 
 def build_report(today=None):
     monday, sunday, iso_year, iso_week = _week_bounds(today)
-    start, end = monday.isoformat(), sunday.isoformat()
+    report_day = today or date.today()
+    report_end = min(sunday, report_day)
+    start, end = monday.isoformat(), report_end.isoformat()
     data = _load("data.json") or {}
     social = _load("social.json") or {}
     web = _load("web-presence.json") or {}
@@ -44,7 +51,7 @@ def build_report(today=None):
     lines.append(f"# 周报 {iso_year} 第 {iso_week:02d} 周（{start} ~ {end}）")
     lines.append("")
     lines.append(f"- 生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M')}")
-    lines.append(f"- 数据窗口：本周（周一至周日，含未来日期的已有记录）")
+    lines.append(f"- 数据窗口：本周一至今天（{start} ~ {end}）")
     lines.append("")
 
     # —— 收益（data.json，负数记支出）——
@@ -66,15 +73,17 @@ def build_report(today=None):
         lines.append("- 本周暂无收益记录")
     lines.append("")
 
-    # —— 各平台发布（social.json weeklyRecap，口径与页面一致）——
-    recap = social.get("weeklyRecap") or {}
+    # —— 各平台发布：从当前明细重算，避免沿用旧快照里的过期汇总 ——
+    # 知识星球在 weekly_recap 内按 mine=true 过滤，只保留本人发布。
+    posts = social.get("posts") or []
+    recap = weekly_recap(posts, week_only=True, today=report_day)
     per_platform = recap.get("perPlatform") or {}
     lines.append("## 内容发布")
     if per_platform:
         for name, s in per_platform.items():
-            lines.append(f"- {name}：本周 {s.get('thisWeek', 0)} 篇（累计 {s.get('posts', 0)} 篇）")
+            lines.append(f"- {name}：本周 {s.get('thisWeek', 0)} 篇")
     else:
-        lines.append("- 暂无平台发布数据（social.json 缺 weeklyRecap）")
+        lines.append("- 本周暂无平台发布记录")
     best, worst = recap.get("best") or {}, recap.get("worst") or {}
     if best.get("title"):
         lines.append(f"- 表现最好：{best['platform']}「{(best['title'] or '')[:40]}」"
@@ -82,13 +91,15 @@ def build_report(today=None):
     if worst.get("title"):
         lines.append(f"- 表现最弱：{worst['platform']}「{(worst['title'] or '')[:40]}」"
                      + (f"，阅读 {worst.get('reads')}" if isinstance(worst.get("reads"), (int, float)) else ""))
+    if not best and not worst:
+        lines.append("- 本周暂无可核验的表现排名")
     lines.append("")
 
-    # —— 近 7 天发布明细（和运营体检同一口径：Date() 可解析的都算）——
-    week_ago = (datetime.now() - timedelta(days=7)).date().isoformat()
-    posts = social.get("posts") or []
+    # —— 本周发布明细（与上面的周报窗口一致）——
     recent = []
     for p in posts:
+        if p.get("platform") == "知识星球" and p.get("mine") is not True:
+            continue
         raw = str(p.get("publishedAt") or "")
         try:
             day = datetime.fromisoformat(raw).date().isoformat()
@@ -97,10 +108,10 @@ def build_report(today=None):
                 day = datetime.strptime(raw, "%a %b %d %H:%M:%S %z %Y").date().isoformat()
             except ValueError:
                 day = raw[:10]
-        if day >= week_ago:
+        if start <= day <= end:
             recent.append((day, p))
     if recent:
-        lines.append("### 近 7 天发布明细")
+        lines.append("### 本周发布明细")
         for day, p in sorted(recent, key=lambda x: x[0], reverse=True):
             title = str(p.get("title") or p.get("text") or "").replace("\n", " ")[:50]
             reads = p.get("metrics") or {}

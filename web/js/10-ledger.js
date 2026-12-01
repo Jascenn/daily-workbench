@@ -931,8 +931,8 @@ async function runSync(trigger){
   if(syncing) return;
   syncing=true;
   const topHTML=top?top.innerHTML:null;
-  if(top) top.disabled=true;
-  if(top) top.textContent="同步中…";
+  if(top){ top.disabled=true; top.setAttribute("aria-busy","true"); top.textContent="同步中…"; }
+  notify("正在同步数据，请稍候…","info");
   const t0=Date.now();
   try{
   const r=await fetch(SYNC_API+(SYNC_API.includes("?")?"&":"?")+"src="+(trigger==="auto"?"auto":"manual"),{method:"POST"});
@@ -952,7 +952,7 @@ async function runSync(trigger){
     notify("同步请求失败："+e.message+"\n确认本地同步服务在 127.0.0.1:8787 上运行。");
   }finally{
     syncing=false;
-    if(top){ top.disabled=false; top.innerHTML=topHTML; }
+    if(top){ top.disabled=false; top.removeAttribute("aria-busy"); top.innerHTML=topHTML; }
     renderNotionPanel();
     await loadSyncLog();
   }

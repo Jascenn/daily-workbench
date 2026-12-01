@@ -239,6 +239,7 @@
     font-size:var(--fs-sm);line-height:1.7;display:none;align-items:flex-start;gap:10px;
     background:rgba(200,41,44,.1);color:var(--pos);border:1px solid rgba(200,41,44,.32)}
   .notify.show{display:flex}
+  .notify.ok{background:rgba(15,122,55,.1);color:var(--ok);border-color:rgba(15,122,55,.32)}
   .notify.warn{background:rgba(161,92,0,.1);color:var(--warn);border-color:rgba(161,92,0,.32)}
   .notify.info{background:var(--neu-100);color:var(--ink);border-color:var(--line-strong)}
   .notify .ntxt{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}

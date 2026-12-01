@@ -94,20 +94,20 @@ if snap.exists():
 # ── 7 天周报聚合：精华优先、分类与星球计数守恒 ───────────────────────────
 wk_start = now - timedelta(days=7)
 wk_items = [
-    {"id": "1", "title": "普通低互动", "group": "星球A", "category": "其他", "digested": False,
+    {"id": "1", "title": "普通低互动", "group": "星球A", "mine": True, "category": "其他", "digested": False,
      "publishedAt": "2026-11-23T10:00:00+0800", "metrics": {"likes": 0, "comments": 0, "reads": 10}},
-    {"id": "2", "title": "高互动话题", "group": "星球A", "category": "AI 工作流", "digested": False,
+    {"id": "2", "title": "高互动话题", "group": "星球A", "mine": True, "category": "AI 工作流", "digested": False,
      "publishedAt": "2026-11-22T10:00:00+0800", "metrics": {"likes": 8, "comments": 5, "reads": 120}},
-    {"id": "3", "title": "精华方法论", "group": "星球B", "category": "写作方法论", "digested": True,
+    {"id": "3", "title": "精华方法论", "group": "星球B", "mine": False, "category": "写作方法论", "digested": True,
      "publishedAt": "2026-11-20T10:00:00+0800", "metrics": {"likes": 1, "comments": 0, "reads": 30}},
 ]
 wk = mod.summarize_weekly(wk_items, wk_start, now, top_n=2)
-check("周报总条数与星球计数正确", wk["total"] == 3 and wk["withItems"] == 2 and wk["groupCounts"]["星球A"] == 2, wk)
-check("周报分类计数守恒", sum(wk["byCategory"].values()) == 3, wk["byCategory"])
-check("周报精选精华排第一，高互动排第二",
-      [h["id"] for h in wk["highlights"]] == ["3", "2"], [h["id"] for h in wk["highlights"]])
-check("周报主列表按时间倒序",
-      [it["id"] for it in wk["items"]] == ["1", "2", "3"], [it["id"] for it in wk["items"]])
+check("周报只统计本人发布且星球计数正确", wk["total"] == 2 and wk["withItems"] == 1 and wk["groupCounts"]["星球A"] == 2, wk)
+check("周报分类计数守恒", sum(wk["byCategory"].values()) == 2, wk["byCategory"])
+check("周报精选只来自本人且按互动排序",
+      [h["id"] for h in wk["highlights"]] == ["2", "1"], [h["id"] for h in wk["highlights"]])
+check("周报主列表按时间倒序且排除他人",
+      [it["id"] for it in wk["items"]] == ["1", "2"], [it["id"] for it in wk["items"]])
 check("独立页面支持 7 天周报切换", "btnWeekly" in html and "本周 7 天" in html)
 
 print("\n通过 %d / 失败 %d" % (passed, failed))

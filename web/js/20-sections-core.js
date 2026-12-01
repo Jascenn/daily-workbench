@@ -704,14 +704,20 @@ function clearReviewFilter(){
 let newsReaderMode="news";
 let reviewReaderItems=[], reviewReaderIndex=0, reviewReaderLoading=false;
 function setNewsReaderMode(mode){
-  newsReaderMode=mode==="review"?"review":"news";
+  const valid=["review","zsxq","news"];
+  newsReaderMode=valid.includes(mode)?mode:"news";
   const ov=$("newsReaderOv");
   if(ov) ov.setAttribute("data-mode",newsReaderMode);
+  const meta={
+    review:{kicker:"复盘 · 只读阅读",eyebrow:"Obsidian 调试经验",title:"复盘列表",orig:"在 Obsidian 中打开"},
+    zsxq:{kicker:"知识星球 · 站内阅读",eyebrow:"知识星球",title:"话题列表",orig:"打开原帖"},
+    news:{kicker:"资讯 · 站内阅读",eyebrow:"今日阅读",title:"资讯列表",orig:"打开原文"}
+  }[newsReaderMode];
   const texts={
-    readerKicker:newsReaderMode==="review"?"复盘 · 只读阅读":"资讯 · 站内阅读",
-    readerSidebarEyebrow:newsReaderMode==="review"?"Obsidian 调试经验":"今日阅读",
-    readerSidebarTitle:newsReaderMode==="review"?"复盘列表":"资讯列表",
-    readerOriginalLabel:newsReaderMode==="review"?"在 Obsidian 中打开":"打开原文"
+    readerKicker:meta.kicker,
+    readerSidebarEyebrow:meta.eyebrow,
+    readerSidebarTitle:meta.title,
+    readerOriginalLabel:meta.orig
   };
   Object.entries(texts).forEach(([id,value])=>{
     const node=$(id);

@@ -132,7 +132,7 @@ def _parse_time(value: str) -> dt.datetime | None:
         return None
 
 
-def _topic_to_item(t: dict, gid: str, name: str) -> dict:
+def _topic_to_item(t: dict, gid: str, name: str, mine: bool = False) -> dict:
     """把单条 topics_brief 映射为日报/周报统一条目。"""
     text = plain(t.get("content") or "")
     tags = hashtags(t)
@@ -144,6 +144,7 @@ def _topic_to_item(t: dict, gid: str, name: str) -> dict:
         "excerpt": excerpt(t.get("content") or ""),
         "group": name,
         "groupId": gid,
+        "mine": bool(mine),
         "publishedAt": t.get("create_time"),
         "type": t.get("type"),
         "category": cats,
@@ -172,7 +173,8 @@ def _highlight_score(it: dict) -> tuple[int, int, str]:
 def summarize_weekly(items_7d: list[dict], window_start: dt.datetime, window_end: dt.datetime,
                      top_n: int = 5) -> dict:
     """从过去 7 天条目汇总知识星球周报结构（纯函数，便于离线回归测试）。"""
-    ordered = sorted(items_7d, key=lambda x: x.get("publishedAt") or "", reverse=True)
+    ordered = sorted((it for it in items_7d if it.get("mine") is True),
+                     key=lambda x: x.get("publishedAt") or "", reverse=True)
     by_cat: dict[str, int] = {}
     group_counts: dict[str, int] = {}
     for it in ordered:
@@ -242,7 +244,8 @@ def build() -> dict:
             created = _parse_time(str(t.get("create_time") or ""))
             if not created or created < weekly_start:
                 continue
-            item = _topic_to_item(t, gid, name)
+            mine = str((g.get("owner") or {}).get("name") or "").strip() == "凌一"
+            item = _topic_to_item(t, gid, name, mine=mine)
             weekly_items.append(item)
             has_7d = True
             if created >= window_start:
