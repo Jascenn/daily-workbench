@@ -167,18 +167,23 @@ def knowledge_snapshot() -> dict[str, object]:
     }
 
 
-def weekly_recap(posts: list[dict[str, object]]) -> dict[str, object]:
+def weekly_recap(posts: list[dict[str, object]], *, week_only: bool = False,
+                 today: dt.date | None = None) -> dict[str, object]:
     """Aggregate a weekly content-performance recap from real post rows.
 
     逐条 analysis 只回答"单条好不好"；这里回答"这一周整体怎么样"。
     只用真实 metric，缺失指标的平台如实说"未核验"，不造数。
     """
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
-    week_start = (now - dt.timedelta(days=now.weekday())).date()
+    report_day = today or now.date()
+    week_start = report_day - dt.timedelta(days=report_day.weekday())
     best = None
     worst = None
     per_platform: dict[str, dict[str, object]] = {}
     for post in posts:
+        # 知识星球明细包含加入的其他星球。个人周报只统计明确标记为本人发布的条目。
+        if str(post.get("platform") or "") == "知识星球" and post.get("mine") is not True:
+            continue
         published = str(post.get("publishedAt") or "")
         # X 用 RFC2822（英文月份），其他平台是 ISO；解析失败按"样本外"处理
         try:
@@ -188,10 +193,12 @@ def weekly_recap(posts: list[dict[str, object]]) -> dict[str, object]:
                 day = dt.date.fromisoformat(published[:10])
         except ValueError:
             continue
+        if week_only and not (week_start <= day <= report_day):
+            continue
         platform = str(post.get("platform") or "未知")
         bucket = per_platform.setdefault(platform, {"posts": 0, "thisWeek": 0})
         bucket["posts"] += 1
-        if day >= week_start:
+        if week_start <= day <= report_day:
             bucket["thisWeek"] += 1
         metrics = post.get("metrics") or {}
         reads = metrics.get("reads")
@@ -212,6 +219,6 @@ def weekly_recap(posts: list[dict[str, object]]) -> dict[str, object]:
         "perPlatform": per_platform,
         "best": best,
         "worst": worst,
-        "note": "排名只用真实阅读/互动数据，阅读数未核验的条目不参与；互动权重：赞×3、评×5。",
+        "note": "知识星球只统计 mine=true 的本人发布；排名只用真实阅读/互动数据，阅读数未核验的条目不参与；互动权重：赞×3、评×5。",
     }
 

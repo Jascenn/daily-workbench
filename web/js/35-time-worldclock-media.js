@@ -101,11 +101,18 @@ let wxReplyDrafts={pro:"",warm:"",short:""};
 function wxTriageMap(){
   try{ return JSON.parse(localStorage.getItem(WX_TRIAGE_KEY)||"{}")||{}; }catch(e){ return {}; }
 }
+function wxTriageRecord(item){
+  const map=wxTriageMap();
+  for(const id of [item.id,...(item.legacyIds||[])]){
+    if(map[id]) return map[id];
+  }
+  return null;
+}
 function wxSaveTriageMap(m){
   try{ localStorage.setItem(WX_TRIAGE_KEY, JSON.stringify(m)); }catch(e){}
 }
 function wxBriefEffectiveState(item){
-  const rec=wxTriageMap()[item.id];
+  const rec=wxTriageRecord(item);
   if(!rec || !rec.state || rec.state==="pending") return {state:"pending", reopened:false};
   const curTs=item.at?Date.parse(item.at):0;
   const savedTs=rec.at?Date.parse(rec.at):0;
@@ -135,6 +142,13 @@ function wxCollectBriefItems(snap){
   const isRest=x=>x.category==="广告"||x.category==="已结束";
   const out=[];
   const seen=new Set();
+  const stableId=(type,x,acc)=>{
+    const key=x.id||x.conversationId;
+    if(key) return type+":"+key;
+    const legacy=type+":"+(x.contact||x.name||"未命名");
+    const fallback=type+":"+[acc,x.contact||x.name||"未命名",x.at||"unknown"].join(":");
+    return {id:fallback,legacyIds:[legacy]};
+  };
   const pushUnique=(obj)=>{
     if(!obj || !obj.id || seen.has(obj.id)) return;
     seen.add(obj.id);
@@ -163,8 +177,10 @@ function wxCollectBriefItems(snap){
     });
     (a.opportunities||[]).forEach(x=>{
       const lvl=x.opportunityLevel||"O1";
+      const identity=stableId("opp",x,acc);
       pushUnique({
-        id:"opp:"+(x.id||x.contact),
+        id:typeof identity==="string"?identity:identity.id,
+        legacyIds:typeof identity==="string"?[]:identity.legacyIds,
         conversationId:x.conversationId||"",
         type:"opportunity", typeLabel:"机会 "+lvl,
         name:x.contact||"未命名", kind:x.kind==="group"?"群":"私聊", account:acc,
@@ -179,8 +195,10 @@ function wxCollectBriefItems(snap){
       });
     });
     (a.consultations||[]).forEach(x=>{
+      const identity=stableId("con",x,acc);
       pushUnique({
-        id:"con:"+(x.id||x.contact),
+        id:typeof identity==="string"?identity:identity.id,
+        legacyIds:typeof identity==="string"?[]:identity.legacyIds,
         conversationId:x.conversationId||"",
         type:"consultation", typeLabel:"咨询",
         name:x.contact||"未命名", kind:x.kind==="group"?"群":"私聊", account:acc,

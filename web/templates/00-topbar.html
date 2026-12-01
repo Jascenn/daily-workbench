@@ -14,7 +14,7 @@
     <div class="spacer"></div>
     <nav class="actions" id="actions" aria-label="页面操作">
       <button class="btn primary" onclick="openEarn()">+ 记一笔</button>
-      <button class="btn" onclick="runSync()"><span class="sync-dot lead" id="syncDotTop" title="同步状态"></span>同步数据</button>
+      <button class="btn" id="syncTop" type="button" onclick="runSync()" aria-live="polite"><span class="sync-dot lead" id="syncDotTop" title="同步状态"></span>同步数据</button>
       <details class="actionmenu">
         <summary class="btn ghost">更多 ▾</summary>
         <div class="morepanel">

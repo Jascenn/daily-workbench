@@ -8,7 +8,7 @@
 
 ![每日工作台界面预览](docs/screenshots/overview.png)
 
-当前版本：**v1.3.1**
+当前版本：**v1.3.2**
 
 ## 适合谁
 

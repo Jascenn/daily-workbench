@@ -108,6 +108,8 @@ def zsxq_live_snapshot() -> tuple[dict[str, object] | None, list[dict[str, objec
             posts.append({
                 "id": "zsxq-live-" + ident,
                 "platform": "知识星球",
+                "group": group_name,
+                "mine": str((group.get("owner") or {}).get("name") or "").strip() == "凌一",
                 "publishedAt": published.isoformat(timespec="seconds") if published else None,
                 "title": title,
                 "url": f"https://wx.zsxq.com/topic/{topic.get('topic_id')}" if topic.get("topic_id") else None,
@@ -474,6 +476,8 @@ def zsxq_snapshot() -> tuple[dict[str, object], list[dict[str, object]], list[di
         posts.append({
             "id": "zsxq-" + ident,
             "platform": "知识星球",
+            # 历史导出没有 group owner，使用发布者昵称判断是否为本人。
+            "mine": str(row.get("用户昵称") or "").strip() == "凌一",
             "publishedAt": published.isoformat(timespec="seconds") if published else None,
             "title": title,
             "url": link,

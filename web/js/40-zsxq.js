@@ -579,6 +579,48 @@ function zsxqTopicId(p){
   return String((p&&p.url)||"").replace(/\/+$/,"").split("/").pop()||"";
 }
 
+let zsxqShownRows=[];
+function zsxqBodyToHtml(text){
+  const s=String(text||"").trim();
+  if(!s) return "";
+  return s.split(/\n{2,}/).map(part=>`<p>${esc(part).replace(/\n/g,"<br>")}</p>`).join("");
+}
+async function loadZsxqReaderTopic(item){
+  if(!item) return;
+  resetNewsReaderPane(item);
+  const st=$("newsReaderState"), m=item.metrics||{};
+  setNewsReaderMeta({site:String(item.source||"知识星球"),date:String(item.published||"").slice(0,10).replaceAll("-","/"),detail:[m.reads!=null?`阅读 ${m.reads}`:"",m.likes!=null?`赞 ${m.likes}`:"",m.comments!=null?`评 ${m.comments}`:""].filter(Boolean).join(" · ")});
+  const tags=Array.isArray(item.tags)&&item.tags.length
+    ? `<section class="reader-radar-brief" aria-label="话题标签"><div class="reader-radar-brief-head"><b>话题标签</b></div><div class="reader-radar-brief-row"><span>${item.tags.map(t=>"#"+esc(t)).join(" · ")}</span></div></section>` : "";
+  const tid=item.topicId||"", cached=tid&&zsxqDetail[tid];
+  if(cached&&cached.text){ $("newsReaderBody").innerHTML=tags+zsxqBodyToHtml(cached.text); if(st) st.hidden=true; renderNewsReaderTOC(); requestAnimationFrame(updateNewsReaderProgress); return; }
+  const showFallback=msg=>{ $("newsReaderBody").innerHTML=tags+(item.excerpt?zsxqBodyToHtml(item.excerpt):""); newsReaderSetError(msg); };
+  if(!tid||!SERVED||!hasAuth()){ showFallback(!tid?"该条目暂无详情 ID，仅展示摘要。":"离线或未连接本地同步服务，仅展示话题摘要。"); return; }
+  if(st){ st.hidden=false; st.className="reader-state"; st.textContent="正在读取星球全文…"; }
+  try{
+    const r=await fetch("/api/zsxq/topic?id="+encodeURIComponent(tid),{cache:"no-store"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.text) throw new Error((d&&d.error)||("HTTP "+r.status));
+    zsxqDetail[tid]={text:d.text};
+    if(newsReaderMode!=="zsxq"||newsReaderItems[newsReaderIndex]!==item) return;
+    $("newsReaderBody").innerHTML=tags+zsxqBodyToHtml(d.text); if(st) st.hidden=true; renderNewsReaderTOC(); requestAnimationFrame(updateNewsReaderProgress);
+  }catch(e){
+    zsxqDetail[tid]={error:String(e&&e.message||e)};
+    if(newsReaderMode!=="zsxq"||newsReaderItems[newsReaderIndex]!==item) return;
+    showFallback("读取星球全文失败："+String(e&&e.message||e)+"；已保留摘要。");
+  }
+}
+function openZsxqReader(idx,event){
+  if(event&&(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button===1)) return true;
+  if(event&&event.preventDefault) event.preventDefault();
+  const row=zsxqShownRows[idx]; if(!row) return true;
+  newsReaderItems=zsxqShownRows.map(p=>({topicId:zsxqTopicId(p)||"",title:String(p&&p.title||"无标题"),url:safeUrl(p&&p.url)||"",source:String(p&&p.group||"知识星球"),published:String(p&&p.publishedAt||"").slice(0,10),days:null,excerpt:String(p&&p.excerpt||""),tags:Array.isArray(p&&p.tags)?p.tags:[],metrics:(p&&p.metrics)||{},read:false}));
+  setNewsReaderMode("zsxq");
+  if(typeof ensureReaderWenkaiWebFont==="function") ensureReaderWenkaiWebFont();
+  newsReaderIndex=idx; const active=newsReaderItems[idx]; newsReaderUrl=(active&&(active.url||active.topicId))||"";
+  renderNewsReaderList(); openOv("newsReaderOv"); loadZsxqReaderTopic(active); return false;
+}
+
 /* 展开全文：只读接口 /api/zsxq/topic，一次一条，拉到就缓存。 */
 function zsxqToggle(id){
   if(!id) return;
@@ -694,14 +736,14 @@ function renderZsxqDaily(){
     return;
   }
   const items=isWeekly
-    ? (Array.isArray(wk.items)?wk.items:[])
+    ? (Array.isArray(wk.items)?wk.items.filter(it=>it&&it.mine===true):[])
     : (Array.isArray(zsxqDaily.items)?zsxqDaily.items:[]);
   const byCat=(isWeekly?wk.byCategory:zsxqDaily.byCategory)||{};
   const winStart=isWeekly?wk.windowStart:zsxqDaily.windowStart;
   const winEnd=isWeekly?wk.windowEnd:zsxqDaily.windowEnd;
   const activeGroups=isWeekly?(wk.withItems??cov.withWeekly??0):(cov.withToday??0);
   if(tag) tag.textContent=isWeekly
-    ? `7 天 ${items.length} 条 · ${activeGroups} 个星球${wk.digestedCount?` · 精华 ${wk.digestedCount}`:""}`
+    ? `我的星球 · 7 天 ${items.length} 条 · ${activeGroups} 个星球${wk.digestedCount?` · 精华 ${wk.digestedCount}`:""}`
     : `24h ${items.length} 条 · ${activeGroups} 个星球`;
   if(win) win.textContent=`窗口 ${fmtWin(winStart)} → ${fmtWin(winEnd)}`;
   if(summary){
@@ -807,7 +849,7 @@ function renderZsxqDigestModal(){
     if(foot) foot.textContent=[zsxqDaily.coverageNote||zsxqDaily.dataPolicy||"", zsxqDailyNote].filter(Boolean).join(" · ");
     return;
   }
-  const rawItems=isWeekly?(Array.isArray(wk.items)?wk.items:[]):(Array.isArray(zsxqDaily.items)?zsxqDaily.items:[]);
+  const rawItems=isWeekly?(Array.isArray(wk.items)?wk.items.filter(it=>it&&it.mine===true):[]):(Array.isArray(zsxqDaily.items)?zsxqDaily.items:[]);
   const ordered=isWeekly && Array.isArray(wk.highlights) && wk.highlights.length
     ? [...wk.highlights, ...rawItems.filter(it=>!wk.highlights.some(h=>h.id===it.id))]
     : rawItems;
@@ -980,7 +1022,8 @@ function renderZsxqScreen(){
     ? document.querySelectorAll("#zsxqGroupSort .segbtn") : [];
   sortBtns.forEach(btn=>btn.classList.toggle("on",btn.dataset.sort===zsxqGroupSort));
 
-  $("zsxqTimeline").innerHTML=rows.length?shown.map(p=>{
+  zsxqShownRows=shown;
+  $("zsxqTimeline").innerHTML=rows.length?shown.map((p,idx)=>{
     const m=p.metrics||{};
     const when=(p.publishedAt||"").slice(0,10);
     const title=esc(p.title||"无标题");
@@ -1002,6 +1045,7 @@ function renderZsxqScreen(){
     const mine=p.mine===true;
     const groupMark=`<span class="zsxq-tl-group">${esc(p.group||"未知星球")}`+
       (mine?`<span class="zsxq-mine-badge">我的</span>`:"")+`</span>`;
+    const readActions=(tid?`<button class="zsxq-expand" type="button" onclick="event.preventDefault();event.stopPropagation();zsxqToggle('${esc(tid)}')">查看全文</button>`:"")+`<button class="zsxq-expand" type="button" onclick="event.preventDefault();event.stopPropagation();openZsxqReader(${Number(idx)},event)">站内阅读</button>`;
     // 自己的星球：内容多为无标题短文，标题那条是正文首句，套成标题会重复且别扭。
     // 只有 mine（owner=凌一）走短文卡片；加入的别人星球保持原来的标题+摘要。
     const inner=mine
@@ -1009,17 +1053,14 @@ function renderZsxqScreen(){
         groupMark+`</div>`+
         `<div class="zsxq-tl-note">${title}${excerpt?`<br>${excerpt}`:""}</div>`+
         tagRow+
-        `<div class="zsxq-tl-meta">阅读 ${m.reads??"—"} · 赞 ${m.likes??"—"} · 评 ${m.comments??"—"}`+
-        (tid?` · <button class="zsxq-expand" type="button" onclick="event.preventDefault();event.stopPropagation();zsxqToggle('${esc(tid)}')">${open?"收起":"展开全文"}</button>`:"")+
-        `</div>`+fullBlock
+        `<div class="zsxq-tl-meta">阅读 ${m.reads??"—"} · 赞 ${m.likes??"—"} · 评 ${m.comments??"—"}</div>`+
+        `<div class="zsxq-tl-actions">${readActions}</div>`+fullBlock
       : `<div class="zsxq-tl-head"><span class="zsxq-tl-date">${esc(when)}</span>`+
         groupMark+`<span class="zsxq-tl-title">${title}</span></div>`+
         (excerpt?`<div class="zsxq-tl-excerpt">${excerpt}</div>`:"")+
-        `<div class="zsxq-tl-meta">阅读 ${m.reads??"—"} · 赞 ${m.likes??"—"} · 评 ${m.comments??"—"}`+
-        (tid?` · <button class="zsxq-expand" type="button" onclick="event.preventDefault();event.stopPropagation();zsxqToggle('${esc(tid)}')">${open?"收起":"展开全文"}</button>`:"")+
-        `</div>`+fullBlock;
-    return p.url?`<a class="zsxq-tl-row" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">${inner}</a>`
-                :`<div class="zsxq-tl-row">${inner}</div>`;
+        `<div class="zsxq-tl-meta">阅读 ${m.reads??"—"} · 赞 ${m.likes??"—"} · 评 ${m.comments??"—"}</div>`+
+        `<div class="zsxq-tl-actions">${readActions}</div>`+fullBlock;
+    return `<article class="zsxq-tl-row" role="link" tabindex="0" aria-label="打开${esc(p.title||"知识星球话题")}的站内阅读" onclick="openZsxqReader(${Number(idx)},event)" onkeydown="if(event.target===event.currentTarget&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openZsxqReader(${Number(idx)},event)}">${inner}</article>`;
   }).join(""):`<div class="no-note">${zsxqQuery?"没有匹配的话题。":"没有话题数据。"}</div>`;
 }
 

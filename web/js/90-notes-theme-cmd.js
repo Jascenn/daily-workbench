@@ -228,7 +228,7 @@ function hideBanner(){$("banner").className="banner";$("banner").textContent="";
 /* 数据完整性类消息不能只弹一次。
    旧写法用 alert()：「保存失败，数据未写入」弹一下，点掉就没了 —— 一旦被错过，
    用户会以为已经存上。这是账本，不能靠记忆。所以做成页内常驻、可复制、显式关闭的条。
-   level: "err"（默认，红）/ "warn"（琥珀）/ "info"（蓝）。 */
+   level: "err"（默认，红）/ "warn"（琥珀）/ "ok"（成功，绿）/ "info"（中性提示）。 */
 function notify(msg,level){
   const b=$("notify"); if(!b) return;
   b.className="notify show "+(level||"err");

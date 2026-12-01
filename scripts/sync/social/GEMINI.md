@@ -6,9 +6,9 @@
 ## 成员清单
 
 - `common.py`：路径常量、`bind_entry_globals/scfg` 运行时桥接及日期/XLSX/PDF/CLI 公共工具
-- `zsxq.py`：知识星球三级降级抓手（`zsxq-cli` → Web API Cookie → 历史导出）与正文/标签清洗
+- `zsxq.py`：知识星球三级降级抓手（`zsxq-cli` → Web API Cookie → 历史导出）、帖子归属标记与正文/标签清洗
 - `wechat_mp.py`：微信公众号官方 API 与本机 `mpdt`（Chrome 登录态）抓手
 - `x_xhs.py`：X（`xreach` + PDF 历史兜底）与小红书公开笔记抓手
-- `knowledge.py`：Obsidian-Tech 只读知识库索引、自动化健康状态与周复盘汇总
+- `knowledge.py`：Obsidian-Tech 只读知识库索引、自动化健康状态与周复盘汇总；星球统计仅纳入 `mine=true` 的本人发布
 
 [PROTOCOL]: Update this header on change, then check GEMINI.md

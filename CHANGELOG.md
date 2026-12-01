@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2] - 2026-11-30
+
+### 工作流与阅读体验
+- 同步操作增加明确的进行中与完成提示，减少重复点击和等待时的不确定感。
+- 微信批奏折使用稳定记录键，并兼容已有的本机处理状态。
+- 知识星球周报只统计本人发布的话题，避免把加入的其他星球内容计入个人周报。
+- 知识星球时间线支持整行进入站内阅读，保留「查看全文」与「站内阅读」两个入口，原帖入口放在阅读抽屉顶部。
+- 写作页优化客户内容空态和右栏布局，空白区域更容易理解和继续操作。
+- 增加相关回归断言，并保持访客演示与本机真实数据边界不变。
+- 自动周报只把明确标记为本人发布的知识星球内容计入统计、排名和近 7 天明细；帖子归属未知时不计入。
+
 ## [1.3.1] - 2026-11-30
 
 ### 隐私边界与发布质量

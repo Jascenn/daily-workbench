@@ -735,7 +735,7 @@ function renderWriting(s){
     (open.length?open.map(clientRow).join(""):"")+
       (finished.length?`<details class="completed-group"><summary>已完成 ${finished.length} 项<span>按需查看</span></summary>`+
         `<div class="completed-list">${finished.map(clientRow).join("")}</div></details>`:""):
-    `<div class="empty">没有 category=客户服务 的项目。</div>`;
+    `<div class="empty">暂无客户内容；客户跟进数据同步后会显示在这里。</div>`;
   $("wrNote").textContent=s.note||"";
 }
 

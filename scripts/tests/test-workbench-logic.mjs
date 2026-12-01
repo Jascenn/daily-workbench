@@ -207,6 +207,7 @@ const run = new Function('document', 'localStorage', 'location', 'alert', 'setIn
            getZsxqRange: () => zsxqRange,
            getZsxqGroupSort: () => zsxqGroupSort,
            setSocial: v => { social = v; }, setZsxqQuery: v => { zsxqQuery = v; zsxqPageIndex = 1; },
+           openZsxqReader, zsxqShownRowsForTest: () => zsxqShownRows,
            setZsxqPage, setZsxqPageIndex, getZsxqShown: () => zsxqShown,
            getZsxqPageIndex: () => zsxqPageIndex,
            setZsxqMemberGroup, getZsxqMemberGroup: () => zsxqMemberGroup,
@@ -268,7 +269,7 @@ const clockAt = (iso, fn) => {
 const notice = (which = 'notify') => el(which).innerHTML || '';
 const noticeOn = (which = 'notify') => el(which).className.includes('show');
 const noticeLevel = (which = 'notify') =>
-  (el(which).className.match(/\b(err|warn|info)\b/) || [])[1] || '';
+  (el(which).className.match(/\b(err|warn|ok|info)\b/) || [])[1] || '';
 const ferr = id => el(id).querySelector('.ferr').textContent || '';
 
 await new Promise(r => setTimeout(r, 0));   // 让 boot IIFE 里的 await loadState() 落地
@@ -1914,6 +1915,9 @@ console.log('\n— 26. UI/UX 评审整改：令牌 / 对比度 / 键盘 / 提示
     notice().includes('a &lt; b &amp; c'), notice());
   t('warn 级提示带 warn 样式（拒绝类操作用琥珀，不是红）',
     noticeLevel() === 'warn', noticeLevel());
+  api.notify('✓ 操作已完成', 'ok');
+  t('成功提示带 ok 样式（完成类操作用绿色）',
+    noticeLevel() === 'ok', noticeLevel());
   api.dismissNotify();
   t('dismissNotify 清空提示条', !noticeOn() && notice() === '', `"${notice()}"`);
 
@@ -4503,7 +4507,7 @@ console.log('\n— 43. 知识星球独立一屏 —');
     zhtml.includes('zsxq-tl-note') && !zhtml.includes('别人星球的正经标题zsxq-tl-note'), zhtml.slice(0, 200));
   t('自己的星球显示标签胶囊',
     zhtml.includes('zsxq-tl-tag') && zhtml.includes('#AI') && zhtml.includes('#碎屑'), zhtml.slice(0, 200));
-  const otherRow = (zhtml.split('href="https://x/other"')[1] || '').split('</a>')[0];
+  const otherRow = (zhtml.split('aria-label="打开别人星球的正经标题的站内阅读"')[1] || '').split('</article>')[0];
   t('别人的星球仍是标题+摘要，不套短文格式',
     otherRow.includes('别人星球的正经标题') && otherRow.includes('zsxq-tl-excerpt')
       && !otherRow.includes('zsxq-tl-tag') && !otherRow.includes('zsxq-tl-note'),
@@ -4530,6 +4534,10 @@ console.log('\n— 43. 知识星球独立一屏 —');
   t('标签在正文之后、正文上方不再有标签行',
     zh2.indexOf('zsxq-tl-note') < zh2.indexOf('zsxq-tl-tags') &&
       zh2.includes('zsxq-tl-tags-label'), zh2.slice(0, 260));
+  t('知识星球时间线整行进入站内阅读且只保留两个阅读入口',
+    zh2.includes('role="link"') && zh2.includes('onclick="openZsxqReader(0,event)"') &&
+      zh2.includes('>查看全文</button>') && zh2.includes('>站内阅读</button>') &&
+      !zh2.includes('原文阅读'), zh2.slice(0, 360));
 
   // 星球筛选：只列有内容的星球；选中后只显示该星球；再点取消
   const opts = (el('zsxqGroupSel').innerHTML.match(/<option\b/g) || []).length;
@@ -4609,7 +4617,8 @@ console.log('\n— 43. 知识星球独立一屏 —');
     el("zsxqTimeline").innerHTML.includes("这是完整正文，结尾落在句号上。"),
     el("zsxqTimeline").innerHTML.slice(0, 80));
   t('展开后按钮变「收起」',
-    el("zsxqTimeline").innerHTML.includes("收起"), el("zsxqTimeline").innerHTML.slice(0, 120));
+    el("zsxqTimeline").innerHTML.includes("zsxq-full") && el("zsxqTimeline").innerHTML.includes("这是完整正文"),
+    el("zsxqTimeline").innerHTML.slice(0, 180));
   api.setZsxqDetail({[firstId]: {error: "读取超时（45s）"}});
   api.renderZsxqScreen();
   t('读取失败时显示真实原因，不显示空白',

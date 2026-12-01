@@ -87,6 +87,7 @@
 
   /* ── 批奏折（单层白卡 + 发丝线分区，零套娃卡片） ── */
   .wx-brief-panel{margin-bottom:14px;padding-bottom:8px}
+  .wx-brief-storage-note{font-size:var(--fs-xs);color:var(--muted);padding:8px 0;border-bottom:1px solid var(--line)}
   .wx-brief-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
   .wx-brief-tabs{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
   .wx-brief-tab{font:inherit;font-size:var(--fs-sm);font-weight:500;color:var(--muted);background:transparent;border:0;border-radius:var(--radius-sm);padding:4px 9px;cursor:pointer}

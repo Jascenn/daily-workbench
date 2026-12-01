@@ -807,6 +807,7 @@
     font-size:var(--fs-sm);line-height:1.7;display:none;align-items:flex-start;gap:10px;
     background:rgba(200,41,44,.1);color:var(--pos);border:1px solid rgba(200,41,44,.32)}
   .notify.show{display:flex}
+  .notify.ok{background:rgba(15,122,55,.1);color:var(--ok);border-color:rgba(15,122,55,.32)}
   .notify.warn{background:rgba(161,92,0,.1);color:var(--warn);border-color:rgba(161,92,0,.32)}
   .notify.info{background:var(--neu-100);color:var(--ink);border-color:var(--line-strong)}
   .notify .ntxt{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
@@ -951,6 +952,10 @@
   .workspace-screen .card{box-shadow:none}
   .workspace-screen .grid{gap:24px}
   .workspace-screen .grid.eq{grid-template-columns:1.5fr 1fr}
+  /* 写作页采用保守侧栏：主区优先，右栏不随左栏拉高。 */
+  #screenWriting>.grid{grid-template-columns:minmax(0,1.72fr) minmax(260px,.78fr);gap:18px;align-items:start}
+  #screenWriting>.grid>.rightcol{align-self:start}
+  #screenWriting>.grid>.rightcol>.card{margin-bottom:12px}
 
   /* 来源与实验边界保持可见，但退成安静的上下文行。 */
   .workspace-screen>.fresh,.workspace-screen>.labnote{margin:0 0 18px;padding:10px 2px;background:transparent;
@@ -2672,6 +2677,7 @@
 
   /* ── 批奏折（单层白卡 + 发丝线分区，零套娃卡片） ── */
   .wx-brief-panel{margin-bottom:14px;padding-bottom:8px}
+  .wx-brief-storage-note{font-size:var(--fs-xs);color:var(--muted);padding:8px 0;border-bottom:1px solid var(--line)}
   .wx-brief-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
   .wx-brief-tabs{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
   .wx-brief-tab{font:inherit;font-size:var(--fs-sm);font-weight:500;color:var(--muted);background:transparent;border:0;border-radius:var(--radius-sm);padding:4px 9px;cursor:pointer}
@@ -2976,14 +2982,14 @@
   </div>
   <header>
     <div>
-      <h1 class="brand" title="Daily Workbench v1.3.1"><span class="brand-word">LingYi</span><span class="brand-sep" aria-hidden="true"></span><span>每日工作台</span></h1>
+      <h1 class="brand" title="Daily Workbench v1.3.2"><span class="brand-word">LingYi</span><span class="brand-sep" aria-hidden="true"></span><span>每日工作台</span></h1>
       <div class="who" id="who">—</div>
       <div class="todayline" id="todayLine">—</div>
     </div>
     <div class="spacer"></div>
     <nav class="actions" id="actions" aria-label="页面操作">
       <button class="btn primary" onclick="openEarn()">+ 记一笔</button>
-      <button class="btn" onclick="runSync()"><span class="sync-dot lead" id="syncDotTop" title="同步状态"></span>同步数据</button>
+      <button class="btn" id="syncTop" type="button" onclick="runSync()" aria-live="polite"><span class="sync-dot lead" id="syncDotTop" title="同步状态"></span>同步数据</button>
       <details class="actionmenu">
         <summary class="btn ghost">更多 ▾</summary>
         <div class="morepanel">
@@ -3000,7 +3006,7 @@
         <button class="btn ghost wide2" onclick="toggleSyncLog()" id="syncLogBtn">同步日志 · <span id="syncLogHint">查看</span></button>
         <div class="synclog-wrap" id="syncLogWrap" hidden><div id="syncLogList">还没有同步记录</div></div>
         <div class="morepanel-note" id="notionNote"></div>
-        <div class="morepanel-note" id="appVersionNote">Daily Workbench v1.3.1</div>
+        <div class="morepanel-note" id="appVersionNote">Daily Workbench v1.3.2</div>
       </div>
       </details>
       <input id="imp" type="file" accept="application/json" aria-label="导入 JSON 备份" style="display:none" onchange="importJSON(event)">
@@ -3702,6 +3708,7 @@
           <span class="wx-brief-prog" id="wxBriefProgress"></span>
         </div>
       </div>
+      <div class="wx-brief-storage-note">已处理状态保存在当前浏览器本机；快照出现新消息后会自动回到待批。</div>
       <div class="wx-brief-grid" id="wxBriefGrid"></div>
     </section>
     <section class="card wx-panel wx-analysis-panel" id="wxOpportunityPanel" hidden>
@@ -5716,8 +5723,8 @@ async function runSync(trigger){
   if(syncing) return;
   syncing=true;
   const topHTML=top?top.innerHTML:null;
-  if(top) top.disabled=true;
-  if(top) top.textContent="同步中…";
+  if(top){ top.disabled=true; top.setAttribute("aria-busy","true"); top.textContent="同步中…"; }
+  notify("正在同步数据，请稍候…","info");
   const t0=Date.now();
   try{
   const r=await fetch(SYNC_API+(SYNC_API.includes("?")?"&":"?")+"src="+(trigger==="auto"?"auto":"manual"),{method:"POST"});
@@ -5737,7 +5744,7 @@ async function runSync(trigger){
     notify("同步请求失败："+e.message+"\n确认本地同步服务在 127.0.0.1:8787 上运行。");
   }finally{
     syncing=false;
-    if(top){ top.disabled=false; top.innerHTML=topHTML; }
+    if(top){ top.disabled=false; top.removeAttribute("aria-busy"); top.innerHTML=topHTML; }
     renderNotionPanel();
     await loadSyncLog();
   }
@@ -6621,14 +6628,20 @@ function clearReviewFilter(){
 let newsReaderMode="news";
 let reviewReaderItems=[], reviewReaderIndex=0, reviewReaderLoading=false;
 function setNewsReaderMode(mode){
-  newsReaderMode=mode==="review"?"review":"news";
+  const valid=["review","zsxq","news"];
+  newsReaderMode=valid.includes(mode)?mode:"news";
   const ov=$("newsReaderOv");
   if(ov) ov.setAttribute("data-mode",newsReaderMode);
+  const meta={
+    review:{kicker:"复盘 · 只读阅读",eyebrow:"Obsidian 调试经验",title:"复盘列表",orig:"在 Obsidian 中打开"},
+    zsxq:{kicker:"知识星球 · 站内阅读",eyebrow:"知识星球",title:"话题列表",orig:"打开原帖"},
+    news:{kicker:"资讯 · 站内阅读",eyebrow:"今日阅读",title:"资讯列表",orig:"打开原文"}
+  }[newsReaderMode];
   const texts={
-    readerKicker:newsReaderMode==="review"?"复盘 · 只读阅读":"资讯 · 站内阅读",
-    readerSidebarEyebrow:newsReaderMode==="review"?"Obsidian 调试经验":"今日阅读",
-    readerSidebarTitle:newsReaderMode==="review"?"复盘列表":"资讯列表",
-    readerOriginalLabel:newsReaderMode==="review"?"在 Obsidian 中打开":"打开原文"
+    readerKicker:meta.kicker,
+    readerSidebarEyebrow:meta.eyebrow,
+    readerSidebarTitle:meta.title,
+    readerOriginalLabel:meta.orig
   };
   Object.entries(texts).forEach(([id,value])=>{
     const node=$(id);
@@ -8123,11 +8136,18 @@ let wxReplyDrafts={pro:"",warm:"",short:""};
 function wxTriageMap(){
   try{ return JSON.parse(localStorage.getItem(WX_TRIAGE_KEY)||"{}")||{}; }catch(e){ return {}; }
 }
+function wxTriageRecord(item){
+  const map=wxTriageMap();
+  for(const id of [item.id,...(item.legacyIds||[])]){
+    if(map[id]) return map[id];
+  }
+  return null;
+}
 function wxSaveTriageMap(m){
   try{ localStorage.setItem(WX_TRIAGE_KEY, JSON.stringify(m)); }catch(e){}
 }
 function wxBriefEffectiveState(item){
-  const rec=wxTriageMap()[item.id];
+  const rec=wxTriageRecord(item);
   if(!rec || !rec.state || rec.state==="pending") return {state:"pending", reopened:false};
   const curTs=item.at?Date.parse(item.at):0;
   const savedTs=rec.at?Date.parse(rec.at):0;
@@ -8157,6 +8177,13 @@ function wxCollectBriefItems(snap){
   const isRest=x=>x.category==="广告"||x.category==="已结束";
   const out=[];
   const seen=new Set();
+  const stableId=(type,x,acc)=>{
+    const key=x.id||x.conversationId;
+    if(key) return type+":"+key;
+    const legacy=type+":"+(x.contact||x.name||"未命名");
+    const fallback=type+":"+[acc,x.contact||x.name||"未命名",x.at||"unknown"].join(":");
+    return {id:fallback,legacyIds:[legacy]};
+  };
   const pushUnique=(obj)=>{
     if(!obj || !obj.id || seen.has(obj.id)) return;
     seen.add(obj.id);
@@ -8185,8 +8212,10 @@ function wxCollectBriefItems(snap){
     });
     (a.opportunities||[]).forEach(x=>{
       const lvl=x.opportunityLevel||"O1";
+      const identity=stableId("opp",x,acc);
       pushUnique({
-        id:"opp:"+(x.id||x.contact),
+        id:typeof identity==="string"?identity:identity.id,
+        legacyIds:typeof identity==="string"?[]:identity.legacyIds,
         conversationId:x.conversationId||"",
         type:"opportunity", typeLabel:"机会 "+lvl,
         name:x.contact||"未命名", kind:x.kind==="group"?"群":"私聊", account:acc,
@@ -8201,8 +8230,10 @@ function wxCollectBriefItems(snap){
       });
     });
     (a.consultations||[]).forEach(x=>{
+      const identity=stableId("con",x,acc);
       pushUnique({
-        id:"con:"+(x.id||x.contact),
+        id:typeof identity==="string"?identity:identity.id,
+        legacyIds:typeof identity==="string"?[]:identity.legacyIds,
         conversationId:x.conversationId||"",
         type:"consultation", typeLabel:"咨询",
         name:x.contact||"未命名", kind:x.kind==="group"?"群":"私聊", account:acc,
@@ -9973,6 +10004,48 @@ function zsxqTopicId(p){
   return String((p&&p.url)||"").replace(/\/+$/,"").split("/").pop()||"";
 }
 
+let zsxqShownRows=[];
+function zsxqBodyToHtml(text){
+  const s=String(text||"").trim();
+  if(!s) return "";
+  return s.split(/\n{2,}/).map(part=>`<p>${esc(part).replace(/\n/g,"<br>")}</p>`).join("");
+}
+async function loadZsxqReaderTopic(item){
+  if(!item) return;
+  resetNewsReaderPane(item);
+  const st=$("newsReaderState"), m=item.metrics||{};
+  setNewsReaderMeta({site:String(item.source||"知识星球"),date:String(item.published||"").slice(0,10).replaceAll("-","/"),detail:[m.reads!=null?`阅读 ${m.reads}`:"",m.likes!=null?`赞 ${m.likes}`:"",m.comments!=null?`评 ${m.comments}`:""].filter(Boolean).join(" · ")});
+  const tags=Array.isArray(item.tags)&&item.tags.length
+    ? `<section class="reader-radar-brief" aria-label="话题标签"><div class="reader-radar-brief-head"><b>话题标签</b></div><div class="reader-radar-brief-row"><span>${item.tags.map(t=>"#"+esc(t)).join(" · ")}</span></div></section>` : "";
+  const tid=item.topicId||"", cached=tid&&zsxqDetail[tid];
+  if(cached&&cached.text){ $("newsReaderBody").innerHTML=tags+zsxqBodyToHtml(cached.text); if(st) st.hidden=true; renderNewsReaderTOC(); requestAnimationFrame(updateNewsReaderProgress); return; }
+  const showFallback=msg=>{ $("newsReaderBody").innerHTML=tags+(item.excerpt?zsxqBodyToHtml(item.excerpt):""); newsReaderSetError(msg); };
+  if(!tid||!SERVED||!hasAuth()){ showFallback(!tid?"该条目暂无详情 ID，仅展示摘要。":"离线或未连接本地同步服务，仅展示话题摘要。"); return; }
+  if(st){ st.hidden=false; st.className="reader-state"; st.textContent="正在读取星球全文…"; }
+  try{
+    const r=await fetch("/api/zsxq/topic?id="+encodeURIComponent(tid),{cache:"no-store"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.text) throw new Error((d&&d.error)||("HTTP "+r.status));
+    zsxqDetail[tid]={text:d.text};
+    if(newsReaderMode!=="zsxq"||newsReaderItems[newsReaderIndex]!==item) return;
+    $("newsReaderBody").innerHTML=tags+zsxqBodyToHtml(d.text); if(st) st.hidden=true; renderNewsReaderTOC(); requestAnimationFrame(updateNewsReaderProgress);
+  }catch(e){
+    zsxqDetail[tid]={error:String(e&&e.message||e)};
+    if(newsReaderMode!=="zsxq"||newsReaderItems[newsReaderIndex]!==item) return;
+    showFallback("读取星球全文失败："+String(e&&e.message||e)+"；已保留摘要。");
+  }
+}
+function openZsxqReader(idx,event){
+  if(event&&(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button===1)) return true;
+  if(event&&event.preventDefault) event.preventDefault();
+  const row=zsxqShownRows[idx]; if(!row) return true;
+  newsReaderItems=zsxqShownRows.map(p=>({topicId:zsxqTopicId(p)||"",title:String(p&&p.title||"无标题"),url:safeUrl(p&&p.url)||"",source:String(p&&p.group||"知识星球"),published:String(p&&p.publishedAt||"").slice(0,10),days:null,excerpt:String(p&&p.excerpt||""),tags:Array.isArray(p&&p.tags)?p.tags:[],metrics:(p&&p.metrics)||{},read:false}));
+  setNewsReaderMode("zsxq");
+  if(typeof ensureReaderWenkaiWebFont==="function") ensureReaderWenkaiWebFont();
+  newsReaderIndex=idx; const active=newsReaderItems[idx]; newsReaderUrl=(active&&(active.url||active.topicId))||"";
+  renderNewsReaderList(); openOv("newsReaderOv"); loadZsxqReaderTopic(active); return false;
+}
+
 /* 展开全文：只读接口 /api/zsxq/topic，一次一条，拉到就缓存。 */
 function zsxqToggle(id){
   if(!id) return;
@@ -10088,14 +10161,14 @@ function renderZsxqDaily(){
     return;
   }
   const items=isWeekly
-    ? (Array.isArray(wk.items)?wk.items:[])
+    ? (Array.isArray(wk.items)?wk.items.filter(it=>it&&it.mine===true):[])
     : (Array.isArray(zsxqDaily.items)?zsxqDaily.items:[]);
   const byCat=(isWeekly?wk.byCategory:zsxqDaily.byCategory)||{};
   const winStart=isWeekly?wk.windowStart:zsxqDaily.windowStart;
   const winEnd=isWeekly?wk.windowEnd:zsxqDaily.windowEnd;
   const activeGroups=isWeekly?(wk.withItems??cov.withWeekly??0):(cov.withToday??0);
   if(tag) tag.textContent=isWeekly
-    ? `7 天 ${items.length} 条 · ${activeGroups} 个星球${wk.digestedCount?` · 精华 ${wk.digestedCount}`:""}`
+    ? `我的星球 · 7 天 ${items.length} 条 · ${activeGroups} 个星球${wk.digestedCount?` · 精华 ${wk.digestedCount}`:""}`
     : `24h ${items.length} 条 · ${activeGroups} 个星球`;
   if(win) win.textContent=`窗口 ${fmtWin(winStart)} → ${fmtWin(winEnd)}`;
   if(summary){
@@ -10201,7 +10274,7 @@ function renderZsxqDigestModal(){
     if(foot) foot.textContent=[zsxqDaily.coverageNote||zsxqDaily.dataPolicy||"", zsxqDailyNote].filter(Boolean).join(" · ");
     return;
   }
-  const rawItems=isWeekly?(Array.isArray(wk.items)?wk.items:[]):(Array.isArray(zsxqDaily.items)?zsxqDaily.items:[]);
+  const rawItems=isWeekly?(Array.isArray(wk.items)?wk.items.filter(it=>it&&it.mine===true):[]):(Array.isArray(zsxqDaily.items)?zsxqDaily.items:[]);
   const ordered=isWeekly && Array.isArray(wk.highlights) && wk.highlights.length
     ? [...wk.highlights, ...rawItems.filter(it=>!wk.highlights.some(h=>h.id===it.id))]
     : rawItems;
@@ -10374,7 +10447,8 @@ function renderZsxqScreen(){
     ? document.querySelectorAll("#zsxqGroupSort .segbtn") : [];
   sortBtns.forEach(btn=>btn.classList.toggle("on",btn.dataset.sort===zsxqGroupSort));
 
-  $("zsxqTimeline").innerHTML=rows.length?shown.map(p=>{
+  zsxqShownRows=shown;
+  $("zsxqTimeline").innerHTML=rows.length?shown.map((p,idx)=>{
     const m=p.metrics||{};
     const when=(p.publishedAt||"").slice(0,10);
     const title=esc(p.title||"无标题");
@@ -10396,6 +10470,7 @@ function renderZsxqScreen(){
     const mine=p.mine===true;
     const groupMark=`<span class="zsxq-tl-group">${esc(p.group||"未知星球")}`+
       (mine?`<span class="zsxq-mine-badge">我的</span>`:"")+`</span>`;
+    const readActions=(tid?`<button class="zsxq-expand" type="button" onclick="event.preventDefault();event.stopPropagation();zsxqToggle('${esc(tid)}')">查看全文</button>`:"")+`<button class="zsxq-expand" type="button" onclick="event.preventDefault();event.stopPropagation();openZsxqReader(${Number(idx)},event)">站内阅读</button>`;
     // 自己的星球：内容多为无标题短文，标题那条是正文首句，套成标题会重复且别扭。
     // 只有 mine（owner=凌一）走短文卡片；加入的别人星球保持原来的标题+摘要。
     const inner=mine
@@ -10403,17 +10478,14 @@ function renderZsxqScreen(){
         groupMark+`</div>`+
         `<div class="zsxq-tl-note">${title}${excerpt?`<br>${excerpt}`:""}</div>`+
         tagRow+
-        `<div class="zsxq-tl-meta">阅读 ${m.reads??"—"} · 赞 ${m.likes??"—"} · 评 ${m.comments??"—"}`+
-        (tid?` · <button class="zsxq-expand" type="button" onclick="event.preventDefault();event.stopPropagation();zsxqToggle('${esc(tid)}')">${open?"收起":"展开全文"}</button>`:"")+
-        `</div>`+fullBlock
+        `<div class="zsxq-tl-meta">阅读 ${m.reads??"—"} · 赞 ${m.likes??"—"} · 评 ${m.comments??"—"}</div>`+
+        `<div class="zsxq-tl-actions">${readActions}</div>`+fullBlock
       : `<div class="zsxq-tl-head"><span class="zsxq-tl-date">${esc(when)}</span>`+
         groupMark+`<span class="zsxq-tl-title">${title}</span></div>`+
         (excerpt?`<div class="zsxq-tl-excerpt">${excerpt}</div>`:"")+
-        `<div class="zsxq-tl-meta">阅读 ${m.reads??"—"} · 赞 ${m.likes??"—"} · 评 ${m.comments??"—"}`+
-        (tid?` · <button class="zsxq-expand" type="button" onclick="event.preventDefault();event.stopPropagation();zsxqToggle('${esc(tid)}')">${open?"收起":"展开全文"}</button>`:"")+
-        `</div>`+fullBlock;
-    return p.url?`<a class="zsxq-tl-row" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">${inner}</a>`
-                :`<div class="zsxq-tl-row">${inner}</div>`;
+        `<div class="zsxq-tl-meta">阅读 ${m.reads??"—"} · 赞 ${m.likes??"—"} · 评 ${m.comments??"—"}</div>`+
+        `<div class="zsxq-tl-actions">${readActions}</div>`+fullBlock;
+    return `<article class="zsxq-tl-row" role="link" tabindex="0" aria-label="打开${esc(p.title||"知识星球话题")}的站内阅读" onclick="openZsxqReader(${Number(idx)},event)" onkeydown="if(event.target===event.currentTarget&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openZsxqReader(${Number(idx)},event)}">${inner}</article>`;
   }).join(""):`<div class="no-note">${zsxqQuery?"没有匹配的话题。":"没有话题数据。"}</div>`;
 }
 
@@ -11476,16 +11548,16 @@ function renderNewsReaderList(){
   const box=$("newsReaderList"), count=$("newsReaderListCount");
   if(!box||!count) return;
   count.textContent=newsReaderItems.length
-    ? `${newsReaderItems.length} 篇 · 点选切换，当前文章已标记`
-    : "当前筛选下没有可切换的文章";
+    ? `${newsReaderItems.length} 条 · 点选切换，当前条目已标记`
+    : "当前筛选下没有可切换的条目";
   box.innerHTML=newsReaderItems.length?newsReaderItems.map((item,i)=>{
     const active=i===newsReaderIndex;
     const date=newsReaderItemDate(item);
     return `<button class="reader-news-item${active?" active":""}" type="button"
-      ${active?'aria-current="true"':""}${item.url?"":' disabled'}
+      ${active?'aria-current="true"':""}${item.url||item.topicId?"":' disabled'}
       onclick="return selectNewsReader(${i},event)">
-      <span class="reader-news-source">${esc(item.source||"资讯")}</span>
-      <span class="reader-news-title">${esc(item.title||"未命名文章")}</span>
+      <span class="reader-news-source">${esc(item.source||(newsReaderMode==="zsxq"?"知识星球":"资讯"))}</span>
+      <span class="reader-news-title">${esc(item.title||"未命名条目")}</span>
       ${date?`<span class="reader-news-date">${esc(date)}</span>`:""}
     </button>`;
   }).join(""):`<div class="empty">没有可切换的文章。</div>`;
@@ -11616,12 +11688,13 @@ async function loadNewsReaderArticle(item){
 function selectNewsReader(index,event){
   if(event&&event.preventDefault) event.preventDefault();
   const item=newsReaderItems[index];
-  if(!item||!item.url) return false;
-  if(index===newsReaderIndex&&newsReaderUrl===item.url&&!newsReaderAbort) return false;
+  if(!item||(!item.url&&!item.topicId)) return false;
+  if(index===newsReaderIndex&&newsReaderUrl===(item.url||item.topicId)&&!newsReaderAbort) return false;
   newsReaderIndex=index;
-  newsReaderUrl=item.url;
+  newsReaderUrl=item.url||item.topicId||"";
   renderNewsReaderList();
-  loadNewsReaderArticle(item);
+  if(newsReaderMode==="zsxq"&&typeof loadZsxqReaderTopic==="function") loadZsxqReaderTopic(item);
+  else loadNewsReaderArticle(item);
   return false;
 }
 function openNewsReader(anchor,event){
@@ -12392,7 +12465,7 @@ function renderWriting(s){
     (open.length?open.map(clientRow).join(""):"")+
       (finished.length?`<details class="completed-group"><summary>已完成 ${finished.length} 项<span>按需查看</span></summary>`+
         `<div class="completed-list">${finished.map(clientRow).join("")}</div></details>`:""):
-    `<div class="empty">没有 category=客户服务 的项目。</div>`;
+    `<div class="empty">暂无客户内容；客户跟进数据同步后会显示在这里。</div>`;
   $("wrNote").textContent=s.note||"";
 }
 
@@ -12660,8 +12733,8 @@ function renderMorningBrief(){
     const dItems=Array.isArray(zsxqDaily.items)?zsxqDaily.items:[];
     const wk=zsxqDaily.weekly||null;
     zdCount=dItems.length;
-    zdSub=wk?` · 7 天 ${wk.total??0} 条${wk.digestedCount?`（精华 ${wk.digestedCount}）`:""}`:"";
-    const pick=(dItems.length?dItems:(wk&&wk.highlights)||[]).slice(0,2);
+    zdSub=wk?` · 我的星球 7 天 ${wk.items?.filter(it=>it&&it.mine===true).length??0} 条${wk.digestedCount?`（精华 ${wk.digestedCount}）`:""}`:"";
+    const pick=(dItems.length?dItems:((wk&&wk.highlights)||[]).filter(it=>it&&it.mine===true)).slice(0,2);
     zdRows=pick.map(it=>`<div class="morning-col-row">${it.digested?"★ ":""}<b>${esc(it.group||"星球")}</b> · ${esc(it.title||"")}</div>`);
   }
   const zdHtml=zdCount===null
@@ -13689,7 +13762,7 @@ function hideBanner(){$("banner").className="banner";$("banner").textContent="";
 /* 数据完整性类消息不能只弹一次。
    旧写法用 alert()：「保存失败，数据未写入」弹一下，点掉就没了 —— 一旦被错过，
    用户会以为已经存上。这是账本，不能靠记忆。所以做成页内常驻、可复制、显式关闭的条。
-   level: "err"（默认，红）/ "warn"（琥珀）/ "info"（蓝）。 */
+   level: "err"（默认，红）/ "warn"（琥珀）/ "ok"（成功，绿）/ "info"（中性提示）。 */
 function notify(msg,level){
   const b=$("notify"); if(!b) return;
   b.className="notify show "+(level||"err");
