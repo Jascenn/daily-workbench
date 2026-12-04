@@ -243,7 +243,7 @@
   .cl-box{background:var(--card); border:1px solid var(--line); border-radius:var(--radius-lg); padding:18px 20px;}
   .cl-item{padding:12px 0; border-bottom:1px solid var(--line);}
   .cl-item:first-child{padding-top:2px;}
-  .cl-item:last-child{border-bottom:0; padding-bottom:2px;}
+  .cl-box > .cl-item:nth-of-type(n+4){display:none;} /* 首页最多展示最近三个版本。 */
   .cl-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;}
   .cl-ver{font-weight:700; font-size:14px;}
   .cl-date{font-size:12px; color:var(--muted);}
@@ -529,33 +529,17 @@ node scripts/tests/test-workbench-logic.mjs</pre>
         <div class="cl-box">
           <div class="cl-item">
             <div class="cl-top"><span class="cl-ver">v1.5.0</span><span class="cl-date">2026-12-04</span></div>
-            <p>从首页直接下载最新版。在工作台「更多 → 插件设置」里搜索官方插件库，新上架的兼容采集插件也能单独安装、关闭和卸载。</p>
+            <p>打开「更多 → 插件设置」，就能搜索和安装新插件。以后有新插件上架，也不用升级工作台。</p>
           </div>
           <div class="cl-item">
             <div class="cl-top"><span class="cl-ver">v1.4.1</span><span class="cl-date">2026-12-04</span></div>
-            <p>小红书笔记按平台发布时间显示。只有日期时显示日期，时间缺失时标记为待核实，后续同步会分批补查。</p>
+            <p>现在可以看到小红书笔记的实际发布时间。如果只能查到哪一天，就只显示日期。</p>
           </div>
           <div class="cl-item">
             <div class="cl-top"><span class="cl-ver">v1.4.0</span><span class="cl-date">2026-12-04</span></div>
-            <p>打开「更多 → 插件设置」，可以单独关闭、卸载或重新安装 X 和小红书。关闭后，运营页、离线导出和新周报都会隐藏该平台，历史记录保留在本机。</p>
+            <p>X 和小红书可以单独关闭。关掉后，运营页和新周报会隐藏这个平台，以前的记录还在。</p>
           </div>
-          <div class="cl-item">
-            <div class="cl-top"><span class="cl-ver">v1.3.2</span><span class="cl-date">2026-11-30</span></div>
-            <p>同步操作增加明确反馈；微信批奏折状态可稳定保留；知识星球周报只统计本人发布，并支持整行进入站内阅读；写作页空态与右栏布局同步优化。</p>
-          </div>
-          <div class="cl-item">
-            <div class="cl-top"><span class="cl-ver">v1.2.1</span><span class="cl-date">2026-11-25</span></div>
-            <p>知识星球简报升级为站内详版阅读弹窗（离线直开）；全站磨砂吸顶导航、晨间速览发丝线、知识星球指标矩阵与弹窗 160ms 微动效；资讯页新增一键「刷新订阅」。</p>
-          </div>
-          <div class="cl-item">
-            <div class="cl-top"><span class="cl-ver">v1.2.0</span><span class="cl-date">2026-11-24</span></div>
-            <p>接入微信「批奏折」统一流（双列发丝线 + 类型×状态筛选 + 新消息自动重浮）、只读三口吻回应草稿弹窗、跨轮次进展 Diff 与白名单群选题。</p>
-          </div>
-          <div class="cl-item">
-            <div class="cl-top"><span class="cl-ver">v1.1.0</span><span class="cl-date">2026-11-24</span></div>
-            <p>前后端按领域模块化拆包（零外部构建依赖 + CSS 0/0 门禁）、HttpOnly 会话 Cookie 与 CSP 安全加固、4 组 DAG 并行同步、知识星球 24h/7 天双视图简报。</p>
-          </div>
-          <a class="cl-more" href="https://github.com/Jascenn/daily-workbench/blob/main/CHANGELOG.md" target="_blank" rel="noopener">查看完整更新日志（CHANGELOG.md）→</a>
+          <a class="cl-more" href="https://github.com/Jascenn/daily-workbench/blob/main/CHANGELOG.md" target="_blank" rel="noopener">查看全部更新</a>
         </div>
       </div>
     </div>
