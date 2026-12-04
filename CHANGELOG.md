@@ -9,16 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.5.0] - 2026-12-04
 
-- 官网首页增加「下载最新版」，直达最新 GitHub Release。
-- 「更多 → 插件设置」支持搜索和安装官方目录新上架的自媒体采集插件。关闭、卸载或插件库暂时离线时，本机保留历史记录。
+### 官方插件目录与安装
+
+- `POST /api/plugins` 新增 `{"action":"refresh"}`。`server/official_catalog.py` 读取官方插件仓的 Git 树，仅收录声明 `provides: social.posts.v1` 和 `slot: media.accounts` 的采集包。刷新只读取清单，安装时才下载脚本，并按目录记录的 Git blob SHA 校验内容。
+- SQLite 新增 `catalog` 和 `installed_specs` 两张表，分别保存可用插件目录和已安装版本的清单。目录读取成功后在一个事务里替换缓存，刷新失败时保留上一份。即使插件后来下架，已安装副本仍可运行或卸载。旧数据库中缺少安装清单的内置插件沿用随包清单。
+- `scripts/sync/social-sync.py --only <id>` 和 `POST /api/social/sync` 支持按目录中的插件编号快刷。账号卡片用快照里的 `collector` 指定刷新目标；新采集包通过清单中的 `card` 声明指标。回归用例 `test_discovered_package_lifecycle` 覆盖非内置插件的安装、脚本校验失败及下架后的启停和卸载。
+- 官网首页的下载入口指向 GitHub 的 `releases/latest`，发版时无需再替换下载链接。
 
 ## [1.4.1] - 2026-12-04
 
-- 小红书笔记使用平台给出的发布时间。仅有日期时显示日期，缺失时提示待核实。
+### 小红书发布时间与旧库迁移
+
+- `plugins/xhs/collector.py` 从平台字段 `time`、`publishTime`、`publishDate` 读取发布时间，保留原始精度。已取得的日期或时间标记为 `publishedAtSource: "platform"`。后续同步优先复用精度更高的已核实时间，再分批调用 `xiaohongshu.get_feed_detail` 补查。
+- `server/collector_views.py` 兼容旧快照。当小红书记录缺少来源标记，且时间戳恰好等于由笔记编号前八位推算的值时，返回的视图将 `publishedAt` 置为空。原始快照保留，页面显示「发布时间待核实」。
+- `standard-collectors.sqlite3` 的 `user_version` 从 1 升到 2。迁移仅替换已安装的 `xhs` 脚本，保留原启停状态，已卸载的插件保持卸载。重新安装时使用 `xhs-v1.0.2` 并校验 SHA-256。
 
 ## [1.4.0] - 2026-12-04
 
-- 更多菜单新增插件设置。标准版自带 X 和小红书，可分别关闭、卸载和从固定版本的官方插件库重装。运营页、离线导出和新生成的周报遵循当前选择。
+### 标准采集插件与快照过滤
+
+- 新增需要本机会话鉴权的 `GET /api/plugins` 和 `POST /api/plugins`。前者返回清单及 `installed`、`enabled` 状态，后者按 `id` 接受 `install`、`enable`、`disable`、`uninstall` 四种操作。
+- `server/standard_collectors.py` 首次初始化 SQLite 表 `packages(id, enabled, code)`，校验并启用随包的 X 和小红书采集脚本。重装从官方插件仓的固定提交下载，校验 SHA-256 后写入。卸载清空脚本并关闭插件，已有采集快照继续保留。
+- 在线自媒体视图、离线导出和周报共用 `server/collector_views.py` 的 `social_view()`。按 `collector` 字段过滤已关闭来源，再按可见帖子重算周汇总。对尚无该字段的旧快照，按 X 和小红书的平台名称匹配。
 
 ## [1.3.2] - 2026-11-30
 
