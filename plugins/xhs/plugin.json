@@ -1,7 +1,7 @@
 {
   "id": "xhs",
   "name": "小红书",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "provides": "social.posts.v1",
   "slot": "media.accounts",
   "setup": "在 mcporter 配置并登录小红书，只读本人主页。",

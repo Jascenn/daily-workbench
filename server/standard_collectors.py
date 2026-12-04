@@ -16,7 +16,7 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "plugins"
 REVISION = "3623a2900e0fa0cd205256dfae24dccc594b3495"
-DIGESTS = {'x': '4bc4061a524bf6fb036a93b08a241ab7d535706cb0d7763d1051b60801598833', 'xhs': '58a0105f4e99ecec464bd50afd8965df5a418d2f2d075025e721fec73faa60f3'}
+DIGESTS = {'x': '4bc4061a524bf6fb036a93b08a241ab7d535706cb0d7763d1051b60801598833', 'xhs': '610681c9ea28bd5d21ea07ab7a8ad4f9f821223e5e06104bdcb4a3d81d8ef101'}
 
 
 def manifest(key):
@@ -34,14 +34,18 @@ def database():
     folder = Path.home() / ".config" / "daily-workbench"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     with closing(sqlite3.connect(folder / "standard-collectors.sqlite3", timeout=10)) as db, db:
-        if db.execute("PRAGMA user_version").fetchone()[0] == 0:
+        if db.execute("PRAGMA user_version").fetchone()[0] < 2:
             db.execute("BEGIN IMMEDIATE")
-            if db.execute("PRAGMA user_version").fetchone()[0] == 0:
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            if version == 0:
                 db.execute("CREATE TABLE packages(id TEXT PRIMARY KEY, enabled INTEGER NOT NULL, code BLOB)")
                 for key in DIGESTS:
                     code = verify(key, (CATALOG / key / "collector.py").read_bytes())
                     db.execute("INSERT INTO packages VALUES(?,1,?)", (key, code))
-                db.execute("PRAGMA user_version=1")
+            elif version == 1:
+                code = verify("xhs", (CATALOG / "xhs/collector.py").read_bytes())
+                db.execute("UPDATE packages SET code=? WHERE id='xhs' AND code IS NOT NULL", (code,))
+            db.execute("PRAGMA user_version=2")
             db.commit()
         yield db
 
@@ -62,7 +66,8 @@ def change(key, action):
     if key not in DIGESTS or action not in ("install", "enable", "disable", "uninstall"):
         raise ValueError("插件或操作无效。")
     if action == "install":
-        url = f"https://raw.githubusercontent.com/Jascenn/daily-workbench-plugins/{REVISION}/{key}/collector.py"
+        revision = "xhs-v1.0.2" if key == "xhs" else REVISION
+        url = f"https://raw.githubusercontent.com/Jascenn/daily-workbench-plugins/{revision}/{key}/collector.py"
         with urlopen(url, timeout=15) as response:
             code = verify(key, response.read(512 * 1024 + 1))
     with database() as db:
