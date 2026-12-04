@@ -17,7 +17,8 @@ LABELS = {"x": "X", "xhs": "小红书"}
 def belongs(row, key):
     if row.get("collector"):
         return row["collector"] == key
-    return str(row.get("platform") or row.get("name") or "").startswith(LABELS[key])
+    label = LABELS.get(key)
+    return bool(label and str(row.get("platform") or row.get("name") or "").startswith(label))
 
 
 def legacy_note_time(row):
@@ -35,8 +36,12 @@ def legacy_note_time(row):
 
 
 def social_view(snapshot):
-    hidden = [m["id"] for m in inventory() if not m["enabled"]]
-    if not snapshot or (not hidden and not any(legacy_note_time(p) for p in snapshot.get("posts", []))):
+    if not snapshot:
+        return snapshot
+    enabled = {m["id"] for m in inventory() if m["enabled"]}
+    tagged = {r["collector"] for field in FIELDS for r in snapshot.get(field, []) if r.get("collector")}
+    hidden = (tagged | LABELS.keys()) - enabled
+    if not hidden and not any(legacy_note_time(p) for p in snapshot.get("posts", [])):
         return snapshot
     from scripts.sync.social.knowledge import weekly_recap
     view = dict(snapshot)

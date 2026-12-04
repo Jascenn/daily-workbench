@@ -4,6 +4,8 @@
 [POS]: 标准插件的本地回归入口。
 [PROTOCOL]: Update this header on change, then check GEMINI.md
 """
+import base64
+import hashlib
 from io import BytesIO
 import json
 import time
@@ -15,9 +17,29 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from server import official_catalog
 from server import standard_collectors as packages
 from server.collector_views import social_view
 from plugins.xhs import collector as xhs
+
+
+def catalog_fixture():
+    """隔离的第三个插件用于验证宿主从未内置过的编号。"""
+    key = "sample-feed"
+    meta = {**packages.manifest("x"), "id": key, "name": "订阅采集", "keywords": ["feed"],
+            "description": "测试订阅采集", "setup": "仅用于回归测试"}
+    result = {"accounts": [{"platform": meta["name"], "metrics": {"followers": 7}, "sync": {"status": "updated"}}],
+              "posts": [], "analysis": [], "todayPlan": [], "automation": [],
+              "sources": [{"name": meta["name"], "syncStatus": "updated", "attemptedAt": "2026-12-04T00:00:00Z"}]}
+    files = {"plugin.json": json.dumps(meta).encode(), "collector.py": ("print(" + repr(json.dumps(result)) + ")").encode()}
+    tree = {"truncated": False, "tree": []}
+    responses = {f"/repos/{official_catalog.REPO}/git/trees/main?recursive=1": tree}
+    for name, raw in files.items():
+        sha = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        tree["tree"].append({"path": key + "/" + name, "sha": sha, "type": "blob", "mode": "100644", "size": len(raw)})
+        responses[f"/repos/{official_catalog.REPO}/git/blobs/{sha}"] = {
+            "encoding": "base64", "content": base64.b64encode(raw).decode(), "size": len(raw)}
+    return responses
 
 
 class StandardCollectorsTest(unittest.TestCase):
@@ -27,6 +49,36 @@ class StandardCollectorsTest(unittest.TestCase):
         env = patch.dict(os.environ, {"HOME": folder.name})
         env.start()
         self.addCleanup(env.stop)
+
+    def test_discovered_package_lifecycle(self):
+        responses = catalog_fixture()
+        tree, _, code = responses.values()
+        key = "sample-feed"
+        snapshot = {"accounts": [{"platform": "订阅采集", "collector": key}]}
+        with patch.object(official_catalog, "fetch", side_effect=responses.__getitem__) as fetch:
+            packages.refresh_catalog()
+            self.assertEqual(fetch.call_count, 2)
+            self.assertFalse(next(m for m in packages.inventory() if m["id"] == key)["installed"])
+            encoded = code["content"]
+            code["content"] = base64.b64encode(b"wrong").decode()
+            with self.assertRaises(ValueError):
+                packages.change(key, "install")
+            code["content"] = encoded
+            packages.change(key, "install")
+            _, _, installed = next(p for p in packages.active_packages() if p[0] == key)
+            self.assertEqual(packages.run(installed)["accounts"][0]["metrics"]["followers"], 7)
+            tree["truncated"] = True
+            with self.assertRaises(ValueError):
+                packages.refresh_catalog()
+            tree.update(truncated=False, tree=[])
+            packages.refresh_catalog()
+        packages.change(key, "disable")
+        self.assertFalse(social_view(snapshot)["accounts"])
+        packages.change(key, "enable")
+        self.assertEqual(social_view(snapshot), snapshot)
+        packages.change(key, "uninstall")
+        self.assertNotIn(key, [row["id"] for row in packages.inventory()])
+        self.assertFalse(social_view(snapshot)["accounts"])
 
     def test_publication_precision_and_cache(self):
         target = "xhs-0123456789abcdef01234567"

@@ -9,12 +9,12 @@
   * common.py    —— 路径常量、时间/表格/PDF/命令行基础工具
   * zsxq.py      —— 知识星球（zsxq-cli → Web API → 历史导出）
   * wechat_mp.py —— 微信公众号（官方 API + mpdt 本地库）
-  * plugins/     —— 从本机安装副本读取 X 与小红书数据
+  * plugins/     —— 从本机启用的插件副本读取数据
   * knowledge.py —— Obsidian 知识库只读索引、自动化状态与周汇总
 
 用法：
   python3 scripts/sync/social-sync.py                     # 全量刷新
-  python3 scripts/sync/social-sync.py --only zsxq         # 单平台增量快刷（zsxq/x/xhs/wechat_mp/kb）
+  python3 scripts/sync/social-sync.py --only zsxq         # 单平台增量快刷（内建平台或启用的插件编号）
   python3 scripts/sync/social-sync.py --check             # 校验现有 social.json
 """
 from __future__ import annotations
@@ -173,13 +173,16 @@ def build(previous=None) -> dict[str, object]:
 
     previous = previous or {}
     # 完整刷新保留关闭来源的历史。各视图按当前开关过滤。
+    def is_package_row(row):
+        return bool(row.get("collector")) or any(belongs(row, key) for key in LABELS)
+
     for field in FIELDS:
         if field == "analysis":
-            old_ids = {row["id"] for row in previous.get("posts", []) if any(belongs(row, k) for k in LABELS)}
+            old_ids = {row["id"] for row in previous.get("posts", []) if is_package_row(row)}
             snapshot[field].extend(row for row in previous.get(field, []) if row.get("postId") in old_ids)
         else:
-            snapshot[field].extend(row for row in previous.get(field, []) if any(belongs(row, k) for k in LABELS))
-    merge_packages(snapshot, previous, set(LABELS))
+            snapshot[field].extend(row for row in previous.get(field, []) if is_package_row(row))
+    merge_packages(snapshot, previous)
     return snapshot
 
 
@@ -324,10 +327,10 @@ def build_partial(existing: dict[str, object], targets: set[str]) -> dict[str, o
     return merged
 
 
-def merge_packages(snapshot, previous, targets):
+def merge_packages(snapshot, previous, targets=None):
     """采集包独立执行。失败保留旧记录，并将本次状态带入周报。"""
     selected = [(key, meta, code) for key, meta, code in standard_collectors.active_packages()
-                if key in targets]
+                if targets is None or key in targets]
     with ThreadPoolExecutor(max_workers=2) as pool:
         jobs = [(key, meta, pool.submit(standard_collectors.run, code)) for key, meta, code in selected]
         for key, meta, future in jobs:
@@ -343,10 +346,7 @@ def merge_packages(snapshot, previous, targets):
 
 def merge_package_result(snapshot, previous, key, meta, future):
     label = meta["name"]
-    def belongs(row):
-        return row.get("collector") == key or (not row.get("collector") and
-                str(row.get("platform") or row.get("name") or "").startswith(label))
-    history = {field: [r for r in previous.get(field, []) if belongs(r)] for field in ROWS}
+    history = {field: [r for r in previous.get(field, []) if belongs(r, key)] for field in ROWS}
     old_ids = {r.get("id") for r in history["posts"]}
     old_analysis = [r for r in previous.get("analysis", []) if r.get("postId") in old_ids]
     try:
@@ -380,7 +380,7 @@ def merge_package_result(snapshot, previous, key, meta, future):
         })
     account["card"] = meta["card"]
     for field in ROWS:
-        rows = [r for r in snapshot.get(field, []) if not belongs(r)]
+        rows = [r for r in snapshot.get(field, []) if not belongs(r, key)]
         rows.extend({**r, "collector": key} for r in result[field])
         snapshot[field] = rows
     snapshot["analysis"] = [r for r in snapshot.get("analysis", [])
@@ -417,16 +417,17 @@ def sync() -> int:
             only_targets.update(t.strip() for t in a.split("=", 1)[1].split(",") if t.strip())
 
     if only_targets:
-        unknown = only_targets - set(ONLY_PLATFORMS)
+        plugins = {item["id"]: item["enabled"] for item in standard_collectors.inventory()}
+        allowed = ONLY_PLATFORMS.keys() | plugins.keys()
+        unknown = only_targets - allowed
         if unknown:
-            print(f"unknown --only target(s): {', '.join(sorted(unknown))} (valid: {', '.join(sorted(ONLY_PLATFORMS))})",
+            print(f"unknown --only target(s): {', '.join(sorted(unknown))} (valid: {', '.join(sorted(allowed))})",
                   file=sys.stderr)
             return 2
-        enabled = {entry["id"] for entry in standard_collectors.inventory() if entry["enabled"]}
-        only_targets -= set(LABELS) - enabled
+        only_targets -= {key for key, enabled in plugins.items() if not enabled}
         if not only_targets:
             return 0
-        if not OUT.exists() and only_targets <= set(LABELS):
+        if not OUT.exists() and only_targets <= plugins.keys():
             obj = build_partial({"version": 2}, only_targets)
         elif OUT.exists():
             existing = json.loads(OUT.read_text(encoding="utf-8"))

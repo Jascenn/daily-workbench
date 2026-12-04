@@ -229,12 +229,14 @@ def handle_post(self):
             return
         target = str((body or {}).get("target") or "").strip().lower()
         from server.standard_collectors import inventory
-        if any(row["id"] == target and not row["enabled"] for row in inventory()):
+        plugins = {row["id"]: row["enabled"] for row in inventory()}
+        if target in plugins and not plugins[target]:
             self._send(403, {"error": "请先在插件设置中开启该平台。"})
             return
-        if target not in _SOCIAL_SINGLE_TARGETS:
+        allowed = _SOCIAL_SINGLE_TARGETS | plugins.keys()
+        if target not in allowed:
             self._send(400, {"ok": False, "error": "不支持的平台参数",
-                             "allowed": sorted(_SOCIAL_SINGLE_TARGETS)})
+                             "allowed": sorted(allowed)})
             return
         if _SOCIAL_SINGLE_LOCK["running"]:
             self._send(409, {"ok": False, "error": "上一次单源刷新还没结束"})

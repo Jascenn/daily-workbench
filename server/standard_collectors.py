@@ -1,6 +1,6 @@
 """
 [INPUT]: 随包清单和采集器、官方目录固定提交与本机数据库。
-[OUTPUT]: 初始化标准配置，列出、启停、安装和卸载 X 与小红书。
+[OUTPUT]: 初始化标准配置，发现、安装和启停兼容的官方采集包。
 [POS]: 供工作台插件设置和采集任务共用。
 [PROTOCOL]: Update this header on change, then check GEMINI.md
 """
@@ -12,6 +12,8 @@ import sqlite3
 import subprocess
 import sys
 from urllib.request import urlopen
+
+from server import official_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "plugins"
@@ -47,34 +49,78 @@ def database():
                 db.execute("UPDATE packages SET code=? WHERE id='xhs' AND code IS NOT NULL", (code,))
             db.execute("PRAGMA user_version=2")
             db.commit()
+        db.execute("CREATE TABLE IF NOT EXISTS catalog(id TEXT PRIMARY KEY, manifest_sha TEXT, manifest TEXT, code_sha TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS installed_specs(id TEXT PRIMARY KEY, manifest TEXT NOT NULL)")
         yield db
 
 
-def inventory():
+def refresh_catalog():
     with database() as db:
-        return [{**manifest(key), "installed": bool(present), "enabled": bool(enabled and present)}
-                for key, enabled, present in db.execute("SELECT id,enabled,code IS NOT NULL FROM packages ORDER BY id")]
+        cached = {sha: json.loads(raw) for sha, raw in db.execute("SELECT manifest_sha,manifest FROM catalog")}
+    entries = official_catalog.discover(cached)
+    with database() as db:
+        db.execute("DELETE FROM catalog")
+        db.executemany("INSERT INTO catalog VALUES(?,?,?,?)", entries)
+
+
+def inventory():
+    available = {key: manifest(key) for key in DIGESTS}
+    with database() as db:
+        for key, raw in db.execute("SELECT id,manifest FROM catalog"):
+            available[key] = json.loads(raw)
+        state = {}
+        for key, enabled, installed, raw in db.execute(
+                "SELECT p.id,p.enabled,p.code IS NOT NULL,s.manifest FROM packages p LEFT JOIN installed_specs s USING(id)"):
+            if installed:
+                available[key] = json.loads(raw) if raw else manifest(key)
+            state[key] = {"installed": bool(installed), "enabled": bool(enabled and installed)}
+    return [{**available[key], **state.get(key, {"installed": False, "enabled": False})} for key in sorted(available)]
 
 
 def active_packages():
     with database() as db:
-        return [(key, manifest(key), code) for key, code in
-                db.execute("SELECT id,code FROM packages WHERE enabled=1 AND code IS NOT NULL ORDER BY id")]
+        rows = db.execute("SELECT p.id,s.manifest,p.code FROM packages p LEFT JOIN installed_specs s USING(id) "
+                          "WHERE p.enabled=1 AND p.code IS NOT NULL ORDER BY p.id")
+        return [(key, json.loads(raw) if raw else manifest(key), code) for key, raw, code in rows]
 
 
-def change(key, action):
-    if key not in DIGESTS or action not in ("install", "enable", "disable", "uninstall"):
-        raise ValueError("插件或操作无效。")
-    if action == "install":
+def install(key):
+    with database() as db:
+        if db.execute("SELECT 1 FROM packages WHERE id=? AND code IS NOT NULL", (key,)).fetchone():
+            return
+        entry = db.execute("SELECT manifest,code_sha FROM catalog WHERE id=?", (key,)).fetchone()
+    if entry:
+        raw, sha = entry
+        code = official_catalog.github_blob(sha, official_catalog.MAX_CODE)
+    elif key in DIGESTS:
         revision = "xhs-v1.0.2" if key == "xhs" else REVISION
         url = f"https://raw.githubusercontent.com/Jascenn/daily-workbench-plugins/{revision}/{key}/collector.py"
         with urlopen(url, timeout=15) as response:
-            code = verify(key, response.read(512 * 1024 + 1))
+            code = verify(key, response.read(official_catalog.MAX_CODE + 1))
+        raw = json.dumps(manifest(key), ensure_ascii=False)
+    else:
+        raise ValueError("当前目录中没有这个插件。")
+    try:
+        compile(code, key, "exec")
+    except (ValueError, SyntaxError) as exc:
+        raise ValueError("采集脚本无法载入。") from exc
     with database() as db:
-        if action == "install":
-            db.execute("UPDATE packages SET code=?,enabled=1 WHERE id=? AND code IS NULL", (code, key))
-        elif action == "uninstall":
+        updated = db.execute("INSERT INTO packages VALUES(?,1,?) ON CONFLICT(id) DO UPDATE "
+                             "SET code=excluded.code, enabled=1 WHERE packages.code IS NULL", (key, code)).rowcount
+        if updated:
+            db.execute("INSERT OR REPLACE INTO installed_specs VALUES(?,?)", (key, raw))
+
+
+def change(key, action):
+    if action == "install":
+        install(key)
+        return
+    if action not in ("enable", "disable", "uninstall"):
+        raise ValueError("插件操作无效。")
+    with database() as db:
+        if action == "uninstall":
             db.execute("UPDATE packages SET code=NULL,enabled=0 WHERE id=?", (key,))
+            db.execute("DELETE FROM installed_specs WHERE id=?", (key,))
         elif not db.execute("UPDATE packages SET enabled=? WHERE id=? AND code IS NOT NULL",
                             (int(action == "enable"), key)).rowcount:
             raise ValueError("请先安装这个插件。")
