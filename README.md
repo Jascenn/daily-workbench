@@ -8,11 +8,11 @@
 
 ![每日工作台界面预览](docs/screenshots/overview.png)
 
-当前版本：**v1.4.1**
+当前版本：**v1.5.0**
 
 ## X 和小红书插件
 
-在本机工作台打开「更多 → 插件设置」，可搜索、启停和卸载两个标准插件。首次启动会自动安装。卸载保留历史快照，再次安装时从官方插件库下载固定版本并校验文件。X 的实时采集需要设置工作台进程的环境变量 `WB_X_ACCOUNT` 并在本机登录 xreach。小红书使用本机 mcporter 中已登录的 `xiaohongshu` 服务。[查看插件库](https://github.com/Jascenn/daily-workbench-plugins)
+在本机工作台打开「更多 → 插件设置」，可按名称或用途搜索官方采集插件。X 和小红书随工作台安装。打开设置会刷新目录，也可点「刷新官方插件库」。新上架的兼容插件可直接安装，脚本通过文件校验后才保存到本机。关闭或卸载会隐藏该来源，历史快照保留。X 的实时采集需要设置工作台进程的环境变量 `WB_X_ACCOUNT` 并在本机登录 xreach。小红书使用本机 mcporter 中已登录的 `xiaohongshu` 服务。[查看插件库](https://github.com/Jascenn/daily-workbench-plugins)
 
 ## 适合谁
 

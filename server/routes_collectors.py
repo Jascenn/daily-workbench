@@ -1,6 +1,6 @@
 """
 [INPUT]: 依赖工作台会话鉴权与标准插件存储。
-[OUTPUT]: 列出插件，处理同源 JSON 设置操作。
+[OUTPUT]: 列出本机插件，处理同源的目录刷新与安装操作。
 [POS]: 插件设置专用本机 HTTP 路由。
 [PROTOCOL]: Update this header on change, then check GEMINI.md
 """
@@ -25,12 +25,17 @@ def handle(handler, *, write=False):
             if not 0 < size <= 2048:
                 raise ValueError("请求大小无效。")
             data = json.loads(handler.rfile.read(size))
-            if not isinstance(data, dict) or not all(isinstance(data.get(k), str) for k in ("id", "action")):
+            if not isinstance(data, dict) or not isinstance(data.get("action"), str):
                 raise ValueError("插件操作无效。")
-            packages.change(data["id"], data["action"])
+            if data["action"] == "refresh":
+                packages.refresh_catalog()
+            elif isinstance(data.get("id"), str):
+                packages.change(data["id"], data["action"])
+            else:
+                raise ValueError("请指定插件。")
         handler._send(200, {"items": packages.inventory()}, headers=headers)
     except (URLError, TimeoutError):
-        handler._send(502, {"error": "暂时无法下载插件，请检查 GitHub 连接后再试。"}, headers=headers)
+        handler._send(502, {"error": "暂时无法连接官方插件库，请检查 GitHub 连接后再试。"}, headers=headers)
     except ValueError as exc:
         handler._send(400, {"error": str(exc)}, headers=headers)
     except (OSError, sqlite3.Error):

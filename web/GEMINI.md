@@ -38,4 +38,4 @@
 
 [PROTOCOL]: Update this header on change, then check GEMINI.md
 
-- `js/86-collectors.js` 和 `styles/71-collectors.css` 提供更多菜单中的插件对话框。
+- `js/86-collectors.js` 和 `styles/71-collectors.css` 提供更多菜单中的官方目录搜索、刷新和本机插件开关。

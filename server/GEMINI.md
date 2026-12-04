@@ -21,6 +21,7 @@
 
 [PROTOCOL]: Update this header on change, then check GEMINI.md
 
-- `standard_collectors.py` 保存标准包副本和启停状态。已安装的小红书插件随宿主升级，保留启停与卸载状态。重装时校验指定版本。
+- `official_catalog.py` 只读取固定的官方 GitHub 仓。刷新读取清单，安装校验对应 Git 对象。
+- `standard_collectors.py` 缓存最新目录，独立保存已安装版本的清单。它保存标准包副本和启停状态。已安装的小红书插件随宿主升级，保留启停与卸载状态。重装时校验指定版本。
 - `collector_views.py` 按启用状态生成在线、离线与周报视图。
 - `routes_collectors.py` 校验本地会话，提供插件设置接口。

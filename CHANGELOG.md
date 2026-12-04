@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-04
+
+- 官网首页增加「下载最新版」，直达最新 GitHub Release。
+- 「更多 → 插件设置」支持搜索和安装官方目录新上架的自媒体采集插件。关闭、卸载或插件库暂时离线时，本机保留历史记录。
+
 ## [1.4.1] - 2026-12-04
 
 - 小红书笔记使用平台给出的发布时间。仅有日期时显示日期，缺失时提示待核实。

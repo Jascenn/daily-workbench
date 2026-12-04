@@ -1,3 +1,9 @@
+/*
+ * [INPUT]: 微信、时间与自媒体账号快照及插件指标清单。
+ * [OUTPUT]: 渲染微信、时间和自媒体指标。
+ * [POS]: 工作台页面脚本，通过拼装器进入主页面。
+ * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ */
 /* ═══════════════════════════════════════════════════════════════════════════
    微信页。数据来自 /wechat.json（scripts/sync/wechat-sync.py 生成的只读快照）。
    口径三条，写死在这里，不在别处再算一遍：
@@ -1362,10 +1368,13 @@ function outLink(url,label,cls){
 }
 function mediaAccountSummary(a){
   const m=a.metrics||{}, p=a.platform||"未命名";
-  if(p==="X") return {value:m.followers??"待接入",label:m.followers==null?"关注者未核验":"关注者",
+  if(p==="X" && (!a.collector||a.collector==="x")) return {value:m.followers??"待接入",label:m.followers==null?"关注者未核验":"关注者",
     sub:[["发帖",m.posts],[m.recentPublicViews!=null?"近样本公开浏览":"近 30 天展示",m.recentPublicViews??m.last30DayImpressions]]};
-  if(p==="小红书") return {value:m.followers??"待接入",label:m.followers==null?"粉丝未核验":"粉丝",
+  if(p==="小红书" && (!a.collector||a.collector==="xhs")) return {value:m.followers??"待接入",label:m.followers==null?"粉丝未核验":"粉丝",
     sub:[["内容",m.posts],["获赞与收藏",m.interactions]]};
+  if(a.collector && a.card && Array.isArray(a.card.metrics)){
+    return {value:m[a.card.key]??"待接入",label:a.card.label,sub:a.card.metrics.map(([label,key])=>[label,m[key]])};
+  }
   if(p==="公众号"){
     // mpdt 通道：文章数是主指标；官方 API 通道退回关注者/素材口径。
     if(m.samplePosts!=null) return {value:m.samplePosts, label:"文章统计",

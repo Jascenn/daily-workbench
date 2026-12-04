@@ -1,3 +1,9 @@
+/*
+ * [INPUT]: 自媒体与知识星球快照和账号所属插件编号。
+ * [OUTPUT]: 渲染运营面板并分发按来源刷新操作。
+ * [POS]: 工作台页面脚本，通过拼装器进入主页面。
+ * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ */
 /* ── 知识星球数据大盘 ────────────────────────────────────────────────
    数据全部来自 social.json（zsxq-cli 只读快照）。这里只算、不猜：
    拿不到阅读/点赞就显示"—"，不写 0，避免把"没数据"读成"没人看"。 */
@@ -1122,7 +1128,7 @@ function renderMediaAccounts(accounts){
       : freshness.state==="aging" ? `数据待更新 · ${freshness.days} 天前` : "";
     const issueShort=[syncShort,freshnessShort].filter(Boolean).join(" · ");
     const issueLong=issue?`<details class="media-account-more"><summary>为什么数据受限</summary><div>${esc(issue)}</div></details>`:"";
-    const target=SOCIAL_PLATFORM_TARGET[a.platform]||"";
+    const target=a.collector||SOCIAL_PLATFORM_TARGET[a.platform]||"";
     const syncBtn=(SERVED&&!guest&&target)
       ? `<button class="media-sync-btn" type="button" data-wb-action="social-sync" data-wb-arg="${esc(target)}" title="仅刷新 ${esc(a.platform)}">快刷</button>`
       : "";
