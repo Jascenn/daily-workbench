@@ -1,3 +1,9 @@
+/*
+ * [INPUT]: 工作台会话与快照接口
+ * [OUTPUT]: 读取各视图的派生数据
+ * [POS]: 内容视图共用数据层
+ * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ */
 /* ---------- 功能类型区（资讯 / 写作 / 复盘） ----------
    数据来自 /sections.json：一份**只读派生快照**，由 scripts/sync/sections.py 从 Obsidian 插件
    与 Notion 项目库汇总生成。页面从不写它（写回只有记账那条 data.json 路径）。
@@ -403,12 +409,14 @@ async function loadSocial(){
   socialLoading=(async()=>{
   // social.json 与 sections.json 一样是只读派生快照。页面只把“今日人工核验状态”
   // 写进单独 localStorage，不把社媒数据混回 Notion 主状态。
-  if(SERVED && TOKEN){
+  if(SERVED && !guest){
     try{
       const r=await fetch(SOCIAL_API,{cache:"no-store"});
-      if(r.ok){ social=await r.json(); socialErr="";
+      if(r.ok){ const next=await r.json(); if(guest) return; social=next; socialErr="";
         try{localStorage.setItem("wb_social",JSON.stringify(social));}catch(e){}
         return; }
+      if(guest) return;
+      if(r.status===401){social=null; socialErr="请登录本地工作台。"; return;}
       socialErr=r.status===404
         ? "服务端还没有 social.json。在终端跑一次：python3 scripts/sync/social-sync.py"
         : "读取自媒体数据失败：HTTP "+r.status;

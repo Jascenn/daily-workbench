@@ -1,0 +1,29 @@
+{
+  "id": "xhs",
+  "name": "小红书",
+  "version": "1.0.1",
+  "provides": "social.posts.v1",
+  "slot": "media.accounts",
+  "setup": "在 mcporter 配置并登录小红书，只读本人主页。",
+  "card": {
+    "label": "粉丝",
+    "key": "followers",
+    "metrics": [
+      [
+        "内容",
+        "posts"
+      ],
+      [
+        "获赞与收藏",
+        "interactions"
+      ]
+    ]
+  },
+  "description": "读取本人主页的公开笔记、点赞和收藏。",
+  "keywords": [
+    "小红书",
+    "Xiaohongshu",
+    "RedNote",
+    "笔记"
+  ]
+}

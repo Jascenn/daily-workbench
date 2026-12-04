@@ -408,3 +408,11 @@
     <div class="cmd-foot">↑↓ 选择 · Enter 执行 · Esc 关闭</div>
   </div>
 </div>
+
+<dialog id="collectorSettings" aria-labelledby="collectorTitle">
+  <div class="collector-heading"><h2 id="collectorTitle">插件设置</h2><form method="dialog"><button class="btn ghost">关闭</button></form></div>
+  <label for="collectorSearch">搜索插件</label>
+  <input type="search" id="collectorSearch" placeholder="名称或用途">
+  <div id="collectorRows"></div>
+  <p id="collectorMessage" role="status"></p>
+</dialog>

@@ -376,6 +376,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self._send(403, {"error": "bad host"})
             return
         p = urlparse(self.path).path
+        if p == "/api/plugins":
+            from server.routes_collectors import handle
+            return handle(self)
         if p in ("/data.json", "/api/data"):
             if not self._authorized():
                 self._send(401, {"error": "unauthorized"})
@@ -391,7 +394,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                                                         "X-Data-Version": version,
                                                         "Cache-Control": "no-cache"})
             except FileNotFoundError:
-                self._send(404, {"error": "no data"})
+                self._send(404, {"error": "no data"}, headers={"X-Data-Version": "missing", "Cache-Control": "no-store"})
             return
         if p == "/api/data-meta":
             if not self._authorized():
@@ -739,8 +742,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self._send(401, {"error": "unauthorized"})
                 return
             try:
+                from server.collector_views import social_view
                 with open(SOCIAL, encoding="utf-8") as f:
-                    self._send(200, f.read())
+                    self._send(200, social_view(json.load(f)), headers={"Cache-Control": "no-store"})
             except FileNotFoundError:
                 self._send(404, {"error": "no social snapshot",
                                  "hint": "先跑 python3 scripts/sync/social-sync.py 生成自媒体快照"})

@@ -1,0 +1,9 @@
+/* 插件设置复用工作台的明暗主题颜色。 */
+#collectorSettings { width: min(34rem, calc(100% - 2rem)); max-height: 85vh; box-sizing: border-box; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:var(--radius-md); padding:1.25rem; }
+#collectorSettings::backdrop { background:rgba(10,16,30,.45); }
+.collector-heading, .collector-actions { display:flex; align-items:center; gap:.6rem; }
+.collector-heading { justify-content:space-between; margin-bottom:1rem; }
+#collectorSearch { display:block; width:100%; margin:.4rem 0 1rem; box-sizing:border-box; padding:.45rem; color:inherit; background:transparent; border:1px solid var(--line); }
+.collector-row { padding:.75rem 0; border-top:1px solid var(--line); }
+.collector-row p, #collectorMessage { font-size:var(--fs-base); margin:.35rem 0; }
+.collector-actions { flex-wrap:wrap; margin-top:.5rem; }

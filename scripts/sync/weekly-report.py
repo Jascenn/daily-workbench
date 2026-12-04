@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# [INPUT]: 本机快照与插件状态
+# [OUTPUT]: 生成 Markdown 周报
+# [POS]: 工作台复盘入口
+# [PROTOCOL]: Update this header on change, then check GEMINI.md
 # 自动周报：把本周的收益 / 各平台发布 / 内容表现 / 站点 / 同步成功率
 # 汇总成一份 Markdown 落盘到 reports/。全部数据来自本地快照，不联网、不写回任何源。
 # 手动：python3 scripts/sync/weekly-report.py；服务端：POST /api/weekly。
@@ -14,6 +18,8 @@ if SYNC_DIR not in sys.path:
 from social.knowledge import weekly_recap
 
 DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, DIR)
+from server.collector_views import social_view
 
 
 def _load(name):
@@ -43,7 +49,7 @@ def build_report(today=None):
     report_end = min(sunday, report_day)
     start, end = monday.isoformat(), report_end.isoformat()
     data = _load("data.json") or {}
-    social = _load("social.json") or {}
+    social = social_view(_load("social.json") or {})
     web = _load("web-presence.json") or {}
     synclog = _load("sync-log.json") or []
 

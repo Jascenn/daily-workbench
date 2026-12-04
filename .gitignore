@@ -1,6 +1,9 @@
 # Local runtime data and snapshots
 *.json
+.social-sync.lock
 !package.json
+!plugins/x/plugin.json
+!plugins/xhs/plugin.json
 !package-lock.json
 
 # Backups and generated outputs

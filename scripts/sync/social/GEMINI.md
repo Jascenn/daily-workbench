@@ -12,3 +12,5 @@
 - `knowledge.py`：Obsidian-Tech 只读知识库索引、自动化健康状态与周复盘汇总；星球统计仅纳入 `mine=true` 的本人发布
 
 [PROTOCOL]: Update this header on change, then check GEMINI.md
+
+标准版 X 和小红书由仓库根目录 plugins/ 提供。旧 x_xhs.py 保留历史实现，运行时从标准包读取。

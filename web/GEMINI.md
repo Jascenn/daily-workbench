@@ -35,3 +35,5 @@
 - 提交前执行 `python3 scripts/build-workbench.py --check --lint-css` 确保源码同构且 CSS 重复选择器不新增
 
 [PROTOCOL]: Update this header on change, then check GEMINI.md
+
+- `js/86-collectors.js` 和 `styles/71-collectors.css` 提供更多菜单中的插件对话框。

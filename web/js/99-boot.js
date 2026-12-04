@@ -1,3 +1,9 @@
+/*
+ * [INPUT]: 服务端访问状态与本机偏好
+ * [OUTPUT]: 显示启动提示并恢复视图
+ * [POS]: 工作台启动入口
+ * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ */
 /* ---------- polling (online mode) ---------- */
 async function poll(){
   if(!SERVED||guest||dataPollInFlight)return;
@@ -100,6 +106,7 @@ function reloadFromFile(e){const f=e.target.files[0];if(!f)return;
   if(SERVED && (!TOKEN_MISSING || cookieAuthed)) loadSyncLog();
   if(!SERVED){const b=$("banner");b.className="banner show offline";
     b.innerHTML='离线模式：数据来自浏览器本地缓存，可能不是最新。 <button class="btn-ghost" style="margin-left:10px;padding:2px 10px;font-size:var(--fs-xs)" onclick="$(\'reloadFile\').click()">从 data.json 重新加载</button> <a href="http://127.0.0.1:8787/workbench.html" target="_blank" style="margin-left:6px;color:inherit;text-decoration:underline">或打开在线版</a>（需带 ?token=）';}
+  else if(authenticatedEmptyStore){showBanner("online",loadError);}
   else if(loadError || (TOKEN_MISSING && !cookieAuthed)){
     // 关键：不能把 401 静默降级成"用缓存冒充最新"。同步按钮此刻点了也只会 401。
     showBanner("auth",

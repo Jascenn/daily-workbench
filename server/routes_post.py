@@ -148,6 +148,9 @@ def handle_post(self):
         self._send(403, {"error": "bad host"})
         return
     p = urlparse(self.path).path
+    if p == "/api/plugins":
+        from server.routes_collectors import handle
+        return handle(self, write=True)
     if p == "/api/wechat/action":
         # 微信写操作保持预留，不执行任何外部副作用。
         if not self._authorized():
@@ -225,6 +228,10 @@ def handle_post(self):
             self._send(400, {"ok": False, "error": "请求体不是合法 JSON"})
             return
         target = str((body or {}).get("target") or "").strip().lower()
+        from server.standard_collectors import inventory
+        if any(row["id"] == target and not row["enabled"] for row in inventory()):
+            self._send(403, {"error": "请先在插件设置中开启该平台。"})
+            return
         if target not in _SOCIAL_SINGLE_TARGETS:
             self._send(400, {"ok": False, "error": "不支持的平台参数",
                              "allowed": sorted(_SOCIAL_SINGLE_TARGETS)})
