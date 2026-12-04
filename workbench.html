@@ -2991,7 +2991,7 @@
   </div>
   <header>
     <div>
-      <h1 class="brand" title="Daily Workbench v1.4.0"><span class="brand-word">LingYi</span><span class="brand-sep" aria-hidden="true"></span><span>每日工作台</span></h1>
+      <h1 class="brand" title="Daily Workbench v1.4.1"><span class="brand-word">LingYi</span><span class="brand-sep" aria-hidden="true"></span><span>每日工作台</span></h1>
       <div class="who" id="who">—</div>
       <div class="todayline" id="todayLine">—</div>
     </div>
@@ -3016,7 +3016,7 @@
         <button class="btn ghost wide2" onclick="toggleSyncLog()" id="syncLogBtn">同步日志 · <span id="syncLogHint">查看</span></button>
         <div class="synclog-wrap" id="syncLogWrap" hidden><div id="syncLogList">还没有同步记录</div></div>
         <div class="morepanel-note" id="notionNote"></div>
-        <div class="morepanel-note" id="appVersionNote">Daily Workbench v1.4.0</div>
+        <div class="morepanel-note" id="appVersionNote">Daily Workbench v1.4.1</div>
       </div>
       </details>
       <input id="imp" type="file" accept="application/json" aria-label="导入 JSON 备份" style="display:none" onchange="importJSON(event)">
@@ -10802,6 +10802,11 @@ function renderCompletionBoard(social){
   };
   return `<div class="media-perf-col media-completion-col"><h4>完读率排行 · 最近 30 天发文</h4>${rows.slice(0,5).map(item).join("")}</div>`;
 }
+/* [INPUT]: 运营快照和页面状态。
+ * [OUTPUT]: 运营概览、内容表现与健康度视图。
+ * [POS]: 在自媒体页展示已核实的小红书笔记时间。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 /* ---------- 运营健康分（0-100）+ 诊断规则 ----------
    数据全部来自已接通的通道，缺哪块就按 0 分计入并在明细里说明，不编数。
    五个维度各 20 分：发布节奏 / 账号新鲜度 / 内容表现 / 站点可用 / 数据链路。 */
@@ -11036,10 +11041,12 @@ function renderContent(){
   const postRows=(social.analysis||[]).map(a=>{
     const p=postById[a.postId]; if(!p) return "";
     const mm=p.metrics||{}, u=safeUrl(p.url), title=u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(p.title)}</a>`:esc(p.title);
+    const published=String(p.publishedAt||"");
+    const postTime=p.platform==="小红书" ? published.slice(0,16).replace("T"," ")||"发布时间待核实" : published.slice(0,10);
     const jr=u?jevByUrl[u]:null;
     const jchip=jr&&jr.score!=null?`<span class="chip jev-chip">Jev ${Math.max(0,Math.min(10,+jr.score)).toFixed(1)}</span>`:"";
     return `<div class="nitem media-post"><div class="nt">${title}</div><div class="nm2"><span class="chip ${esc(a.tone||"")}">${esc(a.label)}</span>`+
-      jchip+`<span>${esc((p.publishedAt||"").slice(0,10))}</span><span>阅读 ${esc(mm.reads??"未核验")}</span><span>赞 ${esc(mm.likes??"未核验")}</span><span>评 ${esc(mm.comments??"未核验")}</span></div>`+
+      jchip+`<span>${esc(postTime)}</span><span>阅读 ${esc(mm.reads??"未核验")}</span><span>赞 ${esc(mm.likes??"未核验")}</span><span>评 ${esc(mm.comments??"未核验")}</span></div>`+
       `<div class="ns">${esc(a.reason)}</div></div>`;
   }).filter(Boolean);
   $("mediaPosts").innerHTML=postRows.length?(postRows.slice(0,3).join("")+

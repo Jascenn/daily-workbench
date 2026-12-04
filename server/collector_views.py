@@ -4,6 +4,9 @@
 [POS]: 供在线页面、离线导出与周报共用。
 [PROTOCOL]: Update this header on change, then check GEMINI.md
 """
+import datetime as dt
+import re
+
 from server.standard_collectors import inventory
 
 ROWS = ("accounts", "posts", "sources", "todayPlan", "automation")
@@ -17,14 +20,29 @@ def belongs(row, key):
     return str(row.get("platform") or row.get("name") or "").startswith(LABELS[key])
 
 
+def legacy_note_time(row):
+    """只识别上一版按编号生成、且未经平台核实的时间。"""
+    if row.get("publishedAtSource") or not belongs(row, "xhs"):
+        return False
+    note_id = re.fullmatch(r"xhs-([a-fA-F0-9]{24})", str(row.get("id") or ""))
+    if not note_id:
+        return False
+    try:
+        stamp = dt.datetime.fromisoformat(str(row.get("publishedAt")))
+        return stamp.tzinfo is not None and stamp.timestamp() == int(note_id[1][:8], 16)
+    except (ValueError, OSError, OverflowError):
+        return False
+
+
 def social_view(snapshot):
     hidden = [m["id"] for m in inventory() if not m["enabled"]]
-    if not hidden or not snapshot:
+    if not snapshot or (not hidden and not any(legacy_note_time(p) for p in snapshot.get("posts", []))):
         return snapshot
     from scripts.sync.social.knowledge import weekly_recap
     view = dict(snapshot)
     for field in FIELDS:
         view[field] = [row for row in snapshot.get(field, []) if not any(belongs(row, key) for key in hidden)]
+    view["posts"] = [{**p, "publishedAt": None} if legacy_note_time(p) else p for p in view["posts"]]
     ids = {row.get("id") for row in view["posts"]}
     view["analysis"] = [row for row in view["analysis"] if row.get("postId") in ids]
     from datetime import date

@@ -1,5 +1,5 @@
 """
-[INPUT]: 在 mcporter 配置并登录小红书，只读本人主页。
+[INPUT]: 读取本人主页、笔记详情和上次已核实的发布时间。
 [OUTPUT]: collect() 输出账号、作品、来源状态与今日计划。
 [POS]: 可独立运行的只读采集包。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -9,25 +9,81 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import time
 
 from scripts.sync.social.common import (
-    XHS_PIPELINE, MCPORTER_CONFIG, annotate_sync_status, freshness_fields, metric_int, now_iso, run_json, tool_binary,
+    OUT, XHS_PIPELINE, MCPORTER_CONFIG, annotate_sync_status, freshness_fields, metric_int, now_iso, run_json, tool_binary,
 )
 
 
-def xhs_note_time(ident: object) -> dt.datetime | None:
-    """从公开笔记编号的前八位读取创建时间。"""
-    text = str(ident or "").strip()
-    if len(text) < 8 or not re.fullmatch(r"[0-9a-fA-F]{8}.*", text):
-        return None
+BEIJING = dt.timezone(dt.timedelta(hours=8))
+
+
+def platform_time(value):
+    """保留平台给出的精度。只有日期或缺少时区时，只显示日期。"""
     try:
-        stamp = int(text[:8], 16)
-        when = dt.datetime.fromtimestamp(stamp, dt.timezone.utc)
-    except (OverflowError, OSError, ValueError):
+        text = str(value).strip()
+        if re.fullmatch(r"\d{10}|\d{13}", text):
+            stamp = int(text) / (1000 if len(text) == 13 else 1)
+            return dt.datetime.fromtimestamp(stamp, BEIJING).isoformat(timespec="seconds")
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+            return dt.date.fromisoformat(text).isoformat()
+        parsed = dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            return parsed.date().isoformat()
+        return parsed.astimezone(BEIJING).isoformat(timespec="seconds")
+    except (OSError, ValueError, OverflowError):
         return None
-    if not (dt.datetime(2020, 1, 1, tzinfo=dt.timezone.utc) <= when <= dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=2)):
-        return None
-    return when.astimezone(dt.timezone(dt.timedelta(hours=8)))
+
+
+def publication_fields(note):
+    for key in ("time", "publishTime", "publishDate"):
+        value = platform_time(note.get(key))
+        if value:
+            return value
+    return None
+
+
+def fill_publication_times(posts, tokens, mcporter, deadline):
+    # 旧插件按编号推算的时间没有来源标记，不能当作缓存读取。
+    try:
+        previous = json.loads(OUT.read_text(encoding="utf-8")).get("posts", [])
+    except (OSError, ValueError):
+        previous = []
+    history = {row.get("id"): row for row in previous if isinstance(row, dict)}
+    pending = []
+    for post in posts:
+        key = post["id"]
+        old = history.get(key, {})
+        if old.get("publishedAtSource") == "platform":
+            cached = platform_time(old.get("publishedAt"))
+            if cached and len(cached) > len(post["publishedAt"] or ""):
+                post["publishedAt"] = cached
+        if old.get("timeCheckedAt"):
+            post["timeCheckedAt"] = old["timeCheckedAt"]
+        if tokens.get(key) and len(post["publishedAt"] or "") <= 10:
+            pending.append(post)
+
+    # 先查尚未尝试的笔记；每轮限定耗时，未查完的留到后续同步。
+    pending.sort(key=lambda post: post.get("timeCheckedAt", ""))
+    for post in pending[:6]:
+        timeout = min(30, int(deadline - time.monotonic()))
+        if timeout < 3:
+            break
+        ident = post["id"].removeprefix("xhs-")
+        args = {"feed_id": ident, "xsec_token": tokens[post["id"]],
+                "load_all_comments": False, "limit": 1}
+        detail = run_json([mcporter, "--config", str(MCPORTER_CONFIG), "call",
+                           "xiaohongshu.get_feed_detail", "--args", json.dumps(args),
+                           "--timeout", str((timeout - 1) * 1000), "--output", "json"], timeout=timeout)
+        post["timeCheckedAt"] = now_iso()
+        data = detail.get("data") if isinstance(detail, dict) else None
+        note = data.get("note") if isinstance(data, dict) else None
+        if isinstance(note, dict) and note.get("noteId") == ident:
+            post["publishedAt"] = publication_fields(note) or post["publishedAt"]
+    for post in posts:
+        if post["publishedAt"]:
+            post["publishedAtSource"] = "platform"
 
 
 def xhs_live_snapshot() -> tuple[dict[str, object] | None, list[dict[str, object]], list[dict[str, object]]]:
@@ -35,6 +91,7 @@ def xhs_live_snapshot() -> tuple[dict[str, object] | None, list[dict[str, object
     mcporter = tool_binary("mcporter")
     if not mcporter or not MCPORTER_CONFIG.is_file():
         return None, [], []
+    deadline = time.monotonic() + 138
     profile = run_json([
         mcporter, "--config", str(MCPORTER_CONFIG), "call", 'xiaohongshu.get_my_profile(tab: "note")',
         "--timeout", "120000", "--output", "json",
@@ -54,6 +111,7 @@ def xhs_live_snapshot() -> tuple[dict[str, object] | None, list[dict[str, object
                 counts[str(row.get("type") or "")] = metric_int(row.get("count"))
 
     posts: list[dict[str, object]] = []
+    tokens = {}
     user_id = ""
     for feed in feeds:
         if not isinstance(feed, dict):
@@ -68,11 +126,11 @@ def xhs_live_snapshot() -> tuple[dict[str, object] | None, list[dict[str, object
         user = card.get("user") or {}
         if not user_id and isinstance(user, dict):
             user_id = str(user.get("userId") or "").strip()
-        when = xhs_note_time(ident)
+        tokens["xhs-" + ident] = feed.get("xsecToken")
         posts.append({
             "id": "xhs-" + ident,
             "platform": "小红书",
-            "publishedAt": when.isoformat(timespec="seconds") if when else None,
+            "publishedAt": publication_fields(card) or publication_fields(feed),
             "title": re.sub(r"\s+", " ", str(card.get("displayTitle") or "未命名笔记")).strip(),
             "url": f"https://www.xiaohongshu.com/explore/{ident}",
             "metrics": {
@@ -83,6 +141,8 @@ def xhs_live_snapshot() -> tuple[dict[str, object] | None, list[dict[str, object
                 "collects": metric_int(info.get("collectedCount")),
             },
         })
+
+    fill_publication_times(posts, tokens, mcporter, deadline)
 
     scored = []
     for post in posts:
@@ -108,13 +168,13 @@ def xhs_live_snapshot() -> tuple[dict[str, object] | None, list[dict[str, object
                 "reason": f"主页公开互动 {score}，低于当前样本中位数 {median}；未接曝光与关注转化，暂不直接归因内容质量。",
             })
 
-    newest = max((xhs_note_time(feed.get("id")) for feed in feeds if isinstance(feed, dict) and xhs_note_time(feed.get("id"))), default=None)
+    newest = max((p["publishedAt"][:10] for p in posts if p["publishedAt"]), default=None)
     account = {
         "platform": "小红书", "account": str(basic.get("nickname") or "已登录账号"),
         "profileUrl": f"https://www.xiaohongshu.com/user/profile/{user_id}" if user_id else "https://www.xiaohongshu.com/",
         "dashboardUrl": "https://creator.xiaohongshu.com/",
-        "asOf": newest.date().isoformat() if newest else None,
-        "sourceKind": "本人主页与公开笔记列表", **freshness_fields(newest.date().isoformat() if newest else None),
+        "asOf": newest,
+        "sourceKind": "本人主页与公开笔记列表", **freshness_fields(newest),
         "metrics": {
             "posts": len(posts), "following": counts.get("follows"), "followers": counts.get("fans"),
             "interactions": counts.get("interaction"), "samplePosts": len(posts),

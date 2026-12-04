@@ -34,6 +34,8 @@
 - 修改前端源码后执行 `python3 scripts/build-workbench.py` 重新生成 `workbench.html`
 - 提交前执行 `python3 scripts/build-workbench.py --check --lint-css` 确保源码同构且 CSS 重复选择器不新增
 
+小红书内容表现行按快照精度显示时间、日期或待核实。
+
 [PROTOCOL]: Update this header on change, then check GEMINI.md
 
 - `js/86-collectors.js` 和 `styles/71-collectors.css` 提供更多菜单中的插件对话框。
