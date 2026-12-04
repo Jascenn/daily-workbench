@@ -2,7 +2,7 @@
 
 > 本地优先的个人经营工作台。把收益、项目、客户、时间、资讯、写作和内容运营放进一个可自己掌控的工作区。
 
-[在线预览](https://workbench.lingyi.tools/) · [更新日志](CHANGELOG.md) · [安全说明](SECURITY.md) · [问题反馈](https://github.com/Jascenn/daily-workbench/issues)
+[在线预览](https://workbench.lingyi.tools/) · [用户更新日志](https://workbench.lingyi.tools/updates.html) · [安全说明](SECURITY.md) · [问题反馈](https://github.com/Jascenn/daily-workbench/issues)
 
 [![CI](https://github.com/Jascenn/daily-workbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jascenn/daily-workbench/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/Jascenn/daily-workbench)](https://github.com/Jascenn/daily-workbench/releases) [![License](https://img.shields.io/github/license/Jascenn/daily-workbench)](LICENSE)
 
@@ -76,6 +76,6 @@ python3 app.py
 - 产品设计约定：[`docs/DESIGN.md`](docs/DESIGN.md)
 - 贡献与本地测试：[`CONTRIBUTING.md`](CONTRIBUTING.md)
 - 安全问题：[`SECURITY.md`](SECURITY.md)
-- 完整版本记录：[`CHANGELOG.md`](CHANGELOG.md)
+- [开发者 Changelog](CHANGELOG.md) 记录实现变更、兼容性和维护事项。
 
 提交问题或 PR 前，请勿附上真实收益、客户资料、平台凭据、Notion 标识或本机快照。

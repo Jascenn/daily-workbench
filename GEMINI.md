@@ -7,7 +7,7 @@ plugins/ - 随标准版分发的 X 与小红书官方采集包。server/ 从官�
 web/ - 前端模块化源码目录（3 子目录：styles/、templates/、js/，共 29 个模块，经 scripts/build-workbench.py 拼装为单文件 workbench.html）
 server/ - 后端领域服务包（7 子模块：runtime、article、feeds、notion、sync、zsxq、routes_post；app.py 精简为 898 行入口与兼容层）
 scripts/ - 数据同步管道（含 sync/social/ 5 平台插件包）、零依赖拼装器、工具与回归测试（sync/、tools/、tests/、analysis/、diagnostics/、legacy/）
-docs/ - 设计契约与同步管道架构文档（DESIGN.md、sync-pipeline.md）
+docs/ - 官网与开发文档。updates.html 按版本记录用户可见变化，index.html 默认展示最近三条用户更新，#developer-changelog 打开历史开发者日志卡片。开发者变更记在根目录 CHANGELOG.md。
 assets/ - 白名单静态品牌图片
 backups/ - 自动轮转的写入前备份（data.json 保留 20 份，rss-store / workbench.local.html 各保留 10 份）
 </directory>

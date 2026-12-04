@@ -13,75 +13,8 @@
 <meta property="og:url" content="https://workbench.lingyi.tools/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://workbench.lingyi.tools/screenshots/overview.png">
+<link rel="stylesheet" href="site-base.css">
 <style>
-  :root{
-    --bg:#f7f4ef; --card:#ffffff; --ink:#1b2330; --muted:#5c6675;
-    --line:#e5dfd7; --line-strong:#9aa2ae; --wash:#f1ede7;
-    --accent:#1b2330; --accent-hover:#3d4656;
-    --ok:#0f7a37; --warn:#a15c00; --pos:#c8292c;
-    --sticky-bg:rgba(247,244,239,.86);
-    --shadow-sm:0 1px 2px rgba(20,30,60,.04),0 6px 18px rgba(20,30,60,.04);
-    --shadow-win:0 2px 6px rgba(20,30,60,.06),0 20px 56px rgba(20,30,60,.11);
-    --code-bg:#141b28; --code-fg:#e7ecf5;
-    --radius-sm:6px; --radius-md:10px; --radius-lg:16px; --radius-full:999px;
-  }
-  [data-theme="dark"]{
-    --bg:#0f1420; --card:#161d2c; --ink:#e7ecf5; --muted:#a7b2c7;
-    --line:#2a3752; --line-strong:#5d6c88; --wash:#1a2233;
-    --accent:#e7ecf5; --accent-hover:#c3cbdb;
-    --ok:#4ade80; --warn:#fbbf24; --pos:#ff6b6e;
-    --sticky-bg:rgba(15,20,32,.86);
-    --shadow-sm:0 1px 3px rgba(0,0,0,.28),0 6px 20px rgba(0,0,0,.24);
-    --shadow-win:0 8px 28px rgba(0,0,0,.45),0 28px 64px rgba(0,0,0,.45);
-    --code-bg:#0a0e17; --code-fg:#e7ecf5;
-  }
-  *{box-sizing:border-box; margin:0; padding:0;}
-  html{scroll-behavior:smooth;}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    background:var(--bg); color:var(--ink);
-    font-size:15px; line-height:1.7;
-    font-variant-numeric:tabular-nums;
-    -webkit-font-smoothing:antialiased;
-  }
-  a{color:inherit;}
-  .wrap{max-width:1080px; margin:0 auto; padding:0 24px;}
-
-  /* ── 1:1 复刻工作台原生品牌字样 ── */
-  .brand{display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:var(--ink);}
-  .brand-mark{width:26px; height:26px; display:block; flex:none; border-radius:6px;}
-  .brand-word{font-family:Georgia,'Times New Roman',serif; font-variant:small-caps; font-style:italic; letter-spacing:.14em; font-weight:400; font-size:20px; line-height:1;}
-  .brand-sep{width:1px; height:20px; background:var(--line-strong); opacity:.55; display:inline-block;}
-  .brand-name{font-size:19px; font-weight:700; letter-spacing:.3px; line-height:1;}
-
-  /* ── 顶部吸顶磨砂导航 ── */
-  .topbar{
-    position:sticky; top:0; z-index:40;
-    background:var(--sticky-bg);
-    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-    border-bottom:1px solid var(--line);
-  }
-  .topbar-in{
-    max-width:1080px; margin:0 auto; padding:12px 24px;
-    display:flex; align-items:center; justify-content:space-between; gap:16px;
-  }
-  .nav-links{display:flex; align-items:center; gap:22px; font-size:14px; color:var(--muted);}
-  .nav-links a{text-decoration:none; transition:color .14s;}
-  .nav-links a:hover{color:var(--ink);}
-  .nav-acts{display:flex; align-items:center; gap:8px;}
-  .btn{
-    display:inline-flex; align-items:center; gap:6px;
-    font:inherit; font-size:13px; font-weight:600; text-decoration:none;
-    padding:7px 14px; border-radius:var(--radius-sm); cursor:pointer;
-    border:1px solid var(--line); background:var(--card); color:var(--ink);
-    transition:border-color .14s, background-color .14s;
-  }
-  .btn:hover{border-color:var(--line-strong);}
-  .btn.primary{background:var(--accent); border-color:var(--accent); color:var(--bg);}
-  .btn.primary:hover{background:var(--accent-hover); border-color:var(--accent-hover);}
-  .btn.ghost{background:transparent;}
-  @media (max-width:860px){ .nav-links{display:none;} }
-
   /* ── Hero 首屏（UI-as-Hero） ── */
   .hero{padding:64px 0 40px; text-align:center;}
   .hero-badge{
@@ -243,7 +176,12 @@
   .cl-box{background:var(--card); border:1px solid var(--line); border-radius:var(--radius-lg); padding:18px 20px;}
   .cl-item{padding:12px 0; border-bottom:1px solid var(--line);}
   .cl-item:first-child{padding-top:2px;}
-  .cl-box > .cl-item:nth-of-type(n+4){display:none;} /* 首页最多展示最近三个版本。 */
+  #releases, #developer-changelog{scroll-margin-top:84px;}
+  #developer-changelog{display:none;}
+  #developer-changelog:target{display:block;}
+  #developer-changelog:target + #releases{display:none;}
+  .cl-more + .cl-more{margin-inline-start:16px;}
+  #releases .cl-box > .cl-item:nth-of-type(n+4){display:none;} /* 用户摘要只展示最近三个版本。 */
   .cl-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;}
   .cl-ver{font-weight:700; font-size:14px;}
   .cl-date{font-size:12px; color:var(--muted);}
@@ -312,7 +250,7 @@
     <div class="hero-cta">
       <a class="btn primary" href="#quickstart">30 秒本地跑起来</a>
       <a class="btn" href="https://github.com/Jascenn/daily-workbench/releases/latest" target="_blank" rel="noopener">下载最新版</a>
-      <a class="btn ghost" href="https://github.com/Jascenn/daily-workbench/blob/main/CHANGELOG.md" target="_blank" rel="noopener">完整更新日志</a>
+      <a class="btn ghost" href="updates.html">完整更新日志</a>
     </div>
     <div class="cmd-pill">
       <span>$ <b>git clone https://github.com/Jascenn/daily-workbench.git && cd daily-workbench && python3 app.py</b></span>
@@ -495,9 +433,9 @@ node scripts/tests/test-workbench-logic.mjs</pre>
 
   <!-- ══ 常见问题 + 近期更新日志 ══ -->
   <section class="sec" id="faq">
+    <p class="sec-eyebrow">FAQ</p>
     <div class="two-col">
       <div>
-        <p class="sec-eyebrow">FAQ</p>
         <h2>常见问题</h2>
         <div class="faq-list">
           <details open>
@@ -523,8 +461,44 @@ node scripts/tests/test-workbench-logic.mjs</pre>
         </div>
       </div>
 
-      <div id="releases">
+      <div id="developer-changelog" tabindex="-1">
         <p class="sec-eyebrow">Changelog</p>
+        <h2>近期更新</h2>
+        <div class="cl-box">
+          <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">v1.5.0</span><span class="cl-date">2026-12-04</span></div>
+            <p>从首页直接下载最新版。在工作台「更多 → 插件设置」里搜索官方插件库，新上架的兼容采集插件也能单独安装、关闭和卸载。</p>
+          </div>
+          <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">v1.4.1</span><span class="cl-date">2026-12-04</span></div>
+            <p>小红书笔记按平台发布时间显示。只有日期时显示日期，时间缺失时标记为待核实，后续同步会分批补查。</p>
+          </div>
+          <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">v1.4.0</span><span class="cl-date">2026-12-04</span></div>
+            <p>打开「更多 → 插件设置」，可以单独关闭、卸载或重新安装 X 和小红书。关闭后，运营页、离线导出和新周报都会隐藏该平台，历史记录保留在本机。</p>
+          </div>
+          <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">v1.3.2</span><span class="cl-date">2026-11-30</span></div>
+            <p>同步操作增加明确反馈；微信批奏折状态可稳定保留；知识星球周报只统计本人发布，并支持整行进入站内阅读；写作页空态与右栏布局同步优化。</p>
+          </div>
+          <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">v1.2.1</span><span class="cl-date">2026-11-25</span></div>
+            <p>知识星球简报升级为站内详版阅读弹窗（离线直开）；全站磨砂吸顶导航、晨间速览发丝线、知识星球指标矩阵与弹窗 160ms 微动效；资讯页新增一键「刷新订阅」。</p>
+          </div>
+          <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">v1.2.0</span><span class="cl-date">2026-11-24</span></div>
+            <p>接入微信「批奏折」统一流（双列发丝线 + 类型×状态筛选 + 新消息自动重浮）、只读三口吻回应草稿弹窗、跨轮次进展 Diff 与白名单群选题。</p>
+          </div>
+          <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">v1.1.0</span><span class="cl-date">2026-11-24</span></div>
+            <p>前后端按领域模块化拆包（零外部构建依赖 + CSS 0/0 门禁）、HttpOnly 会话 Cookie 与 CSP 安全加固、4 组 DAG 并行同步、知识星球 24h/7 天双视图简报。</p>
+          </div>
+          <a class="cl-more" href="https://github.com/Jascenn/daily-workbench/blob/main/CHANGELOG.md" target="_blank" rel="noopener">查看完整更新日志（CHANGELOG.md）→</a>
+        </div>
+        <a class="cl-more" href="#releases">返回用户更新</a>
+      </div>
+
+      <div id="releases">
         <h2>近期更新</h2>
         <div class="cl-box">
           <div class="cl-item">
@@ -539,7 +513,8 @@ node scripts/tests/test-workbench-logic.mjs</pre>
             <div class="cl-top"><span class="cl-ver">v1.4.0</span><span class="cl-date">2026-12-04</span></div>
             <p>X 和小红书可以单独关闭。关掉后，运营页和新周报会隐藏这个平台，以前的记录还在。</p>
           </div>
-          <a class="cl-more" href="https://github.com/Jascenn/daily-workbench/blob/main/CHANGELOG.md" target="_blank" rel="noopener">查看全部更新</a>
+          <a class="cl-more" href="updates.html">查看全部更新</a>
+          <a class="cl-more" href="#developer-changelog">开发者日志</a>
         </div>
       </div>
     </div>
@@ -580,7 +555,7 @@ node scripts/tests/test-workbench-logic.mjs</pre>
         <h4>代码与更新</h4>
         <ul>
           <li><a href="https://github.com/Jascenn/daily-workbench" target="_blank" rel="noopener">项目代码</a></li>
-          <li><a href="https://github.com/Jascenn/daily-workbench/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a></li>
+          <li><a href="updates.html">更新日志</a></li>
           <li><a href="https://github.com/Jascenn/daily-workbench/issues" target="_blank" rel="noopener">问题反馈</a></li>
           <li><a href="https://github.com/Jascenn/daily-workbench/blob/main/LICENSE" target="_blank" rel="noopener">开源协议</a></li>
         </ul>
@@ -638,25 +613,10 @@ function copyText(btn, text){
   btn.textContent = "已复制 ✓";
   setTimeout(()=>{ btn.textContent = old; }, 1600);
 }
-function toggleSiteTheme(){
-  const cur = document.documentElement.getAttribute("data-theme")==="dark" ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", cur);
-  document.getElementById("themeBtn").textContent = cur==="dark" ? "浅色" : "深色";
-  try{ localStorage.setItem("site_theme", cur); }catch(e){}
-}
-(function(){
-  try{
-    const saved = localStorage.getItem("site_theme");
-    const init = saved || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    if(init==="dark"){
-      document.documentElement.setAttribute("data-theme","dark");
-      document.getElementById("themeBtn").textContent = "浅色";
-    }
-  }catch(e){}
-})();
 document.addEventListener("keydown", e=>{
   if(e.key==="Escape") document.getElementById("lightbox").classList.remove("open");
 });
 </script>
+<script src="site-theme.js"></script>
 </body>
 </html>

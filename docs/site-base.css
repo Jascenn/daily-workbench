@@ -1,0 +1,68 @@
+/* 官网首页和用户更新日志共用的颜色、字体与导航。 */
+  :root{
+    --bg:#f7f4ef; --card:#ffffff; --ink:#1b2330; --muted:#5c6675;
+    --line:#e5dfd7; --line-strong:#9aa2ae; --wash:#f1ede7;
+    --accent:#1b2330; --accent-hover:#3d4656;
+    --ok:#0f7a37; --warn:#a15c00; --pos:#c8292c;
+    --sticky-bg:rgba(247,244,239,.86);
+    --shadow-sm:0 1px 2px rgba(20,30,60,.04),0 6px 18px rgba(20,30,60,.04);
+    --shadow-win:0 2px 6px rgba(20,30,60,.06),0 20px 56px rgba(20,30,60,.11);
+    --code-bg:#141b28; --code-fg:#e7ecf5;
+    --radius-sm:6px; --radius-md:10px; --radius-lg:16px; --radius-full:999px;
+  }
+  [data-theme="dark"]{
+    --bg:#0f1420; --card:#161d2c; --ink:#e7ecf5; --muted:#a7b2c7;
+    --line:#2a3752; --line-strong:#5d6c88; --wash:#1a2233;
+    --accent:#e7ecf5; --accent-hover:#c3cbdb;
+    --ok:#4ade80; --warn:#fbbf24; --pos:#ff6b6e;
+    --sticky-bg:rgba(15,20,32,.86);
+    --shadow-sm:0 1px 3px rgba(0,0,0,.28),0 6px 20px rgba(0,0,0,.24);
+    --shadow-win:0 8px 28px rgba(0,0,0,.45),0 28px 64px rgba(0,0,0,.45);
+    --code-bg:#0a0e17; --code-fg:#e7ecf5;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink);
+    font-size:15px; line-height:1.7;
+    font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 24px;}
+
+  /* ── 1:1 复刻工作台原生品牌字样 ── */
+  .brand{display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:var(--ink);}
+  .brand-mark{width:26px; height:26px; display:block; flex:none; border-radius:6px;}
+  .brand-word{font-family:Georgia,'Times New Roman',serif; font-variant:small-caps; font-style:italic; letter-spacing:.14em; font-weight:400; font-size:20px; line-height:1;}
+  .brand-sep{width:1px; height:20px; background:var(--line-strong); opacity:.55; display:inline-block;}
+  .brand-name{font-size:19px; font-weight:700; letter-spacing:.3px; line-height:1;}
+
+  /* ── 顶部吸顶磨砂导航 ── */
+  .topbar{
+    position:sticky; top:0; z-index:40;
+    background:var(--sticky-bg);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-in{
+    max-width:1080px; margin:0 auto; padding:12px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+  }
+  .nav-links{display:flex; align-items:center; gap:22px; font-size:14px; color:var(--muted);}
+  .nav-links a{text-decoration:none; transition:color .14s;}
+  .nav-links a:hover{color:var(--ink);}
+  .nav-acts{display:flex; align-items:center; gap:8px;}
+  .btn{
+    display:inline-flex; align-items:center; gap:6px;
+    font:inherit; font-size:13px; font-weight:600; text-decoration:none;
+    padding:7px 14px; border-radius:var(--radius-sm); cursor:pointer;
+    border:1px solid var(--line); background:var(--card); color:var(--ink);
+    transition:border-color .14s, background-color .14s;
+  }
+  .btn:hover{border-color:var(--line-strong);}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:var(--bg);}
+  .btn.primary:hover{background:var(--accent-hover); border-color:var(--accent-hover);}
+  .btn.ghost{background:transparent;}
+  @media (max-width:860px){ .nav-links{display:none;} }
