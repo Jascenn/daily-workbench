@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Phase 1 回归测试：HttpOnly Cookie 鉴权、rss-store 废弃字段裁剪与 social-sync --only 参数校验。"""
+"""
+[INPUT]: 工作台 HTTP 处理器、临时发布配置与本地同步脚本。
+[OUTPUT]: 检查鉴权、星球只读预览、RSS 存储与单源同步参数。
+[POS]: 本地服务的基础回归入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 import importlib.util
 import json
 import os
 import subprocess
 import sys
 import tempfile
+from unittest.mock import patch
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 spec = importlib.util.spec_from_file_location("wb_app_p1", os.path.join(ROOT, "app.py"))
@@ -97,9 +103,21 @@ _h_unauth = _FakePostHandler("/api/sync", {}, b"{}")
 _h_unauth.do_POST()
 check("POST /api/sync 未鉴权返回 401 且不抛 UnboundLocalError", _h_unauth.status_code == 401, _h_unauth.status_code)
 
-_h_preview = _FakePostHandler("/api/zsxq/preview", {"Authorization": f"Bearer {tok}"}, b"{}")
-_h_preview.do_POST()
-check("POST /api/zsxq/preview 鉴权后正常执行返回 200", _h_preview.status_code == 200, _h_preview.status_code)
+def preview():
+    handler = _FakePostHandler("/api/zsxq/preview", {"Authorization": f"Bearer {tok}"}, b"{}")
+    handler.do_POST()
+    return handler
+
+
+with patch.object(app, "zsxq_publish_config", return_value={}):
+    missing = preview()
+    check("未配置星球时预览返回 409", missing.status_code == 409, missing.status_code)
+
+with patch.object(app, "zsxq_publish_config", return_value={"groupId": "test-group"}), \
+        patch.object(app, "zsxq_group_hashtags", return_value={}):
+    configured = preview()
+    check("已配置星球时返回只读预览", configured.status_code == 200 and
+          json.loads(configured.wfile.getvalue()).get("readOnly") is True, configured.status_code)
 
 _h_social_unauth = _FakePostHandler("/api/social/sync", {}, b'{"target":"x"}')
 _h_social_unauth.do_POST()

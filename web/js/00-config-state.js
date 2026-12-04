@@ -1,3 +1,9 @@
+/*
+ * [INPUT]: 浏览器缓存与服务端数据版本
+ * [OUTPUT]: 初始化账本及访问状态
+ * [POS]: 前端共享状态
+ * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ */
 /* ---------- config ---------- */
 /* 访问令牌。
    服务端 127.0.0.1:8787 对 /data.json 和 /api/sync 都要求 token；裸链接一律 401，
@@ -160,11 +166,20 @@ function defaultState(){
   return {version:2,owner:"我的工作台",monthlyGoal:null,goals:{},notionStatus:"local",lastNotionSync:null,
     projects:[],earnings:[],notes:{},predictions:[],focusSessions:[]};
 }
+let authenticatedEmptyStore=false;
 async function loadState(){
+  authenticatedEmptyStore=false;
   if(SERVED){
     try{
       const r=await fetch(API,{cache:"no-store"});
       if(r.ok){const j=await r.json(); state=normalize(j); dataVersion=r.headers.get("X-Data-Version")||dataVersion; cacheLocal(state); loadError=null; return;}
+      if(r.status===404 && r.headers.get("X-Data-Version")==="missing"){
+        authenticatedEmptyStore=true;
+        const cached=localStorage.getItem("wb");
+        state=cached?normalize(JSON.parse(cached)):defaultState();
+        loadError=cached?"本机还没有账本，当前显示上次保存的数据。":"本机还没有账本，可先使用插件设置或同步数据。";
+        return;
+      }
       // 读不到就必须说清楚，否则会静默用旧缓存冒充"最新数据"
       loadError = r.status===401
         ? "服务端拒绝了读取请求（401）：这个链接里没有访问令牌，页面上看到的是<b>浏览器缓存的旧数据</b>。"

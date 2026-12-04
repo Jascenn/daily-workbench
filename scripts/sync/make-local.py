@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# [INPUT]: 服务端快照与插件状态
+# [OUTPUT]: 生成离线工作台
+# [POS]: 离线导出入口
+# [PROTOCOL]: Update this header on change, then check GEMINI.md
 """把当前 data.json 内嵌进 workbench.html，生成不依赖服务的离线兜底版。
 
 为什么需要它：内置预览连不到沙箱里的 127.0.0.1:8787，file:// 直接打开在线版
@@ -36,6 +40,8 @@ import sys
 import time
 
 DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, DIR)
+from server.collector_views import social_view
 SRC = os.path.join(DIR, "workbench.html")
 DATA = os.path.join(DIR, "data.json")
 SECTIONS = os.path.join(DIR, "sections.json")
@@ -177,7 +183,7 @@ def main():
         if not os.path.exists(SOCIAL):
             raise SystemExit("缺少 %s —— 先跑 python3 scripts/sync/social-sync.py" % SOCIAL)
         with open(SOCIAL, encoding="utf-8") as f:
-            social = json.load(f)
+            social = social_view(json.load(f))
     web = None
     if not args.no_web:
         if not os.path.exists(WEB_PRESENCE):

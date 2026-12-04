@@ -7,27 +7,18 @@
 from __future__ import annotations
 
 import datetime as dt
-import importlib.util
-import json
 import re
 from pathlib import Path
 from urllib.parse import quote
 
-from social.common import (
-    KNOWLEDGE_VAULT, MCPORTER_CONFIG, OPENCLAW_ENV, WECHAT_PUSH, XHS_PIPELINE, ZSXQ_TOKEN,
-    env_flags, now_iso, parse_date, tool_binary, xreach_ready,
+from .common import (
+    KNOWLEDGE_VAULT, OPENCLAW_ENV, WECHAT_PUSH, ZSXQ_TOKEN,
+    env_flags, now_iso, parse_date,
 )
 
 def automation(x_live: bool = False, xhs_live: bool = False) -> list[dict[str, object]]:
     env = env_flags(OPENCLAW_ENV, {"WECHAT_APPID", "WECHAT_SECRET"})
     wechat_ready = WECHAT_PUSH.exists() and all(env.values())
-    x_draft_ready = importlib.util.find_spec("patchright") is not None
-    try:
-        mcporter = json.loads(MCPORTER_CONFIG.read_text(encoding="utf-8")) if MCPORTER_CONFIG.exists() else {}
-    except (OSError, ValueError):
-        mcporter = {}
-    xhs_data_ready = "xiaohongshu" in (mcporter.get("mcpServers") or {})
-    xreach_binary = tool_binary("xreach")
     return [
         {
             "platform": "公众号",
@@ -37,13 +28,6 @@ def automation(x_live: bool = False, xhs_live: bool = False) -> list[dict[str, o
             "dashboardUrl": "https://mp.weixin.qq.com/",
         },
         {
-            "platform": "小红书",
-            "state": "available" if xhs_live else "partial" if XHS_PIPELINE.exists() or xhs_data_ready else "missing",
-            "label": "账号数据已接通" if xhs_live else "数据通道已配置，本次读取失败" if xhs_data_ready else "草稿管线在，数据通道待登录" if XHS_PIPELINE.exists() else "未找到草稿入口",
-            "detail": "同步时只读本人主页与公开笔记互动；不会自动点赞、评论或发布。草稿发布仍需人工确认。" if xhs_live else "小红书 MCP 已配置，但本次未取回主页数据；请检查服务与登录态。" if xhs_data_ready else "本地草稿脚本已存在；小红书 MCP 尚未登录，暂不能回收笔记指标。成功仍以官方草稿箱可见为准。",
-            "dashboardUrl": "https://creator.xiaohongshu.com/",
-        },
-        {
             "platform": "知识星球",
             "state": "available" if ZSXQ_TOKEN.exists() else "partial",
             "label": "登录态实时只读已接通" if ZSXQ_TOKEN.exists() else "历史快照 + 可选实时通道",
@@ -51,20 +35,6 @@ def automation(x_live: bool = False, xhs_live: bool = False) -> list[dict[str, o
                        if ZSXQ_TOKEN.exists() else
                        "把 wx.zsxq.com 的 zsxq_access_token Cookie 存入 ~/.config/daily-workbench/zsxq-token 即可实时拉取；当前用历史导出。"),
             "dashboardUrl": "https://wx.zsxq.com/",
-        },
-        {
-            "platform": "X 数据",
-            "state": "available" if x_live else "partial" if xreach_binary else "missing",
-            "label": "公开数据已接通" if x_live else "授权就绪，本次读取失败" if xreach_ready() else "读取工具已装，等待账号授权" if xreach_binary else "读取工具未安装",
-            "detail": "同步时会只读抓取公开账号资料与最近 5 页时间线，并补齐原创内容的公开浏览、赞、评论与转发；不读取私信，也不发布内容。" if x_live else "授权已保存，但本次没有取回公开数据；请检查 X 网络连接。" if xreach_ready() else "需要一次 X 登录授权，完成后每日同步会自动加入公开浏览、赞、评论与转发指标。",
-            "dashboardUrl": "https://analytics.x.com/",
-        },
-        {
-            "platform": "X 草稿",
-            "state": "review" if x_draft_ready else "missing",
-            "label": "长文草稿入口待验证" if x_draft_ready else "缺少 patchright 运行依赖",
-            "detail": "现有入口只保存长文草稿，不会自动发布；授权后仍需做一次真实草稿箱可见验证。" if x_draft_ready else "脚本文件存在，但当前 Python 环境无法启动浏览器，因此不能算已接通。",
-            "dashboardUrl": "https://x.com/compose/post",
         },
     ]
 

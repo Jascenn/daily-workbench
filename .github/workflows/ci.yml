@@ -48,6 +48,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - run: python3 scripts/tests/test-standard-collectors.py
       - run: python3 scripts/build-workbench.py --check --lint-css
       - run: python3 -m py_compile app.py server/*.py scripts/build-workbench.py scripts/sync/*.py scripts/sync/social/*.py scripts/tools/*.py scripts/tests/*.py
       - run: bash -n scripts/sync-now.sh scripts/sync/daily-sync.sh scripts/tools/*.sh scripts/diagnostics/*.sh

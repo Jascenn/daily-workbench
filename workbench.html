@@ -2970,6 +2970,15 @@
 .zdaily-mitem-sub{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--fs-xs);color:var(--muted)}
 .zdaily-mitem-excerpt{font-size:var(--fs-sm);color:var(--muted);line-height:1.6;white-space:pre-line}
 .zdaily-modal-foot{font-size:var(--fs-xs);color:var(--muted);padding-top:8px;border-top:1px solid var(--line);line-height:1.55}
+/* 插件设置复用工作台的明暗主题颜色。 */
+#collectorSettings { width: min(34rem, calc(100% - 2rem)); max-height: 85vh; box-sizing: border-box; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:var(--radius-md); padding:1.25rem; }
+#collectorSettings::backdrop { background:rgba(10,16,30,.45); }
+.collector-heading, .collector-actions { display:flex; align-items:center; gap:.6rem; }
+.collector-heading { justify-content:space-between; margin-bottom:1rem; }
+#collectorSearch { display:block; width:100%; margin:.4rem 0 1rem; box-sizing:border-box; padding:.45rem; color:inherit; background:transparent; border:1px solid var(--line); }
+.collector-row { padding:.75rem 0; border-top:1px solid var(--line); }
+.collector-row p, #collectorMessage { font-size:var(--fs-base); margin:.35rem 0; }
+.collector-actions { flex-wrap:wrap; margin-top:.5rem; }
 </style>
 </head>
 <body>
@@ -2982,7 +2991,7 @@
   </div>
   <header>
     <div>
-      <h1 class="brand" title="Daily Workbench v1.3.2"><span class="brand-word">LingYi</span><span class="brand-sep" aria-hidden="true"></span><span>每日工作台</span></h1>
+      <h1 class="brand" title="Daily Workbench v1.4.0"><span class="brand-word">LingYi</span><span class="brand-sep" aria-hidden="true"></span><span>每日工作台</span></h1>
       <div class="who" id="who">—</div>
       <div class="todayline" id="todayLine">—</div>
     </div>
@@ -2993,6 +3002,7 @@
       <details class="actionmenu">
         <summary class="btn ghost">更多 ▾</summary>
         <div class="morepanel">
+          <button class="btn ghost wide2" id="openCollectorSettings" type="button">插件设置</button>
           <button class="btn ghost wide2" onclick="toggleFocusMode()" id="focusBtn">进入专注模式</button>
           <button class="btn ghost wide2" onclick="toggleMetrics()" id="metricsMenuBtn">展开全部指标</button>
           <button class="btn ghost wide2" onclick="toggleJev()" id="jevBtn"><span class="sync-dot" id="jevDot"></span>Jev 增强 · 关</button>
@@ -3006,7 +3016,7 @@
         <button class="btn ghost wide2" onclick="toggleSyncLog()" id="syncLogBtn">同步日志 · <span id="syncLogHint">查看</span></button>
         <div class="synclog-wrap" id="syncLogWrap" hidden><div id="syncLogList">还没有同步记录</div></div>
         <div class="morepanel-note" id="notionNote"></div>
-        <div class="morepanel-note" id="appVersionNote">Daily Workbench v1.3.2</div>
+        <div class="morepanel-note" id="appVersionNote">Daily Workbench v1.4.0</div>
       </div>
       </details>
       <input id="imp" type="file" accept="application/json" aria-label="导入 JSON 备份" style="display:none" onchange="importJSON(event)">
@@ -4459,7 +4469,21 @@
   </div>
 </div>
 
+<dialog id="collectorSettings" aria-labelledby="collectorTitle">
+  <div class="collector-heading"><h2 id="collectorTitle">插件设置</h2><form method="dialog"><button class="btn ghost">关闭</button></form></div>
+  <label for="collectorSearch">搜索插件</label>
+  <input type="search" id="collectorSearch" placeholder="名称或用途">
+  <div id="collectorRows"></div>
+  <p id="collectorMessage" role="status"></p>
+</dialog>
+
 <script>
+/*
+ * [INPUT]: 浏览器缓存与服务端数据版本
+ * [OUTPUT]: 初始化账本及访问状态
+ * [POS]: 前端共享状态
+ * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ */
 /* ---------- config ---------- */
 /* 访问令牌。
    服务端 127.0.0.1:8787 对 /data.json 和 /api/sync 都要求 token；裸链接一律 401，
@@ -4622,11 +4646,20 @@ function defaultState(){
   return {version:2,owner:"我的工作台",monthlyGoal:null,goals:{},notionStatus:"local",lastNotionSync:null,
     projects:[],earnings:[],notes:{},predictions:[],focusSessions:[]};
 }
+let authenticatedEmptyStore=false;
 async function loadState(){
+  authenticatedEmptyStore=false;
   if(SERVED){
     try{
       const r=await fetch(API,{cache:"no-store"});
       if(r.ok){const j=await r.json(); state=normalize(j); dataVersion=r.headers.get("X-Data-Version")||dataVersion; cacheLocal(state); loadError=null; return;}
+      if(r.status===404 && r.headers.get("X-Data-Version")==="missing"){
+        authenticatedEmptyStore=true;
+        const cached=localStorage.getItem("wb");
+        state=cached?normalize(JSON.parse(cached)):defaultState();
+        loadError=cached?"本机还没有账本，当前显示上次保存的数据。":"本机还没有账本，可先使用插件设置或同步数据。";
+        return;
+      }
       // 读不到就必须说清楚，否则会静默用旧缓存冒充"最新数据"
       loadError = r.status===401
         ? "服务端拒绝了读取请求（401）：这个链接里没有访问令牌，页面上看到的是<b>浏览器缓存的旧数据</b>。"
@@ -5922,6 +5955,12 @@ function renderNoteHistory(){
 }
 function esc(s){ s=(s==null)?"":String(s); return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
+/*
+ * [INPUT]: 工作台会话与快照接口
+ * [OUTPUT]: 读取各视图的派生数据
+ * [POS]: 内容视图共用数据层
+ * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ */
 /* ---------- 功能类型区（资讯 / 写作 / 复盘） ----------
    数据来自 /sections.json：一份**只读派生快照**，由 scripts/sync/sections.py 从 Obsidian 插件
    与 Notion 项目库汇总生成。页面从不写它（写回只有记账那条 data.json 路径）。
@@ -6327,12 +6366,14 @@ async function loadSocial(){
   socialLoading=(async()=>{
   // social.json 与 sections.json 一样是只读派生快照。页面只把“今日人工核验状态”
   // 写进单独 localStorage，不把社媒数据混回 Notion 主状态。
-  if(SERVED && TOKEN){
+  if(SERVED && !guest){
     try{
       const r=await fetch(SOCIAL_API,{cache:"no-store"});
-      if(r.ok){ social=await r.json(); socialErr="";
+      if(r.ok){ const next=await r.json(); if(guest) return; social=next; socialErr="";
         try{localStorage.setItem("wb_social",JSON.stringify(social));}catch(e){}
         return; }
+      if(guest) return;
+      if(r.status===401){social=null; socialErr="请登录本地工作台。"; return;}
       socialErr=r.status===404
         ? "服务端还没有 social.json。在终端跑一次：python3 scripts/sync/social-sync.py"
         : "读取自媒体数据失败：HTTP "+r.status;
@@ -13532,6 +13573,63 @@ function setGoal(){
   applyGoal(g);
 }
 
+/*
+ * [INPUT]: 已登录会话的标准插件清单与安装结果。
+ * [OUTPUT]: 在更多菜单中搜索、安装、暂停和卸载插件。
+ * [POS]: 设置对话框由本机接口驱动。变更后刷新自媒体视图。
+ * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ */
+let standardCollectors=[], collectorBusy=false;
+function renderCollectors(){
+  const query=$("collectorSearch").value.trim().toLowerCase();
+  const matches=standardCollectors.filter(item=>[item.name,item.description,...item.keywords].join(" ").toLowerCase().includes(query));
+  $("collectorRows").innerHTML=matches.map(item=>{
+    const button=(action,text)=>`<button type="button" class="btn ghost" data-collector="${esc(item.id)}" data-operation="${action}" ${collectorBusy?"disabled":""}>${text}</button>`;
+    const controls=item.installed?button(item.enabled?"disable":"enable",item.enabled?"关闭插件":"开启插件")+button("uninstall","卸载"):button("install","从插件库安装");
+    return `<section class="collector-row" aria-label="${esc(item.name)}"><strong>${esc(item.name)}</strong> · ${item.installed?(item.enabled?"已开启":"已关闭"):"未安装"}<p>${esc(item.setup)}</p><div class="collector-actions">${controls}</div></section>`;
+  }).join("");
+  if(query&&!matches.length) $("collectorRows").textContent="没有匹配的插件。";
+}
+async function loadCollectors(change){
+  if(collectorBusy||guest||!SERVED) return;
+  collectorBusy=true;
+  renderCollectors();
+  $("collectorMessage").textContent=change?"正在保存…":"正在读取…";
+  try{
+    const options={cache:"no-store"};
+    if(change) Object.assign(options,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(change)});
+    const res=await fetch("/api/plugins",options);
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error||"读取插件失败");
+    standardCollectors=data.items;
+    $("collectorMessage").textContent="";
+    if(change){
+      await socialLoading;
+      if(!guest){
+        social=null;
+        localStorage.removeItem("wb_social");
+        await loadSocial();
+        if(!guest) renderAll();
+      }
+    }
+  }catch(e){$("collectorMessage").textContent=e.message;}
+  finally{collectorBusy=false;renderCollectors();}
+}
+function openCollectorSettings(){
+  $("openCollectorSettings").closest("details").open=false;
+  $("collectorSettings").showModal();
+  $("collectorSearch").value="";
+  standardCollectors=[];
+  renderCollectors();
+  if(guest||!SERVED){$("collectorMessage").textContent="请在已登录的本地工作台管理插件。";return;}
+  loadCollectors();
+}
+$("openCollectorSettings").addEventListener("click",openCollectorSettings);
+$("collectorSearch").addEventListener("input",renderCollectors);
+$("collectorRows").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-operation]");
+  if(b) loadCollectors({id:b.dataset.collector,action:b.dataset.operation});
+});
 /* ---------- notes / theme / guest ---------- */
 function saveNote(){if(guest)return;state.notes[todayStr()]=$("note").value;saveState();renderNoteHistory();noteSaveState("已自动保存");}
 function saveNoteManual(){
@@ -13913,6 +14011,12 @@ try{
   pf.addEventListener("toggle",()=>{try{localStorage.setItem("wb_perf_fold",pf.open?"1":"0");}catch(e){}});
 }catch(e){}
 
+/*
+ * [INPUT]: 服务端访问状态与本机偏好
+ * [OUTPUT]: 显示启动提示并恢复视图
+ * [POS]: 工作台启动入口
+ * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ */
 /* ---------- polling (online mode) ---------- */
 async function poll(){
   if(!SERVED||guest||dataPollInFlight)return;
@@ -14015,6 +14119,7 @@ function reloadFromFile(e){const f=e.target.files[0];if(!f)return;
   if(SERVED && (!TOKEN_MISSING || cookieAuthed)) loadSyncLog();
   if(!SERVED){const b=$("banner");b.className="banner show offline";
     b.innerHTML='离线模式：数据来自浏览器本地缓存，可能不是最新。 <button class="btn-ghost" style="margin-left:10px;padding:2px 10px;font-size:var(--fs-xs)" onclick="$(\'reloadFile\').click()">从 data.json 重新加载</button> <a href="http://127.0.0.1:8787/workbench.html" target="_blank" style="margin-left:6px;color:inherit;text-decoration:underline">或打开在线版</a>（需带 ?token=）';}
+  else if(authenticatedEmptyStore){showBanner("online",loadError);}
   else if(loadError || (TOKEN_MISSING && !cookieAuthed)){
     // 关键：不能把 401 静默降级成"用缓存冒充最新"。同步按钮此刻点了也只会 401。
     showBanner("auth",

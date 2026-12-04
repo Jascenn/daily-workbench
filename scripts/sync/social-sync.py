@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
+# [INPUT]: 采集包与其他运营数据源
+# [OUTPUT]: 构建和更新自媒体快照
+# [POS]: 同步入口
+# [PROTOCOL]: Update this header on change, then check GEMINI.md
 """生成自媒体与知识库只读快照 social.json（编排入口）。
 
 具体平台抓手已拆分至 scripts/sync/social/ 插件包：
   * common.py    —— 路径常量、时间/表格/PDF/命令行基础工具
   * zsxq.py      —— 知识星球（zsxq-cli → Web API → 历史导出）
   * wechat_mp.py —— 微信公众号（官方 API + mpdt 本地库）
-  * x_xhs.py     —— X（xreach + PDF 兜底）与小红书
+  * plugins/     —— 从本机安装副本读取 X 与小红书数据
   * knowledge.py —— Obsidian 知识库只读索引、自动化状态与周汇总
 
 用法：
@@ -16,6 +20,9 @@
 from __future__ import annotations
 
 import datetime as dt
+import fcntl
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import sys
@@ -24,6 +31,10 @@ from pathlib import Path
 _SYNC_DIR = str(Path(__file__).resolve().parent)
 if _SYNC_DIR not in sys.path:
     sys.path.insert(0, _SYNC_DIR)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from server import standard_collectors
+from server.collector_views import FIELDS, LABELS, ROWS, belongs
 
 from social.common import (  # noqa: E402,F401
     ROOT, OUT, KNOWLEDGE_VAULT, XREACH_SESSION, OPENCLAW_ENV, WECHAT_PUSH,
@@ -40,15 +51,12 @@ from social.zsxq import (  # noqa: E402,F401
     zsxq_cli_map, zsxq_cli_snapshot, zsxq_live_snapshot, zsxq_snapshot,
 )
 from social.wechat_mp import wechat_api_snapshot, mpdt_snapshot  # noqa: E402,F401
-from social.x_xhs import (  # noqa: E402,F401
-    xreach_command, xreach_live_snapshot, x_snapshot, xhs_note_time, xhs_live_snapshot,
-)
 from social.knowledge import automation, knowledge_snapshot, weekly_recap  # noqa: E402,F401
 
 bind_entry_globals(globals())
 
 
-def build() -> dict[str, object]:
+def build(previous=None) -> dict[str, object]:
     attempted_at = now_iso()
     # 知识星球三条通道，按可靠性排序：zsxq-cli（登录态，最稳）→ Web API Cookie → 历史导出。
     zsxq_live, zsxq_live_posts = zsxq_cli_snapshot()
@@ -57,11 +65,6 @@ def build() -> dict[str, object]:
     zsxq, zsxq_posts, zsxq_analysis = zsxq_snapshot()
     wechat, wechat_posts, wechat_analysis, wechat_status = wechat_api_snapshot()
     mpdt, mpdt_posts, mpdt_status = mpdt_snapshot()
-    x_live, x_posts, x_analysis = xreach_live_snapshot()
-    xhs_live, xhs_posts, xhs_analysis = xhs_live_snapshot()
-    xhs_live_available = xhs_live is not None
-    x = x_live or x_snapshot()
-
     # The output timestamp is the snapshot build time, not a claim that every
     # platform returned fresh data.  Record the distinction on each account.
     official_connection = str(wechat.get("connectionState") or "")
@@ -114,58 +117,21 @@ def build() -> dict[str, object]:
         source=zsxq_source,
         updated=bool(zsxq_live_posts),
     )
-    x_sync_status = (
-        "updated" if x_live and x_posts else
-        "partial" if x_live is not None else
-        "history" if x.get("asOf") else
-        "not_connected"
-    )
-    annotate_sync_status(
-        x, attempted_at=attempted_at, status=x_sync_status,
-        reason=("本轮公开时间线返回数据。" if x_sync_status == "updated" else
-                "本轮公开账号接口可用，但没有返回推文明细。" if x_sync_status == "partial" else
-                "本轮未取到公开时间线，沿用本地历史快照。" if x_sync_status == "history" else
-                "没有可用的 X 登录态或历史快照。"),
-        source="X 公开时间线" if x_live is not None else "X 历史快照",
-        updated=x_sync_status == "updated",
-    )
-
-    if xhs_live:
-        xhs_status = "updated" if xhs_posts else "partial"
-        annotate_sync_status(
-            xhs_live, attempted_at=attempted_at, status=xhs_status,
-            reason=("本轮本人主页接口返回公开笔记。" if xhs_posts else "本轮账号接口可用，但没有返回公开笔记明细。"),
-            source="小红书本人主页", updated=bool(xhs_posts),
-        )
-    else:
-        xhs_fallback = {
-            "platform": "小红书", "account": "未配置账号数据", "profileUrl": "",
-            "dashboardUrl": "https://creator.xiaohongshu.com/", "asOf": None,
-            "sourceKind": "无指标源", "freshness": "missing", "metrics": {},
-            "note": "已有草稿管线，但尚未接入笔记表现和当天发布回执。",
-        }
-        annotate_sync_status(xhs_fallback, attempted_at=attempted_at, status="not_connected",
-                             reason="本轮没有可用的小红书只读数据通道。",
-                             source="小红书公开数据", updated=False)
-        xhs_live = xhs_fallback
-
     # 实时登录态优先；拉不到时退回历史导出，不合并去重冒充双份样本。
     zsxq_merged = zsxq_live or zsxq
     zsxq_posts_merged = zsxq_live_posts or zsxq_posts
-    posts = x_posts + xhs_posts + wechat_posts + mpdt_posts + zsxq_posts_merged
+    posts = wechat_posts + mpdt_posts + zsxq_posts_merged
     # analysis 里可能引用上一轮数据源的旧文章 ID（如官方 API 换成 mpdt 后），渲染前过滤到真实存在的 posts。
     post_ids = {str(p.get("id")) for p in posts}
-    analysis = [a for a in (x_analysis + xhs_analysis + wechat_analysis + zsxq_analysis) if a.get("postId") in post_ids]
+    analysis = [a for a in (wechat_analysis + zsxq_analysis) if a.get("postId") in post_ids]
     knowledge = knowledge_snapshot()
     accounts = [
         # mpdt 有真实统计时用它替换官方 API 快照（未认证订阅号拿不到 datacube）。
         (mpdt if mpdt and (mpdt.get("metrics") or {}) else wechat),
         zsxq_merged,
-        x,
-        xhs_live,
     ]
     today = dt.date.today().isoformat()
-    return {
+    snapshot = {
         "version": 2,
         "generatedAt": now_iso(),
         "syncRun": {
@@ -183,13 +149,11 @@ def build() -> dict[str, object]:
         "todayPlan": [
             {"id": "wechat", "platform": "公众号", "date": today, "defaultStatus": "unknown", "url": "https://mp.weixin.qq.com/", "actionUrl": "https://mp.weixin.qq.com/"},
             {"id": "zsxq", "platform": "知识星球", "date": today, "defaultStatus": "unknown", "url": "https://wx.zsxq.com/", "actionUrl": "https://wx.zsxq.com/"},
-            {"id": "x", "platform": "X", "date": today, "defaultStatus": "unknown", "url": "https://x.com/LingYi_Stu", "actionUrl": "https://x.com/compose/post"},
-            {"id": "xiaohongshu", "platform": "小红书", "date": today, "defaultStatus": "published" if any(str(p.get("publishedAt") or "")[:10] == today for p in xhs_posts) else "unknown", "url": xhs_live.get("profileUrl") if xhs_live else "https://creator.xiaohongshu.com/", "actionUrl": "https://creator.xiaohongshu.com/"},
         ],
         "posts": posts,
         "analysis": analysis,
         "weeklyRecap": weekly_recap(posts),
-        "automation": automation(x_live is not None, xhs_live_available) + [
+        "automation": automation() + [
             {"platform": "公众号数据", "dashboardUrl": "https://mp.weixin.qq.com/", **(mpdt_status if mpdt_posts else wechat_status)},
             {"platform": "知识星球数据", "dashboardUrl": "https://wx.zsxq.com/",
              **({"state": "available", "label": "登录态已接通", "detail": "网页登录态只读拉取最近话题。"}
@@ -198,8 +162,6 @@ def build() -> dict[str, object]:
         ],
         "knowledgeBase": knowledge,
         "sources": [
-            {"name": "X 公开账号与最近推文" if x_live else "X Analytics / SuperX PDF", "kind": "public-timeline" if x_live else "historical-third-party", "asOf": x.get("asOf"), "modifiedAt": now_iso() if x_live else file_time(X_PDF), "records": len(x_posts) if x_live else 1, "available": bool(x_live) or X_PDF.exists(), "syncStatus": (x.get("sync") or {}).get("status"), "attemptedAt": (x.get("sync") or {}).get("attemptedAt")},
-            {"name": "小红书本人主页与公开笔记", "kind": "authenticated-readonly", "asOf": xhs_live.get("asOf") if xhs_live else None, "modifiedAt": now_iso() if xhs_live_available and xhs_live.get("sync", {}).get("updatedThisRun") else None, "records": len(xhs_posts), "available": xhs_live_available, "syncStatus": (xhs_live.get("sync") or {}).get("status"), "attemptedAt": (xhs_live.get("sync") or {}).get("attemptedAt")},
             {"name": "公众号官方 API", "kind": "official-readonly", "asOf": wechat.get("asOf"), "modifiedAt": now_iso() if wechat.get("sync", {}).get("updatedThisRun") else None, "records": len(wechat_posts), "available": bool(wechat_posts) or wechat.get("connectionState") in {"blocked", "connected", "limited"}, "state": wechat_status.get("state"), "note": wechat_status.get("detail"), "syncStatus": (wechat.get("sync") or {}).get("status"), "attemptedAt": (wechat.get("sync") or {}).get("attemptedAt")},
             {"name": "公众号 mpdt 本地库", "kind": "login-state-readonly", "asOf": (mpdt or {}).get("asOf"), "modifiedAt": now_iso() if mpdt and mpdt.get("sync", {}).get("updatedThisRun") else None, "records": len(mpdt_posts), "available": bool(mpdt_posts), "note": "复用本机 Chrome 登录态（mpdt fetch），只读抓取发表列表与文章统计。", "syncStatus": (mpdt.get("sync") or {}).get("status") if mpdt else "not_connected", "attemptedAt": (mpdt.get("sync") or {}).get("attemptedAt") if mpdt else attempted_at},
             {"name": "知识星球 Web API", "kind": "login-state-readonly", "asOf": (zsxq_live or {}).get("asOf"), "modifiedAt": now_iso() if zsxq_live_posts else None, "records": len(zsxq_live_posts), "available": zsxq_live is not None, "note": "zsxq_access_token Cookie 只读拉取；无 token 时用历史导出。", "syncStatus": "updated" if zsxq_live_posts else "partial" if zsxq_live is not None else "not_connected", "attemptedAt": attempted_at},
@@ -208,6 +170,17 @@ def build() -> dict[str, object]:
             {"name": "Obsidian-Tech 本地知识库", "kind": "local-knowledge", "asOf": dt.date.today().isoformat(), "modifiedAt": file_time(KNOWLEDGE_VAULT), "records": knowledge["matchedNotes"], "available": KNOWLEDGE_VAULT.is_dir(), "syncStatus": "updated" if KNOWLEDGE_VAULT.is_dir() else "not_connected", "updatedThisRun": KNOWLEDGE_VAULT.is_dir(), "attemptedAt": attempted_at, "reason": "本轮重新读取本地知识库索引。" if KNOWLEDGE_VAULT.is_dir() else "本地知识库目录不存在。"},
         ],
     }
+
+    previous = previous or {}
+    # 完整刷新保留关闭来源的历史。各视图按当前开关过滤。
+    for field in FIELDS:
+        if field == "analysis":
+            old_ids = {row["id"] for row in previous.get("posts", []) if any(belongs(row, k) for k in LABELS)}
+            snapshot[field].extend(row for row in previous.get(field, []) if row.get("postId") in old_ids)
+        else:
+            snapshot[field].extend(row for row in previous.get(field, []) if any(belongs(row, k) for k in LABELS))
+    merge_packages(snapshot, previous, set(LABELS))
+    return snapshot
 
 
 def validate_snapshot(obj: dict[str, object]) -> list[str]:
@@ -301,37 +274,6 @@ def build_partial(existing: dict[str, object], targets: set[str]) -> dict[str, o
         )
         _replace_platform("知识星球", acc, zsxq_live_posts or zsxq_posts, zsxq_analysis)
 
-    if "x" in targets:
-        x_live, x_posts, x_analysis = xreach_live_snapshot()
-        x = x_live or x_snapshot()
-        x_sync_status = (
-            "updated" if x_live and x_posts else
-            "partial" if x_live is not None else
-            "history" if x.get("asOf") else
-            "not_connected"
-        )
-        annotate_sync_status(
-            x, attempted_at=attempted_at, status=x_sync_status,
-            reason=("本轮公开时间线返回数据。" if x_sync_status == "updated" else
-                    "本轮公开账号接口可用，但没有返回推文明细。" if x_sync_status == "partial" else
-                    "本轮未取到公开时间线，沿用本地历史快照。" if x_sync_status == "history" else
-                    "没有可用的 X 登录态或历史快照。"),
-            source="X 公开时间线" if x_live is not None else "X 历史快照",
-            updated=x_sync_status == "updated",
-        )
-        _replace_platform("X", x, x_posts, x_analysis)
-
-    if "xhs" in targets:
-        xhs_live, xhs_posts, xhs_analysis = xhs_live_snapshot()
-        if xhs_live:
-            xhs_status = "updated" if xhs_posts else "partial"
-            annotate_sync_status(
-                xhs_live, attempted_at=attempted_at, status=xhs_status,
-                reason=("本轮本人主页接口返回公开笔记。" if xhs_posts else "本轮账号接口可用，但没有返回公开笔记明细。"),
-                source="小红书本人主页", updated=bool(xhs_posts),
-            )
-            _replace_platform("小红书", xhs_live, xhs_posts, xhs_analysis)
-
     if "wechat_mp" in targets:
         wechat, wechat_posts, wechat_analysis, _ = wechat_api_snapshot()
         mpdt, mpdt_posts, mpdt_status = mpdt_snapshot()
@@ -378,10 +320,81 @@ def build_partial(existing: dict[str, object], targets: set[str]) -> dict[str, o
         "blockedAccounts": sum(1 for a in accounts if (a.get("sync") or {}).get("status") == "blocked"),
         "notConnectedAccounts": sum(1 for a in accounts if (a.get("sync") or {}).get("status") == "not_connected"),
     }
+    merge_packages(merged, existing, targets)
     return merged
 
 
+def merge_packages(snapshot, previous, targets):
+    """采集包独立执行。失败保留旧记录，并将本次状态带入周报。"""
+    selected = [(key, meta, code) for key, meta, code in standard_collectors.active_packages()
+                if key in targets]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = [(key, meta, pool.submit(standard_collectors.run, code)) for key, meta, code in selected]
+        for key, meta, future in jobs:
+            merge_package_result(snapshot, previous, key, meta, future)
+    snapshot["weeklyRecap"] = weekly_recap(snapshot.get("posts", []))
+    syncs = [r.get("sync") or {} for r in snapshot.get("accounts", [])]
+    run = snapshot["syncRun"]
+    run["updatedAccounts"] = sum(bool(s.get("updatedThisRun")) for s in syncs)
+    for field, status in (("historyAccounts", "history"), ("partialAccounts", "partial"),
+                          ("blockedAccounts", "blocked"), ("notConnectedAccounts", "not_connected")):
+        run[field] = sum(s.get("status") == status for s in syncs)
+
+
+def merge_package_result(snapshot, previous, key, meta, future):
+    label = meta["name"]
+    def belongs(row):
+        return row.get("collector") == key or (not row.get("collector") and
+                str(row.get("platform") or row.get("name") or "").startswith(label))
+    history = {field: [r for r in previous.get(field, []) if belongs(r)] for field in ROWS}
+    old_ids = {r.get("id") for r in history["posts"]}
+    old_analysis = [r for r in previous.get("analysis", []) if r.get("postId") in old_ids]
+    try:
+        result = future.result()
+        account = result["accounts"][0]
+        status = account["sync"]["status"]
+        if status not in ("updated", "partial", "history", "not_connected", "blocked"):
+            raise ValueError("未知采集状态")
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
+        result = {field: list(history[field]) for field in ROWS}
+        account = dict(next(iter(history["accounts"]), {"platform": label, "metrics": {}}))
+        annotate_sync_status(account, attempted_at=now_iso(), status="blocked", source=label,
+                             reason=f"本轮采集失败（{type(exc).__name__}）。")
+        result["accounts"] = [account]
+        result["sources"] = [{"name": label, "available": False, "syncStatus": "blocked", "attemptedAt": now_iso()}]
+        result["analysis"] = old_analysis
+        status = "blocked"
+    if not result["posts"] and status != "updated":
+        if history["accounts"] and not account.get("asOf"):
+            account = {**history["accounts"][0], "sync": account["sync"]}
+            result["accounts"] = [account]
+        result["posts"] = history["posts"]
+        result["analysis"] = old_analysis
+    if key == "x" and not any(row.get("platform") == "X 草稿" for row in result["automation"]):
+        import importlib.util
+        draft_ready = importlib.util.find_spec("patchright") is not None
+        result["automation"].append({
+            "platform": "X 草稿", "state": "review" if draft_ready else "missing",
+            "label": "草稿入口待验证" if draft_ready else "缺少草稿运行依赖",
+            "detail": "草稿需在 X 中确认。", "dashboardUrl": "https://x.com/compose/post",
+        })
+    account["card"] = meta["card"]
+    for field in ROWS:
+        rows = [r for r in snapshot.get(field, []) if not belongs(r)]
+        rows.extend({**r, "collector": key} for r in result[field])
+        snapshot[field] = rows
+    snapshot["analysis"] = [r for r in snapshot.get("analysis", [])
+                            if r.get("collector") != key and r.get("postId") not in old_ids]
+    snapshot["analysis"].extend({**r, "collector": key} for r in result["analysis"])
+
+
 def main() -> int:
+    with (OUT.parent / ".social-sync.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return sync()
+
+
+def sync() -> int:
     args = sys.argv[1:]
     if "--check" in args:
         try:
@@ -409,13 +422,19 @@ def main() -> int:
             print(f"unknown --only target(s): {', '.join(sorted(unknown))} (valid: {', '.join(sorted(ONLY_PLATFORMS))})",
                   file=sys.stderr)
             return 2
-        if OUT.exists():
+        enabled = {entry["id"] for entry in standard_collectors.inventory() if entry["enabled"]}
+        only_targets -= set(LABELS) - enabled
+        if not only_targets:
+            return 0
+        if not OUT.exists() and only_targets <= set(LABELS):
+            obj = build_partial({"version": 2}, only_targets)
+        elif OUT.exists():
             existing = json.loads(OUT.read_text(encoding="utf-8"))
             obj = build_partial(existing, only_targets)
         else:
             obj = build()
     else:
-        obj = build()
+        obj = build(json.loads(OUT.read_text()) if OUT.exists() else {})
     errors = validate_snapshot(obj)
     if errors:
         print("snapshot validation failed: " + "; ".join(errors), file=sys.stderr)

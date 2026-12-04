@@ -3,6 +3,7 @@
 Python 3 标准库（ThreadingHTTPServer）+ 原生 HTML/CSS/JS（模块化源码 + 零依赖单文件拼装）+ Notion / Obsidian / 微信 MCP / zsxq-cli 只读与白名单回写管道
 
 <directory>
+plugins/ - 随标准版分发的 X 与小红书官方采集包。server/ 负责安装和读取启用状态。
 web/ - 前端模块化源码目录（3 子目录：styles/、templates/、js/，共 29 个模块，经 scripts/build-workbench.py 拼装为单文件 workbench.html）
 server/ - 后端领域服务包（7 子模块：runtime、article、feeds、notion、sync、zsxq、routes_post；app.py 精简为 898 行入口与兼容层）
 scripts/ - 数据同步管道（含 sync/social/ 5 平台插件包）、零依赖拼装器、工具与回归测试（sync/、tools/、tests/、analysis/、diagnostics/、legacy/）

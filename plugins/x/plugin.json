@@ -1,0 +1,28 @@
+{
+  "id": "x",
+  "name": "X",
+  "version": "1.0.1",
+  "provides": "social.posts.v1",
+  "slot": "media.accounts",
+  "setup": "设置 WB_X_ACCOUNT，并在本机登录 xreach。",
+  "card": {
+    "label": "关注者",
+    "key": "followers",
+    "metrics": [
+      [
+        "发帖",
+        "posts"
+      ],
+      [
+        "近样本公开浏览",
+        "recentPublicViews"
+      ]
+    ]
+  },
+  "description": "读取账号的公开推文、浏览与互动数据。",
+  "keywords": [
+    "Twitter",
+    "推特",
+    "推文"
+  ]
+}
