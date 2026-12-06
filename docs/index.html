@@ -160,8 +160,8 @@
   .qs-install-list{margin:14px 0 18px;padding-inline-start:1.65em;}
   .qs-install-list>li{padding:5px 0 5px .25em;}
   .qs-install-list>li::marker{color:var(--ink);font-weight:600;}
-  #mac-first-open{margin-top:7px;padding-inline-start:12px;border-inline-start:2px solid var(--line-strong);scroll-margin-top:85px;}
-  #mac-first-open summary{padding:4px 0;}
+  .qs-install-list > li > details{margin-top:7px;padding-inline-start:12px;border-inline-start:2px solid var(--line-strong);scroll-margin-top:85px;}
+  .qs-install-list details summary{padding:4px 0;}
   .qs-instructions ol ol,.qs-alternative ol{padding-inline-start:1.5em;}
   #mac-first-open ol>li,.qs-alternative li{margin:6px 0;}
   .qs-alternative{border-top:1px solid var(--line);}
@@ -415,6 +415,14 @@
                 </li>
                 <li><b>回到访达，再次双击「启动工作台.command」。</b> 命令只移除这个脚本的下载隔离标记。执行成功时终端通常没有输出。</li>
               </ol>
+              </details>
+              <details>
+                <summary>Python 下载慢或反复重试？</summary>
+                <p>终端再次显示安装选项时，输入 <code>w</code> 并按回车，从 Python 官网下载 macOS 安装包（.pkg）。双击安装后，回到原终端按回车，工作台会重新检测 Python。</p>
+              </details>
+              <details>
+                <summary>终端要访问「下载」文件夹？</summary>
+                <p>如果工作台解压在「下载」里，看到这个提示时点「允许」，终端才能读取工作台文件并继续启动。</p>
               </details>
             </li>
             <li><b>完成新手教程。</b> 在浏览器中选择空账本或示例。勾选数据源后，逐项验证即可继续。</li>
