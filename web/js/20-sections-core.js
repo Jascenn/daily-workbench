@@ -273,13 +273,38 @@ let zsxqDaily=null, zsxqDailyErr="", zsxqDailyNote="";
 let socialSnapshot=null, sectionsSnapshot=null, webPresenceSnapshot=null, wechatSnapshot=null;
 let clientsSnapshot=null;
 let timeProjectsSnapshot=null, timeBarsSnapshot=null;
+// 只接受本版已有的顶层页签，自动补上升级后新增的页签。
+function savedTabIds(key){
+  try{
+    const saved=JSON.parse(localStorage.getItem(key)||"[]");
+    return Array.isArray(saved)?[...new Set(saved)].filter(id=>TYPES.some(([k])=>k===id)):[];
+  }catch{return [];}
+}
+function navOrder(){
+  return [...new Set([...savedTabIds("wb_nav_order"),...TYPES.map(([k])=>k)])];
+}
+function hiddenTabs(){
+  return savedTabIds("wb_nav_hidden").filter(k=>k!=="ledger");
+}
+function applyTabLayout(){
+  const bar=$("typeSeg");
+  if(!bar) return;
+  const hidden=hiddenTabs();
+  for(const id of navOrder()){
+    const button=$(tyId(id));
+    if(button){
+      button.hidden=hidden.includes(id);
+      bar.appendChild(button);
+    }
+  }
+}
 function startPage(){
   try{
     const key=localStorage.getItem("wb_start_type");
-    return TYPES.some(t=>t[0]===key)?key:"";
+    return TYPES.some(t=>t[0]===key)&&!hiddenTabs().includes(key)?key:"";
   }catch(e){return "";}
 }
-let curType=startPage()||(()=>{try{const v=localStorage.getItem("wb_type");return TYPES.some(t=>t[0]===v)?v:"ledger";}catch(e){return "ledger";}})();
+let curType=startPage()||(()=>{try{const v=localStorage.getItem("wb_type");return TYPES.some(t=>t[0]===v)&&!hiddenTabs().includes(v)?v:"ledger";}catch(e){return "ledger";}})();
 let metricsExpanded=(()=>{try{return localStorage.getItem("wb_metrics_expanded")==="1";}catch(e){return false;}})();
 let focusMode=(()=>{try{return localStorage.getItem("wb_focus_mode")==="1";}catch(e){return false;}})();
 const secOf=id=>((sections&&sections.sections)||[]).find(s=>s.id===id)||null;
@@ -591,7 +616,7 @@ function renderTypeBar(){
     // aria-pressed 与 .on 必须同源更新：只改视觉不改 aria，
     // 屏幕阅读器会一直念"未按下"，而屏幕上已经是选中态。
     b.setAttribute("aria-pressed",on?"true":"false");
-    b.tabIndex=on?0:-1;
+    b.tabIndex=on||k==="ledger"&&hiddenTabs().includes(activeKey)?0:-1;
     b.setAttribute("aria-controls",scId(k));
   });
   const n=secOf("news");
@@ -643,16 +668,17 @@ function renderTypeBar(){
 function typeKeydown(e){
   const keys=["ArrowRight","ArrowLeft","Home","End"];
   if(!e||keys.indexOf(e.key)<0) return;
-  const buttons=TYPES.map(([id])=>$(tyId(id))).filter(Boolean);
+  const order=navOrder().filter(id=>!hiddenTabs().includes(id));
+  const buttons=order.map(id=>$(tyId(id)));
   const target=e.target&&e.target.closest?e.target.closest(".segbtn"):null;
   let i=buttons.indexOf(target);
-  if(i<0) i=Math.max(0,TYPES.findIndex(([id])=>id===curType));
+  if(i<0) i=Math.max(0,order.indexOf(curType));
   if(e.key==="Home") i=0;
   else if(e.key==="End") i=buttons.length-1;
   else if(e.key==="ArrowRight") i=(i+1)%buttons.length;
   else i=(i-1+buttons.length)%buttons.length;
   e.preventDefault();
-  setType(TYPES[i][0]);
+  setType(order[i]);
   const next=buttons[i];
   if(next&&next.focus){
     try{next.focus({preventScroll:true});}catch(err){next.focus();}

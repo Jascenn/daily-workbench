@@ -945,7 +945,13 @@ function addClient(){
 }
 
 /* —— 时间 / 专注 —— */
-const FOCUS_DURATIONS=[25,45,60];
+const FOCUS_DURATIONS=[15,25,45,60];
+function focusDefaultMinutes(){
+  try{
+    const minutes=Number(localStorage.getItem("wb_focus_default_min"));
+    return FOCUS_DURATIONS.includes(minutes)?minutes:25;
+  }catch{return 25;}
+}
 const FOCUS_TIMER_KEY="wb_focus_timer";
 const FOCUS_AUTO_NOTE_KEY="wb_focus_auto_note";
 const FOCUS_NOTIFY_KEY="wb_focus_notify";
@@ -986,7 +992,7 @@ function focusProjectOptions(){
 function focusProjectByValue(value){
   return focusProjectOptions().find(p=>p.value===value)||null;
 }
-function freshFocusTimer(minutes=25,projectId=""){
+function freshFocusTimer(minutes=focusDefaultMinutes(),projectId=""){
   const m=FOCUS_DURATIONS.includes(+minutes)?+minutes:25;
   return {durationMinutes:m,remainingSeconds:m*60,startAt:null,endAt:null,running:false,
     projectId:projectId||"free",status:"idle"};
