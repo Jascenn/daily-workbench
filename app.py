@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Tiny local sync server for the workbench.
+"""
+[INPUT]: 本机 HTTP 请求、会话和可选的 --open 参数。
+[OUTPUT]: 启动环回服务，分发初始化及业务请求。
+[POS]: 服务入口，绑定成功后才打开浏览器。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+
+Tiny local sync server for the workbench.
 
 Serves the folder statically and exposes a shared JSON store at /data.json:
   GET  /data.json  -> current canonical store (used by the workbench UI)
@@ -376,6 +382,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self._send(403, {"error": "bad host"})
             return
         p = urlparse(self.path).path
+        if p == "/api/setup":
+            from server.first_run import handle
+            return handle(self)
         if p == "/api/plugins":
             from server.routes_collectors import handle
             return handle(self)
@@ -918,4 +927,11 @@ if __name__ == "__main__":
     http.server.ThreadingHTTPServer.allow_reuse_address = True
     with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as httpd:
         print(f"workbench sync server on http://127.0.0.1:{PORT}")
-        httpd.serve_forever()
+        import sys
+        if "--open" in sys.argv:
+            import webbrowser
+            webbrowser.open(f"http://127.0.0.1:{PORT}/")
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            print("工作台已退出。")

@@ -1,3 +1,9 @@
+/*
+ * [INPUT]: 当前账本、访客状态及同步记录。
+ * [OUTPUT]: 渲染总览、来源标识和经营指标。
+ * [POS]: 本地与 Notion 账本共用的总览视图。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 /* ---------- render ---------- */
 function renderKPIs(){
   const c=compute(), t=todayStr();
@@ -93,7 +99,9 @@ function renderDailyDeck(){
   const now=todayStr(), sync=(state.lastNotionSync||"").slice(0,16).replace("T"," ")||"尚未同步";
   const dateTxt=new Date(now+"T12:00:00").toLocaleDateString("zh-CN",{month:"long",day:"numeric",weekday:"short"});
   $("deckDate").textContent=dateTxt;
-  $("todayLine").textContent=`${dateTxt} · Notion 最近同步 ${sync}`;
+  const source=guest?"示例数据":state.notionStatus==="connected"?"Notion 只读 + 本地草稿":"本地账本";
+  if($("ledgerSource")) $("ledgerSource").textContent=source;
+  $("todayLine").textContent=dateTxt+" · "+(!guest&&(state.lastNotionSync||state.notionStatus==="connected")?"Notion 最近同步 "+sync:source);
   renderSinceLastVisit();
 
   const active=(state.projects||[]).filter(p=>!(p.status==="已完成"||p.status==="已取消"));
@@ -103,7 +111,7 @@ function renderDailyDeck(){
   const runningConflict=active.find(p=>p.status==="进行中"&&projectConflict(p));
   const priority=active.find(p=>/^P0\b/.test(p.priority||""));
   const lead=runningConflict||priority||(urgent&&urgent.p)||active.find(p=>p.status==="进行中")||active[0];
-  let projectTitle="暂无待推进项目", projectSub="同步后会从真实项目中挑出下一项";
+  let projectTitle="暂无待推进项目", projectSub="从「更多 → 本地项目」添加第一个项目";
   if(lead){
     const risk=projectRisk(lead), pct=(lead.progress===null||lead.progress===undefined)?"进度未设":`进度 ${lead.progress}%`;
     projectTitle=lead.name;
@@ -1022,7 +1030,7 @@ function renderNotionPanel(){
     const failLine=syncFailed?`<br><b>最近一次同步失败：</b>${esc(syncLogReason(latestSyncLog)||"未返回具体错误")}`:"";
     $("notionNote").innerHTML=`已与 Notion 连接。${ro}${srcLine? "<br>"+srcLine:""}<br>最近同步：${ls}${failLine}<br>顶部「同步数据」可手动拉取最新。`;
   }else{
-    $("notionNote").innerHTML=`数据最终整理进 Notion。连接 Notion 后，每日工作台会把本工作台的收益（只读拉取自你的「贵人计划」页面）与项目同步过去。<br>最近同步：${ls}<br>当前为本地存储，离线可用。`;
+    $("notionNote").innerHTML=`当前使用本地账本。可从「导出 JSON」备份收益和项目。`;
   }
 }
 let syncLogRequestId=0;

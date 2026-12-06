@@ -1,6 +1,6 @@
 /*
  * [INPUT]: 已登录会话的标准插件清单与安装结果。
- * [OUTPUT]: 在更多菜单中搜索、安装、暂停和卸载插件。
+ * [OUTPUT]: 从更多菜单或偏好设置搜索、安装、暂停和卸载插件。
  * [POS]: 设置对话框由本机接口驱动。变更后刷新自媒体视图。
  * [PROTOCOL]: Update this header on change, then check GEMINI.md
  */
@@ -11,7 +11,7 @@ function renderCollectors(){
   $("collectorRows").innerHTML=matches.map(item=>{
     const button=(action,text)=>`<button type="button" class="btn ghost" data-collector="${esc(item.id)}" data-operation="${action}" ${collectorBusy?"disabled":""}>${text}</button>`;
     const controls=item.installed?button(item.enabled?"disable":"enable",item.enabled?"关闭插件":"开启插件")+button("uninstall","卸载"):button("install","从插件库安装");
-    return `<section class="collector-row" aria-label="${esc(item.name)}"><strong>${esc(item.name)}</strong> · ${item.installed?(item.enabled?"已开启":"已关闭"):"未安装"}<p>${esc(item.setup||item.description||"")}</p><div class="collector-actions">${controls}</div></section>`;
+    return `<section class="collector-row" aria-label="${esc(item.name)}"><strong>${esc(item.name)}</strong> · ${item.installed?(item.enabled?"已开启 · 连接状态见同步结果":"已关闭"):"未安装"}<p>${esc(item.id==="x"?"在「更多 → 偏好设置 → 连接 X」验证账号。":item.setup||item.description||"")}</p><div class="collector-actions">${controls}</div></section>`;
   }).join("");
   if(query&&!matches.length) $("collectorRows").textContent="没有匹配的插件。";
 }
@@ -71,7 +71,7 @@ async function refreshCollectorCatalog(){
       await loadCollectors();
     }
   }catch(e){
-    $("collectorMessage").textContent="官方插件库刷新失败，仍可使用本机列表。";
+    $("collectorMessage").textContent= (e.message||"官方插件库刷新失败。")+" 仍可使用本机列表。";
   }finally{
     catalogRefreshing=false;
     button.disabled=false;

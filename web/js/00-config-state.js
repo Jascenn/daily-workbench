@@ -177,7 +177,7 @@ async function loadState(){
         authenticatedEmptyStore=true;
         const cached=localStorage.getItem("wb");
         state=cached?normalize(JSON.parse(cached)):defaultState();
-        loadError=cached?"本机还没有账本，当前显示上次保存的数据。":"本机还没有账本，可先使用插件设置或同步数据。";
+        loadError=cached?"本机还没有账本，当前显示上次保存的数据。":"点「记一笔」或「更多 → 本地项目」开始。保存后会在本机创建账本。";
         return;
       }
       // 读不到就必须说清楚，否则会静默用旧缓存冒充"最新数据"

@@ -1,6 +1,6 @@
 /*
- * [INPUT]: 服务端访问状态与本机偏好
- * [OUTPUT]: 显示启动提示并恢复视图
+ * [INPUT]: 服务端访问状态、本机偏好与晨间速览预读
+ * [OUTPUT]: 本机首次教程通过后才加载业务数据、恢复视图和启动轮询
  * [POS]: 工作台启动入口
  * [PROTOCOL]: Update this header on change, then check GEMINI.md
  */
@@ -33,6 +33,7 @@ async function poll(){
 
 /* ---------- keyboard ---------- */
 document.addEventListener("keydown",e=>{
+  if(!workbenchReady) return;
   if($("writingEditorOv")&&$("writingEditorOv").classList.contains("show")){
     if((e.metaKey||e.ctrlKey)&&(e.key==="s"||e.key==="S")){
       e.preventDefault();
@@ -78,25 +79,31 @@ function reloadFromFile(e){const f=e.target.files[0];if(!f)return;
     e.target.value="";};r.readAsText(f);}
 
 /* ---------- boot ---------- */
+let workbenchReady=false;
 (async function(){
   applyTheme();
+  const localServer=SERVED&&["127.0.0.1","localhost","[::1]"].includes(location.hostname);
+  const first=localServer?await startSetup(true):null;
+  workbenchReady=true;
+  document.body.setAttribute("data-workbench-ready","");
   ensureReaderWenkaiWebFont();
   try{applyReaderFont(localStorage.getItem(READER_FONT_STORAGE_KEY),false,false);}
   catch(e){applyReaderFont("wenkai",false,false);}
   applyViewPrefs();
   await loadState();
+  if(first?.mode==="demo") toggleGuest();
+  if(first?.mode==="connect"){
+    social=null;
+    localStorage.removeItem("wb_social");
+    curType=first.rss?"news":"content";
+  }
   // 首屏只读取当前页所需的派生快照；资讯 / 写作 / 复盘 / 自媒体在首次进入时再按需加载。
   await loadPageData(curType);
   renderAll();
   // 网站监控与 Jev 属于后台增强数据，不阻塞总览首屏。
   setTimeout(()=>{loadWebPresence(true);if(curType==="content") jevLoad();},0);
   // 微信、选题雷达与星球简报后台静默预取：不阻塞总览首屏，加载回来后同步点亮微信角标与「晨间速览」卡片。
-  setTimeout(()=>{
-    if(guest) return;
-    if(!wechat) loadWechat().then(()=>{renderTypeBar();renderMorningBrief();}).catch(()=>{});
-    if(typeof radar==="undefined"||!radar) loadRadar().then(()=>{renderMorningBrief();}).catch(()=>{});
-    if(!zsxqDaily) loadZsxqDaily().then(()=>{renderMorningBrief();}).catch(()=>{});
-  },1200);
+  setTimeout(preloadMorningBrief,1200);
   setType(curType);      // 应用上次选的类型；同时补齐 aria-pressed 与各屏 hidden
   renderWorldClock();
   syncWorldClockControls();
@@ -106,7 +113,9 @@ function reloadFromFile(e){const f=e.target.files[0];if(!f)return;
   if(SERVED && (!TOKEN_MISSING || cookieAuthed)) loadSyncLog();
   if(!SERVED){const b=$("banner");b.className="banner show offline";
     b.innerHTML='离线模式：数据来自浏览器本地缓存，可能不是最新。 <button class="btn-ghost" style="margin-left:10px;padding:2px 10px;font-size:var(--fs-xs)" onclick="$(\'reloadFile\').click()">从 data.json 重新加载</button> <a href="http://127.0.0.1:8787/workbench.html" target="_blank" style="margin-left:6px;color:inherit;text-decoration:underline">或打开在线版</a>（需带 ?token=）';}
-  else if(authenticatedEmptyStore){showBanner("online",loadError);}
+  else if(authenticatedEmptyStore){
+    showBanner("online",loadError);
+  }
   else if(loadError || (TOKEN_MISSING && !cookieAuthed)){
     // 关键：不能把 401 静默降级成"用缓存冒充最新"。同步按钮此刻点了也只会 401。
     showBanner("auth",
@@ -119,6 +128,6 @@ function reloadFromFile(e){const f=e.target.files[0];if(!f)return;
     if(state.earningsReadonly){showBanner("online","收益数据已只读拉取自你的 Notion「贵人计划 / 副业收入 + 产品支出」，不会修改该页面。你在此「记一笔」的本地草稿仅存本地，整理时由我写入 Notion。");}
     pollTimer=setInterval(poll,15000);
     setInterval(()=>{ if(!guest) loadWebPresence(true); },60000);
-    maybeAutoSync();
+    if(state.notionStatus==="connected") maybeAutoSync();
   }
 })();

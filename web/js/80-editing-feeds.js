@@ -1,3 +1,9 @@
+/*
+ * [INPUT]: 账本、栏目、平台快照及编辑表单。
+ * [OUTPUT]: 编辑与订阅操作，按实际快照展示来源状态。
+ * [POS]: 工作台编辑弹窗与数据来源说明。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 /* ---------- editing ---------- */
 const PROJECT_OPTION_FALLBACK={
   status:["未开始","进行中","已延迟","已完成","已取消"],
@@ -555,49 +561,32 @@ async function refreshAllFeeds(btn){
   }
 }
 
-/* ---------- 数据来源弹窗 ----------
-   把"每个信息源怎么管理"从口头解释变成页面里的一等公民：
-   描述/频率/凭据写死（与 scripts/ 的真实实现一一对应，改脚本要同步改这里），
-   状态 chip 和最近同步时间从已加载的数据现算，不另发请求。 */
+/* ---------- 数据来源只描述当前加载的快照 ---------- */
 function openSources(){
-  const ai=webPresence&&webPresence.aiUsage, secErrNow=secErr;
-  const aiState=ai?(ai.codex&&ai.codex.totalTokens!=null?"ok":"warn"):"dead";
-  const aiLabel=ai?"已接入（5 分钟轮询）":"未加载";
-  const gsc=(webPresence&&webPresence.search)||{};
-  const gscState=gsc.error?"dead":(gsc.sites&&gsc.sites.length?"ok":"warn");
-  const syncT=state&&state.lastNotionSync?String(state.lastNotionSync).slice(0,16).replace("T"," "):"尚未同步";
-  const socialT=social&&social.generatedAt?String(social.generatedAt).slice(0,16).replace("T"," "):"—";
-  const webT=webPresence&&webPresence.generatedAt?String(webPresence.generatedAt).slice(11,16):"—";
-  const row=(name,chip,chipCls,desc,meta)=>`<div class="src-row"><div class="src-head"><span class="src-name">${esc(name)}</span>`+
-    `<span class="chip ${chipCls}">${esc(chip)}</span></div><div class="src-desc">${esc(desc)}</div>`+
-    (meta?`<div class="src-meta">${esc(meta)}</div>`:"")+"</div>";
-  $("srcTagModal").textContent="8 个信息源";
-  $("srcList").innerHTML=[
-    row("Notion 收益 / 项目","最近同步 "+syncT,state&&state.notionStatus==="connected"?"ok":"warn",
-      "收益与项目只读拉取，页面不回写 Notion。手动点「同步数据」，或打开页面时数据超过 1 天自动同步一次（每天至多一次）。",
-      "scripts/sync-now.sh → notion-sync.py（ntn CLI + Surge 代理）→ data.json"),
-    row("资讯订阅（RSS）",(sections&&sections.sections?"已接入":"未加载"),secErrNow?"warn":"ok",
-      "订阅源在「资讯」页签管理，支持探查新源。栏目节奏（天数/阈值）由上游统一计算，页面只展示。",
-      "scripts/sync/sections.py --write → sections.json；读写工作台 rss-store.json（真源独立）"),
-    row("写作 / 复盘",secErrNow?"读取失败":"已接入",secErrNow?"warn":"ok",
-      "与资讯同一份 sections.json，按栏目区分阈值；写作 45 天 / 复盘 30 天。",
-      "Obsidian 知识库目录扫描 → sections.json"),
-    row("X（Twitter）",socialT==="—"?"未加载":"快照 "+socialT,"ok",
-      "只读公开数据：账号资料 + 最近时间线的公开浏览/赞/评/转发。官方统计 API 未接入。",
-      "scripts/sync/social-sync.py → social.json"),
-    row("小红书","快照 "+socialT,"ok",
-      "已通过会话 Cookie 接通，只读本人主页与公开笔记互动，不自动发布。",
-      "scripts/sync/social-sync.py（凭据 ~/.config/xfetch/session.json）→ social.json"),
-    row("公众号","素材已接入 · 统计待认证","warn",
-      "未认证订阅号没有官方统计接口；已保留草稿凭据（本机环境变量），素材 7 篇。IP 白名单需与出口 IP 一致。",
-      "scripts/sync/social-sync.py → social.json"),
-    row("知识星球","历史快照 · 每日核验","warn",
-      "平台无稳定逐条接口，数据停在最后一次后台导出；每天发布状态人工核验，定期导出回填。",
-      "本机导出 → social.json"),
-    row("网站 / 博客 / AI 用量","检测 "+webT,webT==="—"?"warn":"ok",
-      "三个站点可用性每 5 分钟检测；博客更新走 RSS；访问数据来自 Notion 每日 09:00 汇总；AI 用量扫本机会话日志。搜索流量当前"+(gsc.error?"密钥失效，按知识库《GSC 密钥更换指南》处理。":"已接入。"),
-      "scripts/sync/web-monitor.py + ai_usage.py → web-presence.json；GSC 密钥 ~/.config/daily-workbench/gsc-service-account.json")].join("");
-  renderDraftPush();
+  const snapshot=(ids)=>secErr?"读取失败":(sections?.sections||[]).some(
+    item=>ids.includes(item.id)&&item.freshness?.empty===false)?"有本地快照":"暂无快照";
+  const platform=prefix=>{
+    const rows=(social?.sources||[]).filter(s=>String(s.name||"").startsWith(prefix));
+    if(socialErr) return "读取失败";
+    if(!rows.length) return "暂无快照";
+    const updated=rows.find(s=>s.available&&s.syncStatus==="updated"&&s.attemptedAt);
+    if(updated) return "上次同步 "+String(updated.attemptedAt).slice(0,10);
+    if(rows.some(s=>s.syncStatus==="blocked")) return "同步受阻";
+    return rows.some(s=>s.available)?"有历史或部分数据":"未连接";
+  };
+  const sources=[
+    ["Notion 收益 / 项目",state.lastNotionSync?"上次同步 "+String(state.lastNotionSync).slice(0,10):"尚未同步","记账和本地项目无需连接 Notion。"],
+    ["资讯订阅（RSS）",snapshot(["news"]),"在「资讯」中管理订阅源。"],
+    ["写作 / 复盘",snapshot(["writing","review"]),"从配置的本地文稿目录读取。"],
+    ["X",platform("X "),"读取公开推文和互动。"],
+    ["小红书",platform("小红书"),"通过小红书服务读取本人主页和公开笔记。"],
+    ["公众号",platform("公众号"),"素材和统计数据取决于账号权限。"],
+    ["知识星球",platform("知识星球"),"历史导出和在线同步分别记录。"],
+    ["网站 / 博客 / AI 用量",webPresence?.generatedAt?"有本地快照":"暂无快照","各项结果请查看对应栏目。"]
+  ];
+  $("srcTagModal").textContent=guest?"访客模式":"当前页面已加载的数据";
+  $("srcList").innerHTML=sources.map(([name,status,desc])=>`<div class="src-row"><div class="src-head"><span class="src-name">${esc(name)}</span><span class="chip">${guest?"示例数据":esc(status)}</span></div><div class="src-desc">${esc(desc)}</div></div>`).join("");
+  if(guest) $("draftPushBar").innerHTML=""; else renderDraftPush();
   openOv("sourcesOv");
 }
 function renderDraftPush(){

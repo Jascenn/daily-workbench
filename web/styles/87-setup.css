@@ -1,0 +1,122 @@
+/*
+ * [INPUT]: 主题变量、86-setup-font.css 与新手教程控件。
+ * [OUTPUT]: 独立首次教程、重看弹窗、安装操作和实操提示样式。
+ * [POS]: 保留窄屏换行和深浅色主题。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+/* 教程使用随包字体。命令保留等宽字体，单独连接来源沿用偏好设置的字体。 */
+#wbSetup:not(.setupSource),#wbTour{font-family:WorkbenchSetupKai,"LXGW WenKai","Kaiti SC",KaiTi,system-ui,sans-serif}
+/* 初始化只使用工作台主题令牌。窄屏保留步骤和返回操作。 */
+#wbSetup{width:min(486px,calc(100% - 24px));max-height:90vh;overflow:auto;padding:clamp(18px,4vw,30px);border:1px solid var(--line);border-radius:var(--radius-lg);color:var(--ink);background:var(--card);font-size:var(--fs-base);line-height:1.6}
+#wbSetup::backdrop{background:rgba(27,35,48,.40)}
+.setupHead,.setupFoot,.setupLine{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.setupHead,#wbSetup small,#wbSetup p{color:var(--muted)}
+#wbSetup button{font:inherit;background:none;border:none;color:var(--muted);padding:6px 0;cursor:pointer}
+#wbSetup button:hover{text-decoration:underline}
+#wbSetup ol{display:flex;gap:10px;margin:18px 0 24px;padding:0;list-style:none;color:var(--muted);font-size:var(--fs-sm)}
+#wbSetup li{flex:1;border-bottom:2px solid var(--line);padding-bottom:8px}
+#wbSetup [aria-current]{color:var(--ink);border-color:currentColor;font-weight:600}
+#setupTitle{margin:0 0 14px;font-size:var(--fs-2xl);outline:none;box-shadow:none}
+.setupLine,.setupChoice{padding:10px 0;border-top:1px solid var(--line)}
+.setupChoice{display:flex;gap:12px;align-items:baseline;cursor:pointer}
+.setupChoice input{width:16px;height:16px;flex:none;accent-color:var(--accent)}
+#wbSetup small{display:block;font-size:var(--fs-base)}
+.setupDetail{padding-left:28px}
+#setupAccount,#setupUrl{display:block;width:100%;margin-top:6px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--card);color:var(--ink);font:inherit;padding:6px 10px}
+#wbSetup p{margin:10px 0;overflow-wrap:anywhere}
+.setupGood{color:var(--ok)}
+#setupError,#wbSetup .setupWarn{color:var(--warn)}
+.setupFoot{border-top:1px solid var(--line);padding-top:18px;margin-top:16px;flex-wrap:wrap}
+#wbSetup .setupNext{border:1px solid var(--line-strong);border-radius:var(--radius-sm);color:var(--ink);margin-left:auto;padding:7px 16px;font-weight:600}
+#wbSetup[aria-busy]{pointer-events:none}
+
+#wbSetup[open]{display:flex;flex-direction:column}
+#wbSetup> :not(.setupBody){flex:none}
+.setupBody{overflow:auto;min-height:72px;padding:4px;margin:-4px}
+@media (max-height:600px){
+  #wbSetup{padding:14px 20px;max-height:96vh}
+  #wbSetup ol{margin:6px 0 12px}
+  #setupTitle{margin-bottom:8px}
+  .setupLine,.setupChoice{padding:7px 0}
+  .setupFoot{margin-top:8px;padding-top:8px}
+}
+.setupStage{border-top:1px solid var(--line);padding:12px 0}
+.setupStage summary{cursor:pointer;font-weight:600}
+.setupStage a,#wbSetup .setupLinkRow button{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.setupCmd,.setupLinkRow{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.setupCmd{background:var(--bg);padding:8px 12px;margin:10px 0;border-radius:var(--radius-sm)}
+.setupCmd code{overflow-wrap:anywhere;font-size:var(--fs-sm)}
+.setupCmd button,.setupLinkRow button{flex:none}
+.setupLinkRow{flex-wrap:wrap;color:var(--muted);margin:2px 0 6px;overflow-wrap:anywhere}
+#setupHint{margin:6px 0}
+#wbTour{position:fixed;z-index:45;bottom:16px;right:16px;width:min(420px,calc(100vw - 32px));padding:14px 20px;color:var(--ink);font-size:var(--fs-base);background:var(--card);border:1px solid var(--line-strong);box-shadow:var(--shadow-sm);border-radius:var(--radius-md)}
+#wbTour p{margin:8px 0 10px;line-height:1.55}
+#wbTour b{color:var(--ink);box-shadow:none}
+#wbTour button{border:0;background:none;color:var(--ink);font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:4px 0}
+.tourTarget{outline:3px solid var(--ok)!important;outline-offset:4px}
+body:has(.ov.show) #wbTour{visibility:hidden}
+#wbSetup [data-do="advance"]{display:block;margin:6px 0 0 auto;color:var(--ink);text-decoration:underline}
+#wbSetup .setupLinkRow button:disabled{color:var(--muted);text-decoration:none;cursor:not-allowed}
+#wbSetup .setupNext:disabled{color:var(--muted);background:var(--bg);border-color:var(--line);cursor:not-allowed;text-decoration:none}
+#setupProgress{padding-top:10px;font-size:var(--fs-sm)}
+.setupLinkRow [data-status]{flex:1 1 110px}
+
+#wbSetup .setupLinkRow .setupPrimary{padding:6px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);font-weight:600;text-decoration:none}
+#wbSetup .setupLinkRow .setupPrimary:hover{border-color:var(--muted)}
+
+/* 首帧即隐藏主界面，等服务确认已完成再显示。 */
+body:not([data-workbench-ready]) > :not(#wbSetup){display:none!important}
+body:not([data-workbench-ready]) #wbSetup::backdrop{background:var(--bg)}
+.setupLesson{display:flex;gap:16px;border-top:1px solid var(--line);padding:12px 0}
+
+/* 首次欢迎页。桌面分列，窄屏把步骤放在内容上方。 */
+#wbSetup.setupFirst[open]{--setup-wash:color-mix(in srgb,var(--ok) 7%,var(--card));display:grid;grid-template-columns:246px minmax(0,1fr);grid-template-rows:minmax(0,1fr);width:min(872px,94vw);min-height:min(492px,90dvh);max-height:92vh;max-height:92dvh;padding:0;box-shadow:var(--shadow-sm)}
+.setupRail,.setupPane{display:flex;flex-direction:column;min-height:0;min-width:0}
+.setupRail{background:color-mix(in srgb,var(--bg) 60%,var(--card));border-right:1px solid var(--line);padding:36px 32px 22px}
+.setupBrand{display:flex;gap:12px;align-items:center;font-size:var(--fs-xl)}
+#wbSetup .setupRail ol{margin:34px 0 16px;flex-direction:column;gap:0;font-size:var(--fs-base)}
+#wbSetup .setupRail li{border:0;padding:0;position:relative}
+.setupRail li:not(:last-child)::after{content:"";position:absolute;width:1px;height:22px;background:var(--line-strong);left:14px;top:41px}
+#wbSetup .setupRail li> :is(button,div){width:100%;height:52px;display:flex;align-items:center;gap:14px}
+.setupRail li span,.setupHealth b span{display:inline-grid;place-items:center;border:1px solid var(--line-strong);width:30px;height:30px;border-radius:var(--radius-full);font-size:var(--fs-sm);background:var(--card);font-variant-numeric:tabular-nums}
+.setupRail li[aria-current] span{color:var(--card);background:var(--ink);border-color:var(--ink)}
+.setupRail button span,.setupHealth b span{color:var(--ok);border-color:currentColor}
+.setupArt{margin:auto 0 0;width:100%;min-height:0;color:var(--muted)}
+.setupPane{padding:36px 44px 26px}
+.setupFirst .setupBody{flex:1;min-height:0;overscroll-behavior:contain}
+.setupPosition{display:flex;justify-content:space-between;margin:2px 0 14px;font-size:var(--fs-sm);color:var(--muted);letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.setupFirst #setupTitle{font-size:calc(var(--fs-2xl) * 1.28);line-height:1.35;letter-spacing:-.02em;margin-bottom:18px}
+#wbSetup.setupFirst p{line-height:1.75}
+.setupHealth{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+.setupHealth b{display:flex;align-items:center;gap:10px;font-size:var(--fs-lg)}
+.setupHealth b span{width:24px;height:24px;color:inherit}
+.setupHealth small{margin:6px 0 0 34px}
+.setupHealth summary{margin-left:34px;cursor:pointer;color:var(--muted);padding:10px 0}
+.setupFirst .setupChoice{padding:14px 10px;border-top:0;border-bottom:1px solid var(--line)}
+.setupFirst .setupChoice:has(input[type=radio]:checked){background:var(--setup-wash);border-radius:var(--radius-sm)}
+.setupFirst .setupChoice input{accent-color:var(--ok);width:18px;height:18px;align-self:flex-start;margin:4px 0}
+.setupFirst .setupChoice small,.setupLesson small{margin-top:3px}
+.setupFirst .setupDetail{padding:12px 8px 12px 40px}
+.setupLesson>span{font-size:var(--fs-sm);font-variant-numeric:tabular-nums;color:var(--ok);padding-top:3px}
+#wbSetup.setupFirst button{min-height:44px}
+#wbSetup.setupFirst .setupNext:not(:disabled){background:var(--ok);color:var(--card);border-color:var(--ok);padding-inline:20px}
+#wbSetup.setupFirst .setupNext:not(:disabled):hover{background:color-mix(in srgb,var(--ok) 86%,var(--ink));text-decoration:none}
+@media(max-width:740px){
+  #wbSetup.setupFirst[open]{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);border:0;border-radius:unset}
+  .setupRail{padding:20px 20px 12px;border-right:0;border-bottom:1px solid var(--line)}
+  .setupArt,.setupRail li:not(:last-child)::after{display:none}
+  #wbSetup .setupRail ol{margin:12px 0 0;flex-direction:row;font-size:var(--fs-sm);gap:6px}
+  #wbSetup .setupRail li> :is(div,button){flex-direction:column;justify-content:center;gap:4px;height:58px;padding:0}
+  .setupRail li span{width:24px;height:24px}
+  .setupPane{padding:22px 20px max(16px,env(safe-area-inset-bottom))}
+  .setupFirst #setupTitle{font-size:var(--fs-2xl)}
+  .setupFirst .setupDetail{padding:10px 0}
+  .setupFirst .setupLinkRow [data-status]{flex-basis:100%}
+  .setupFirst .setupFoot{gap:10px;padding-top:12px}
+  .setupFirst #setupAccount,.setupFirst #setupUrl{font-size:var(--fs-lg)}
+}
+@media(max-height:540px){
+  .setupFirst .setupArt,.setupFirst .setupBrand{display:none}
+  .setupRail,.setupPane{padding-block:10px}
+  #wbSetup.setupFirst .setupRail ol{margin:0}
+}

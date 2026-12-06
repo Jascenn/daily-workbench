@@ -1,4 +1,4 @@
-/* [INPUT]: 运营快照和页面状态。
+/* [INPUT]: 运营快照、页面状态和 readBriefSnapshot。
  * [OUTPUT]: 运营概览、内容表现与健康度视图。
  * [POS]: 在自媒体页展示已核实的小红书笔记时间。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -308,16 +308,16 @@ function sortFeedsFor(list){
 const RADAR_API="/radar.json";
 let radar=null, radarErr="", radarShowAll=false;
 
+let radarLoading=null;
 async function loadRadar(){
-  try{
-    const r=await fetch(RADAR_API,{cache:"no-store"});
-    if(!r.ok) throw new Error("HTTP "+r.status);
-    radar=await r.json();
-    radarErr="";
-  }catch(e){
-    radar=null;
-    radarErr=String((e&&e.message)||e);
-  }
+  if(guest) return;
+  if(radarLoading) return radarLoading;
+  radarLoading=readBriefSnapshot("radar",RADAR_API,null,"选题雷达未接入").then(result=>{
+    if(!result||guest) return;
+    ({data:radar,err:radarErr,status:briefStatus.radar}=result);
+    renderMorningBrief();
+  });
+  try{return await radarLoading;}finally{radarLoading=null;}
 }
 
 function setRadarAll(v){

@@ -1,3 +1,9 @@
+/*
+ * [INPUT]: 本机账本、视图偏好、访客示例和晨间速览预读。
+ * [OUTPUT]: 备忘、主题、访客切换、导入导出和命令面板。
+ * [POS]: 退出演示时恢复本机视图，补读演示期间跳过的来源。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 /* ---------- notes / theme / guest ---------- */
 function saveNote(){if(guest)return;state.notes[todayStr()]=$("note").value;saveState();renderNoteHistory();noteSaveState("已自动保存");}
 function saveNoteManual(){
@@ -68,6 +74,7 @@ function toggleGuest(){
     $("guestBtn").textContent="访客模式";
     const lamp=$("guestLamp"); if(lamp) lamp.hidden=true;
     hideBanner();
+    preloadMorningBrief();
   }
   renderAll();
 }

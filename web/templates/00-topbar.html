@@ -1,3 +1,9 @@
+<!--
+[INPUT]: 品牌信息、导航、视图偏好和本机操作。
+[OUTPUT]: 工作台顶栏和更多菜单。
+[POS]: 偏好设置与重看教程各有独立入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
 <a class="skip" href="#main">跳到主内容</a>
 <div class="wrap">
   <div class="guestlamp" id="guestLamp" hidden aria-live="polite">
@@ -18,6 +24,8 @@
       <details class="actionmenu">
         <summary class="btn ghost">更多 ▾</summary>
         <div class="morepanel">
+          <button class="btn ghost wide2" id="settingsBtn" type="button" onclick="openPreferences()">偏好设置</button>
+          <button class="btn ghost wide2" type="button" onclick="startSetup()">新手教程</button>
           <button class="btn ghost wide2" id="openCollectorSettings" type="button">插件设置</button>
           <button class="btn ghost wide2" onclick="toggleFocusMode()" id="focusBtn">进入专注模式</button>
           <button class="btn ghost wide2" onclick="toggleMetrics()" id="metricsMenuBtn">展开全部指标</button>
