@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+<!--
+  [INPUT] 安装包发布地址、官网主题和本页交互脚本。
+  [OUTPUT] 工作台介绍、下载安装、使用说明与更新入口。
+  [POS] 公开官网首页，安装帮助支持片段链接。
+  [PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -137,34 +143,36 @@
 
   /* ── 快速开始（三场景 Tab + 代码块 + 环境要求） ── */
   .qs-card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius-lg); padding:22px 24px; box-shadow:var(--shadow-sm);}
-  .qs-tabs{display:flex; gap:6px; flex-wrap:wrap; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--line);}
-  .qtab{
-    font:inherit; font-size:13.5px; font-weight:600; color:var(--muted);
-    background:var(--bg); border:1px solid var(--line); border-radius:var(--radius-sm);
-    padding:6px 13px; cursor:pointer;
-  }
-  .qtab.on{background:var(--accent); color:var(--bg); border-color:var(--accent);}
+  .qs-tabs{display:flex;gap:clamp(12px,3vw,30px);border-bottom:1px solid var(--line);}
+  .qtab{font:inherit;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:6px 0 12px;cursor:pointer;}
+  .qtab[aria-selected="true"]{color:var(--ink);border-color:var(--ink);}
+  .qs-panel{padding-top:20px;}
   .qs-panel[hidden]{display:none;}
-  .qs-steps{display:grid; grid-template-columns:1.2fr .8fr; gap:20px; align-items:start;}
-  @media (max-width:820px){ .qs-steps{grid-template-columns:1fr;} }
-  .codebox{
-    position:relative; background:var(--code-bg); color:var(--code-fg);
-    border-radius:var(--radius-md); padding:16px 18px;
-    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; line-height:1.7;
-    overflow-x:auto;
-  }
-  .codebox .copy-btn{position:absolute; top:10px; right:10px; background:rgba(255,255,255,.12); color:#fff; border-color:rgba(255,255,255,.2);}
-  .qs-notes{display:flex; flex-direction:column; gap:10px; font-size:14px; color:var(--muted);}
-  .qs-notes b{color:var(--ink);}
-  #mac-first-open{margin:4px 0;padding:16px 20px;border-inline-start:3px solid var(--accent);background:var(--wash);font-size:15px;line-height:1.65;scroll-margin-top:90px;}
-  #mac-first-open h3{margin:0 0 6px;font-size:20px;color:var(--ink);}
-  #mac-first-open p{margin:0;}
-  #mac-first-open ol{margin:12px 0 0;padding-inline-start:1.5em;}
-  #mac-first-open li+li{margin-top:10px;}
-  #mac-first-open li::marker{color:var(--ink);font-weight:600;}
-  #mac-first-open .codebox{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;}
-  #mac-first-open details{margin-top:8px;}
-  #mac-first-open summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+  .qs-steps{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:20px;align-items:start;}
+  .qs-notes,.qs-instructions{color:var(--muted);font-size:15px;overflow-wrap:anywhere;}
+  .qs-notes{display:grid;gap:10px;}
+  .qs-card b,.qs-card summary{color:var(--ink);}
+  .qs-card summary{cursor:pointer;font-weight:600;}
+  .qs-card summary:hover{text-decoration:underline;text-underline-offset:3px;}
+  .qs-install-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+  .qs-install-head h3{font-size:21px;}
+  .qs-install-head a{font-size:15px;}
+  .qs-install-list{margin:14px 0 18px;padding-inline-start:1.65em;}
+  .qs-install-list>li{padding:5px 0 5px .25em;}
+  .qs-install-list>li::marker{color:var(--ink);font-weight:600;}
+  #mac-first-open{margin-top:7px;padding-inline-start:12px;border-inline-start:2px solid var(--line-strong);scroll-margin-top:85px;}
+  #mac-first-open summary{padding:4px 0;}
+  .qs-instructions ol ol,.qs-alternative ol{padding-inline-start:1.5em;}
+  #mac-first-open ol>li,.qs-alternative li{margin:6px 0;}
+  .qs-alternative{border-top:1px solid var(--line);}
+  .qs-alternative>summary{padding:12px 0;}
+  .qs-alternative[open]{padding-bottom:14px;}
+  .codebox{min-width:0;background:var(--code-bg);color:var(--code-fg);border-radius:var(--radius-md);padding:12px 16px;}
+  .codebox pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;}
+  .codebox .copy-btn{display:block;margin:0 0 6px auto;background:transparent;color:var(--code-fg);border-color:currentColor;}
+  #mac-first-open .codebox{margin:8px 0;}
+  @media(max-width:820px){.qs-steps{grid-template-columns:minmax(0,1fr);}}
+  @media(max-width:520px){.qs-card{padding:14px;}.qs-tabs{gap:12px;}.qtab{font-size:15px;}.qs-install-list>li>b{display:block;}}
   .req-strip{
     display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:16px; padding-top:14px;
     border-top:1px dashed var(--line); font-size:13px; color:var(--muted);
@@ -276,7 +284,7 @@
       <a class="btn" href="#quickstart">安装与升级</a>
       <a class="btn ghost" href="updates.html">更新日志</a>
     </div>
-    <p class="download-help">解压后双击「启动工作台.command」<span><a href="#mac-first-open" onclick="pickQs('local',document.querySelector('.qs-tabs .qtab'))">Mac 提示「无法验证」？</a> · <a href="https://github.com/Jascenn/daily-workbench/releases/download/v1.7.0/SHA256SUMS.txt">校验值</a> · <a href="https://github.com/Jascenn/daily-workbench/releases/latest">源码下载</a></span></p>
+    <p class="download-help">解压后双击「启动工作台.command」<span><a href="#mac-first-open" onclick="showMacHelp()">Mac 提示「无法验证」？</a> · <a href="https://github.com/Jascenn/daily-workbench/releases/download/v1.7.0/SHA256SUMS.txt">校验值</a> · <a href="https://github.com/Jascenn/daily-workbench/releases/latest">源码下载</a></span></p>
 
     <!-- 交互式 6 视角切换器 -->
     <div>
@@ -378,47 +386,61 @@
     <p class="sec-eyebrow">Quick Start</p>
     <div class="sec-head">
       <h2>安装与升级</h2>
-      <p class="sec-lead">不需要任何账号或 API Key 也能先跑起来；按需逐步接入 Notion、微信 MCP 与 Obsidian。</p>
+      <p class="sec-lead">先在本机打开工作台，之后可以按需接入数据源。</p>
     </div>
     <div class="qs-card">
-      <div class="qs-tabs" role="tablist">
-        <button class="qtab on" type="button" onclick="pickQs('local',this)">① 安装工作台</button>
-        <button class="qtab" type="button" onclick="pickQs('sync',this)">② 接入 Notion / 微信 / 订阅源</button>
-        <button class="qtab" type="button" onclick="pickQs('offline',this)">③ 离线单文件与常驻服务</button>
+      <div class="qs-tabs" role="tablist" aria-label="使用指南">
+        <button type="button" role="tab" class="qtab" id="tab-local" aria-controls="qs-local" aria-selected="true" tabindex="0">安装与升级</button>
+        <button type="button" role="tab" class="qtab" id="tab-sync" aria-controls="qs-sync" aria-selected="false" tabindex="-1">接入数据源</button>
+        <button type="button" role="tab" class="qtab" id="tab-offline" aria-controls="qs-offline" aria-selected="false" tabindex="-1">离线与常驻</button>
       </div>
-
-      <div class="qs-panel" id="qs-local">
-        <div class="qs-steps">
-          <div class="qs-notes">
-            <div><b>Mac 首次使用</b>　解压后双击「启动工作台.command」。如果缺少 Python 3.10 或更高版本，按提示安装。运行时保留终端窗口。</div>
-            <section id="mac-first-open" aria-labelledby="mac-open-title">
-              <h3 id="mac-open-title">首次打开，提示「Apple 无法验证」？</h3>
-              <p>如果已经看到工作台的终端窗口，直接按窗口提示继续。遇到拦截时，按下面三步操作。</p>
-              <ol>
+      <div class="qs-panel" id="qs-local" role="tabpanel" aria-labelledby="tab-local">
+        <div class="qs-install-head">
+          <h3>首次在 Mac 上安装</h3>
+          <a class="btn primary" href="https://github.com/Jascenn/daily-workbench/releases/download/v1.7.0/Daily-Workbench-Mac-v1.7.0.zip">下载 Mac 版</a>
+        </div>
+        <div class="qs-instructions">
+          <ol class="qs-install-list">
+            <li><b>解压安装包。</b> 在访达中打开解压后的 Daily-Workbench 文件夹。</li>
+            <li><b>双击「启动工作台.command」。</b> 如果提示缺少 Python，请按终端提示安装。使用期间保持终端窗口打开。
+              <details id="mac-first-open">
+                <summary>Mac 提示「Apple 无法验证」？</summary>
+                <ol>
                 <li><b>先确认安装包来源。</b> 点提示框里的「完成」。只对从本站或工作台官方 GitHub 发布页下载的启动脚本执行下一步。</li>
                 <li><b>打开「终端」。</b> 按 ⌘ 空格，搜索「终端」并打开。如果工作台解压在「下载」文件夹，复制下面的命令，粘贴后按回车。
-                  <pre class="codebox"><code id="mac-open-command">/usr/bin/xattr -d com.apple.quarantine "$HOME/Downloads/Daily-Workbench/启动工作台.command"</code></pre>
-                  <button class="copy-btn" type="button" onclick="copyText(this,document.getElementById('mac-open-command').textContent)">复制命令</button>
+                  <div class="codebox"><button class="copy-btn" type="button" onclick="copyText(this,document.getElementById('mac-open-command').textContent)">复制命令</button>
+                    <pre><code id="mac-open-command">/usr/bin/xattr -d com.apple.quarantine "$HOME/Downloads/Daily-Workbench/启动工作台.command"</code></pre>
+                  </div>
                   <details><summary>解压到了其他文件夹？</summary><p>在终端输入 <code>/usr/bin/xattr -d com.apple.quarantine</code>，加一个空格，把实际的「启动工作台.command」从访达拖进终端，再按回车。</p></details>
                 </li>
                 <li><b>回到访达，再次双击「启动工作台.command」。</b> 命令只移除这个脚本的下载隔离标记。执行成功时终端通常没有输出。</li>
               </ol>
-            </section>
-            <div><b>完成教程</b>　可以从空账本或示例开始。选择连接数据源时，每项都要通过验证。不需要的可以取消勾选。</div>
-            <div><b>已有账本</b>　先退出，备份原文件夹和 <code>~/.config/daily-workbench</code>。合并新版程序文件，保留原账本。不要替换整个文件夹。</div>
-          </div>
-          <div style="min-width:0"><p>用源码启动（需 Python 3.10+ 和 Git）</p>
-          <div class="codebox">
-            <button class="copy-btn" type="button" onclick="copyText(this,'git clone https://github.com/Jascenn/daily-workbench.git\ncd daily-workbench\npython3 app.py')">复制</button>
-<pre>git clone https://github.com/Jascenn/daily-workbench.git
+              </details>
+            </li>
+            <li><b>完成新手教程。</b> 在浏览器中选择空账本或示例。勾选数据源后，逐项验证即可继续。</li>
+          </ol>
+          <details class="qs-alternative">
+            <summary>升级已有账本</summary>
+            <ol>
+              <li>退出工作台，备份原工作台文件夹和 <code>~/.config/daily-workbench</code>。</li>
+              <li>解压新版安装包，将程序文件合并进原文件夹，保留账本和快照。请勿在访达中选择替换整个文件夹。</li>
+              <li>重新启动工作台。用原来的浏览器和地址打开，即可沿用显示偏好。</li>
+            </ol>
+          </details>
+          <details class="qs-alternative">
+            <summary>用源码启动</summary>
+            <p>在装有 Git 和 Python 3.10 或更高版本的电脑上，打开终端运行以下命令。</p>
+            <div class="codebox">
+              <button class="copy-btn" type="button" onclick="copyText(this,document.getElementById('source-command').textContent)">复制命令</button>
+              <pre id="source-command">git clone https://github.com/Jascenn/daily-workbench.git
 cd daily-workbench
 python3 app.py</pre>
-          </div>
-          </div>
+            </div>
+          </details>
         </div>
       </div>
 
-      <div class="qs-panel" id="qs-sync" hidden>
+      <div class="qs-panel" id="qs-sync" role="tabpanel" aria-labelledby="tab-sync" hidden>
         <div class="qs-steps">
           <div class="codebox">
             <button class="copy-btn" type="button" onclick="copyText(this,'# 1. 一键并行同步 Notion / 资讯 / 自媒体 / 微信 / 雷达\nbash scripts/sync-now.sh\n\n# 2. 单独刷新知识星球 24h 日报 + 7 天周报\npython3 scripts/sync/zsxq-daily-sync.py\n\n# 3. 单独刷新微信只读批奏折快照\npython3 scripts/sync/wechat-sync.py')">复制</button>
@@ -439,7 +461,7 @@ python3 scripts/sync/wechat-sync.py</pre>
         </div>
       </div>
 
-      <div class="qs-panel" id="qs-offline" hidden>
+      <div class="qs-panel" id="qs-offline" role="tabpanel" aria-labelledby="tab-offline" hidden>
         <div class="qs-steps">
           <div class="codebox">
             <button class="copy-btn" type="button" onclick="copyText(this,'# 重新拼装单文件前端并执行 CSS 门禁检查\npython3 scripts/build-workbench.py --check --lint-css\n\n# 生成可双击离线打开的单文件快照\npython3 scripts/sync/make-local.py\n\n# 运行 800+ 前端逻辑测试\nnode scripts/tests/test-workbench-logic.mjs')">复制</button>
@@ -644,13 +666,38 @@ function openLightbox(){
   document.getElementById("lightboxImg").src = document.getElementById("stageImg").src;
   document.getElementById("lightbox").classList.add("open");
 }
-function pickQs(id, btn){
-  ["local","sync","offline"].forEach(k=>{
-    const el = document.getElementById("qs-"+k);
-    if(el) el.hidden = (k!==id);
-  });
-  document.querySelectorAll(".qs-tabs .qtab").forEach(b=>b.classList.toggle("on", b===btn));
+const guideTabs = [...document.querySelectorAll(".qs-tabs [role=tab]")];
+function selectGuide(active){
+  for(const tab of guideTabs){
+    const selected = tab === active;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+  }
 }
+for(const [index, tab] of guideTabs.entries()){
+  tab.addEventListener("click", () => selectGuide(tab));
+  tab.addEventListener("keydown", event => {
+    const last = guideTabs.length - 1;
+    const next = {ArrowLeft:(index + last) % guideTabs.length, ArrowRight:(index + 1) % guideTabs.length, Home:0, End:last}[event.key];
+    if(next === undefined) return;
+    event.preventDefault();
+    selectGuide(guideTabs[next]);
+    guideTabs[next].focus();
+  });
+}
+function showMacHelp(){
+  selectGuide(document.getElementById("tab-local"));
+  document.getElementById("mac-first-open").open = true;
+}
+function followGuideLink(){
+  if(location.hash === "#mac-first-open"){
+    showMacHelp();
+    document.getElementById("mac-first-open").scrollIntoView();
+  }
+}
+window.addEventListener("hashchange", followGuideLink);
+followGuideLink();
 async function copyText(btn, text){
   const label = btn.dataset.label || btn.textContent;
   btn.dataset.label = label;
