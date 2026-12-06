@@ -8,7 +8,7 @@
 
 ![每日工作台界面预览](docs/screenshots/overview.png)
 
-当前版本：**v1.6.0**
+当前版本：**v1.7.0**
 
 ## Mac 安装与升级
 

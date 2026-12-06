@@ -90,6 +90,7 @@ let workbenchReady=false;
   try{applyReaderFont(localStorage.getItem(READER_FONT_STORAGE_KEY),false,false);}
   catch(e){applyReaderFont("wenkai",false,false);}
   applyViewPrefs();
+  applyTabLayout();
   await loadState();
   if(first?.mode==="demo") toggleGuest();
   if(first?.mode==="connect"){

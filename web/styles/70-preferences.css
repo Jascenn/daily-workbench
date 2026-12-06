@@ -21,3 +21,8 @@
 #wbPreferences button:hover{text-decoration:underline}
 #prefError{color:var(--warn);line-height:1.6}
 #prefSaved:not(:empty){margin-top:12px;color:var(--ok)}
+
+#prefNav summary{padding:12px 0;cursor:pointer}
+.prefNavRow{display:grid;grid-template-columns:1fr auto auto auto;gap:14px;align-items:center;border-top:1px solid var(--line)}
+#wbPreferences button:disabled{color:var(--muted);opacity:.55;cursor:default}
+#typeSeg .segbtn[hidden]{display:none}

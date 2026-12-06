@@ -43,3 +43,5 @@
 [PROTOCOL]: Update this header on change, then check GEMINI.md
 
 - `js/86-collectors.js` 和 `styles/71-collectors.css` 提供更多菜单中的官方目录搜索、刷新和本机插件开关。
+
+偏好设置允许调整顶层页签顺序和显示。时间页按浏览器默认专注时长初始化空计时器。

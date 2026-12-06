@@ -265,18 +265,18 @@
 <main class="wrap">
   <!-- ══ Hero：UI-as-Hero + 交互式 6 视角产品窗口 ══ -->
   <section class="hero" id="preview">
-    <a class="hero-badge" href="#releases"><i></i> v1.6.0 · Mac 双击启动与新手教程</a>
+    <a class="hero-badge" href="#releases"><i></i> v1.7.0 · 页签与专注偏好</a>
     <h1>把一天的经营、行动与消息，<br>收拢进一张本地工作台。</h1>
     <p class="hero-sub">
       面向一人公司与独立开发者的<strong>本地优先经营工作台</strong>。
       纯 Python 标准库驱动、零外部构建依赖；数据只读拉取自 <strong>Notion / 微信 MCP / 自有订阅库</strong>，写回严格走白名单，所有草稿与记录留在你自己的硬盘里。
     </p>
     <div class="hero-cta">
-      <a class="btn primary" href="https://github.com/Jascenn/daily-workbench/releases/download/v1.6.0/Daily-Workbench-Mac-v1.6.0.zip">下载 Mac 版</a>
+      <a class="btn primary" href="https://github.com/Jascenn/daily-workbench/releases/download/v1.7.0/Daily-Workbench-Mac-v1.7.0.zip">下载 Mac 版</a>
       <a class="btn" href="#quickstart">安装与升级</a>
       <a class="btn ghost" href="updates.html">更新日志</a>
     </div>
-    <p class="download-help">解压后双击「启动工作台.command」<span><a href="#mac-first-open" onclick="pickQs('local',document.querySelector('.qs-tabs .qtab'))">Mac 提示「无法验证」？</a> · <a href="https://github.com/Jascenn/daily-workbench/releases/download/v1.6.0/SHA256SUMS.txt">校验值</a> · <a href="https://github.com/Jascenn/daily-workbench/releases/latest">源码下载</a></span></p>
+    <p class="download-help">解压后双击「启动工作台.command」<span><a href="#mac-first-open" onclick="pickQs('local',document.querySelector('.qs-tabs .qtab'))">Mac 提示「无法验证」？</a> · <a href="https://github.com/Jascenn/daily-workbench/releases/download/v1.7.0/SHA256SUMS.txt">校验值</a> · <a href="https://github.com/Jascenn/daily-workbench/releases/latest">源码下载</a></span></p>
 
     <!-- 交互式 6 视角切换器 -->
     <div>
@@ -502,6 +502,10 @@ node scripts/tests/test-workbench-logic.mjs</pre>
         <h2>近期更新</h2>
         <div class="cl-box">
           <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">v1.7.0</span><span class="cl-date">2026-12-06</span></div>
+            <p>页签顺序和可见性按浏览器保存。键盘导航跟随可见顺序，修改默认专注时长会保留运行中及暂停的计时。</p>
+          </div>
+          <div class="cl-item">
             <div class="cl-top"><span class="cl-ver">v1.6.0</span><span class="cl-date">2026-12-06</span></div>
             <p>启动器校验 Python 安装包的摘要、签名和公证。SQLite 记录教程完成状态和采集设置，服务端校验数据源。修复晨间快照读取和访客退出后的状态。</p>
           </div>
@@ -542,16 +546,16 @@ node scripts/tests/test-workbench-logic.mjs</pre>
         <h2>近期更新</h2>
         <div class="cl-box">
           <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">v1.7.0</span><span class="cl-date">2026-12-06</span></div>
+            <p>在「更多 → 偏好设置」里，可以调整顶部页签顺序、隐藏不常用的页签，也可以把默认专注时长设为 15、25、45 或 60 分钟。</p>
+          </div>
+          <div class="cl-item">
             <div class="cl-top"><span class="cl-ver">v1.6.0</span><span class="cl-date">2026-12-06</span></div>
             <p>Mac 下载后双击就能检查运行环境。第一次打开有教程，已有账本可直接继续用。主题、字体和启动页都能在「更多 → 偏好设置」里调整。</p>
           </div>
           <div class="cl-item">
             <div class="cl-top"><span class="cl-ver">v1.5.0</span><span class="cl-date">2026-12-04</span></div>
             <p>打开「更多 → 插件设置」，就能搜索和安装新插件。以后有新插件上架，也不用升级工作台。</p>
-          </div>
-          <div class="cl-item">
-            <div class="cl-top"><span class="cl-ver">v1.4.1</span><span class="cl-date">2026-12-04</span></div>
-            <p>现在可以看到小红书笔记的实际发布时间。如果只能查到哪一天，就只显示日期。</p>
           </div>
           <a class="cl-more" href="updates.html">查看全部更新</a>
           <a class="cl-more" href="#developer-changelog">开发者日志</a>
@@ -611,7 +615,7 @@ node scripts/tests/test-workbench-logic.mjs</pre>
       </div>
     </div>
     <div class="foot-bottom">
-      <span>© 2026 LingYi · 每日工作台（workbench.lingyi.tools）· v1.6.0</span>
+      <span>© 2026 LingYi · 每日工作台（workbench.lingyi.tools）· v1.7.0</span>
       <span>本地优先 · 零云端依赖 · 数据归你自己</span>
     </div>
   </div>

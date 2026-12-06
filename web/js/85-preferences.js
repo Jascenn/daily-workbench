@@ -18,6 +18,10 @@ function openPreferences(){
       <h3>显示与导航</h3><p>更改自动保存在当前浏览器。</p>
       <label for="prefStart">启动页面<select id="prefStart"><option value="">记住上次页面</option>
         ${TYPES.map(([key,name])=>`<option value="${key}">${name}</option>`).join("")}</select></label>
+      <details id="prefNav"><summary>页签顺序与显示</summary><div id="prefNavRows"></div>
+        <button data-pref="reset-tabs" type="button">恢复默认页签</button></details>
+      <label for="prefDuration">默认专注时长<select id="prefDuration">
+        ${FOCUS_DURATIONS.map(n=>`<option value="${n}">${n} 分钟</option>`).join("")}</select></label>
       <label for="prefTheme">主题<select id="prefTheme"><option value="light">浅色</option><option value="dark">深色</option></select></label>
       <label for="prefFont">资讯阅读字体<select id="prefFont">${$("newsReaderFont").innerHTML}</select></label>
       <label for="prefFocus">专注模式<input id="prefFocus" type="checkbox"></label>
@@ -33,7 +37,19 @@ function openPreferences(){
       <div id="prefSaved" role="status"></div><div id="prefError" role="alert"></div>
     </div>`;
   document.body.appendChild(box);
+  const labels=Object.fromEntries(TYPES);
+  function renderTabs(){
+    const order=navOrder(), hidden=hiddenTabs();
+    $("prefNavRows").innerHTML=order.map((id,i)=>`<div class="prefNavRow" data-tab="${id}">
+      <span>${esc(labels[id])}</span><button type="button" data-pref="up" aria-label="上移${esc(labels[id])}" ${i===0?"disabled":""}>↑</button>
+      <button type="button" data-pref="down" aria-label="下移${esc(labels[id])}" ${i===order.length-1?"disabled":""}>↓</button>
+      <button type="button" data-pref="visibility" aria-label="${hidden.includes(id)?"显示":"隐藏"}${esc(labels[id])}" ${id==="ledger"?"disabled":""}>${hidden.includes(id)?"显示":"隐藏"}</button></div>`).join("");
+    for(const option of $("prefStart").options) option.disabled=hidden.includes(option.value);
+    $("prefStart").value=startPage();
+  }
+  renderTabs();
   const sync=()=>{
+    $("prefDuration").value=String(focusDefaultMinutes());
     $("prefTheme").value=document.documentElement.dataset.theme==="dark"?"dark":"light";
     $("prefFont").value=$("newsReaderFont").value;
     $("prefMetrics").checked=metricsExpanded;
@@ -46,6 +62,10 @@ function openPreferences(){
   box.onchange=({target})=>{
     try{
       if(target.id==="prefStart") localStorage.setItem("wb_start_type",target.value);
+      if(target.id==="prefDuration"){
+        localStorage.setItem("wb_focus_default_min",target.value);
+        if(!focusTimer.running&&focusTimer.status!=="paused") setFocusDuration(+target.value);
+      }
       if(target.id==="prefTheme") toggleTheme();
       if(target.id==="prefFont") applyReaderFont(target.value,true);
       if(target.id==="prefFocus") toggleFocusMode();
@@ -56,6 +76,31 @@ function openPreferences(){
   box.onclick=async e=>{
     const key=e.target.closest("button")?.dataset.pref;
     if(key==="close"){box.close();return;}
+    if(["up","down","visibility","reset-tabs"].includes(key)){
+      const id=e.target.closest("[data-tab]")?.dataset.tab;
+      try{
+        if(key==="reset-tabs"){
+          localStorage.removeItem("wb_nav_order");
+          localStorage.removeItem("wb_nav_hidden");
+        }else if(key==="visibility"&&id!=="ledger"){
+          const hidden=new Set(hiddenTabs());
+          if(hidden.has(id)) hidden.delete(id); else hidden.add(id);
+          localStorage.setItem("wb_nav_hidden",JSON.stringify([...hidden]));
+          if(hidden.has(localStorage.getItem("wb_start_type"))) localStorage.removeItem("wb_start_type");
+          if(hidden.has(curType)) setType("ledger");
+        }else if(key==="up"||key==="down"){
+          const order=navOrder(), i=order.indexOf(id), j=i+(key==="up"?-1:1);
+          if(i>=0&&j>=0&&j<order.length){
+            [order[i],order[j]]=[order[j],order[i]];
+            localStorage.setItem("wb_nav_order",JSON.stringify(order));
+          }
+        }
+        applyTabLayout();renderTabs();
+        const row=id&&$("prefNavRows").querySelector(`[data-tab="${id}"]`);
+        if(row) (row.querySelector(`[data-pref="${key}"]:not(:disabled)`)||row.querySelector("button:not(:disabled)"))?.focus();
+      }catch{$("prefError").textContent="无法保存，请允许浏览器存储本机数据。";}
+      return;
+    }
     if(!key||guest||!SERVED) return;
     $("prefSaved").textContent="";
     $("prefError").textContent="";

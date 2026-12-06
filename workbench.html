@@ -2993,6 +2993,11 @@
 #wbPreferences button:hover{text-decoration:underline}
 #prefError{color:var(--warn);line-height:1.6}
 #prefSaved:not(:empty){margin-top:12px;color:var(--ok)}
+
+#prefNav summary{padding:12px 0;cursor:pointer}
+.prefNavRow{display:grid;grid-template-columns:1fr auto auto auto;gap:14px;align-items:center;border-top:1px solid var(--line)}
+#wbPreferences button:disabled{color:var(--muted);opacity:.55;cursor:default}
+#typeSeg .segbtn[hidden]{display:none}
 /* 插件设置复用工作台的明暗主题颜色。 */
 #collectorSettings { width: min(34rem, calc(100% - 2rem)); max-height: 85vh; box-sizing: border-box; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:var(--radius-md); padding:1.25rem; }
 #collectorSettings::backdrop { background:rgba(10,16,30,.45); }
@@ -3244,7 +3249,7 @@ body:not([data-workbench-ready]) #wbSetup::backdrop{background:var(--bg)}
   </div>
   <header>
     <div>
-      <h1 class="brand" title="Daily Workbench v1.6.0"><span class="brand-word">LingYi</span><span class="brand-sep" aria-hidden="true"></span><span>每日工作台</span></h1>
+      <h1 class="brand" title="Daily Workbench v1.7.0"><span class="brand-word">LingYi</span><span class="brand-sep" aria-hidden="true"></span><span>每日工作台</span></h1>
       <div class="who" id="who">—</div>
       <div class="todayline" id="todayLine">—</div>
     </div>
@@ -3271,7 +3276,7 @@ body:not([data-workbench-ready]) #wbSetup::backdrop{background:var(--bg)}
         <button class="btn ghost wide2" onclick="toggleSyncLog()" id="syncLogBtn">同步日志 · <span id="syncLogHint">查看</span></button>
         <div class="synclog-wrap" id="syncLogWrap" hidden><div id="syncLogList">还没有同步记录</div></div>
         <div class="morepanel-note" id="notionNote"></div>
-        <div class="morepanel-note" id="appVersionNote">Daily Workbench v1.6.0</div>
+        <div class="morepanel-note" id="appVersionNote">Daily Workbench v1.7.0</div>
       </div>
       </details>
       <input id="imp" type="file" accept="application/json" aria-label="导入 JSON 备份" style="display:none" onchange="importJSON(event)">
@@ -4035,6 +4040,7 @@ body:not([data-workbench-ready]) #wbSetup::backdrop{background:var(--bg)}
           <div class="focus-toolbar">
             <h2>番茄钟 <span class="tag" id="timerStateTag">未开始</span></h2>
             <span class="seg" id="focusDurationSeg" aria-label="专注时长">
+              <button class="segbtn" id="dur15" onclick="setFocusDuration(15)">15 分钟</button>
               <button class="segbtn on" id="dur25" onclick="setFocusDuration(25)">25 分钟</button>
               <button class="segbtn" id="dur45" onclick="setFocusDuration(45)">45 分钟</button>
               <button class="segbtn" id="dur60" onclick="setFocusDuration(60)">60 分钟</button>
@@ -6494,13 +6500,38 @@ let zsxqDaily=null, zsxqDailyErr="", zsxqDailyNote="";
 let socialSnapshot=null, sectionsSnapshot=null, webPresenceSnapshot=null, wechatSnapshot=null;
 let clientsSnapshot=null;
 let timeProjectsSnapshot=null, timeBarsSnapshot=null;
+// 只接受本版已有的顶层页签，自动补上升级后新增的页签。
+function savedTabIds(key){
+  try{
+    const saved=JSON.parse(localStorage.getItem(key)||"[]");
+    return Array.isArray(saved)?[...new Set(saved)].filter(id=>TYPES.some(([k])=>k===id)):[];
+  }catch{return [];}
+}
+function navOrder(){
+  return [...new Set([...savedTabIds("wb_nav_order"),...TYPES.map(([k])=>k)])];
+}
+function hiddenTabs(){
+  return savedTabIds("wb_nav_hidden").filter(k=>k!=="ledger");
+}
+function applyTabLayout(){
+  const bar=$("typeSeg");
+  if(!bar) return;
+  const hidden=hiddenTabs();
+  for(const id of navOrder()){
+    const button=$(tyId(id));
+    if(button){
+      button.hidden=hidden.includes(id);
+      bar.appendChild(button);
+    }
+  }
+}
 function startPage(){
   try{
     const key=localStorage.getItem("wb_start_type");
-    return TYPES.some(t=>t[0]===key)?key:"";
+    return TYPES.some(t=>t[0]===key)&&!hiddenTabs().includes(key)?key:"";
   }catch(e){return "";}
 }
-let curType=startPage()||(()=>{try{const v=localStorage.getItem("wb_type");return TYPES.some(t=>t[0]===v)?v:"ledger";}catch(e){return "ledger";}})();
+let curType=startPage()||(()=>{try{const v=localStorage.getItem("wb_type");return TYPES.some(t=>t[0]===v)&&!hiddenTabs().includes(v)?v:"ledger";}catch(e){return "ledger";}})();
 let metricsExpanded=(()=>{try{return localStorage.getItem("wb_metrics_expanded")==="1";}catch(e){return false;}})();
 let focusMode=(()=>{try{return localStorage.getItem("wb_focus_mode")==="1";}catch(e){return false;}})();
 const secOf=id=>((sections&&sections.sections)||[]).find(s=>s.id===id)||null;
@@ -6812,7 +6843,7 @@ function renderTypeBar(){
     // aria-pressed 与 .on 必须同源更新：只改视觉不改 aria，
     // 屏幕阅读器会一直念"未按下"，而屏幕上已经是选中态。
     b.setAttribute("aria-pressed",on?"true":"false");
-    b.tabIndex=on?0:-1;
+    b.tabIndex=on||k==="ledger"&&hiddenTabs().includes(activeKey)?0:-1;
     b.setAttribute("aria-controls",scId(k));
   });
   const n=secOf("news");
@@ -6864,16 +6895,17 @@ function renderTypeBar(){
 function typeKeydown(e){
   const keys=["ArrowRight","ArrowLeft","Home","End"];
   if(!e||keys.indexOf(e.key)<0) return;
-  const buttons=TYPES.map(([id])=>$(tyId(id))).filter(Boolean);
+  const order=navOrder().filter(id=>!hiddenTabs().includes(id));
+  const buttons=order.map(id=>$(tyId(id)));
   const target=e.target&&e.target.closest?e.target.closest(".segbtn"):null;
   let i=buttons.indexOf(target);
-  if(i<0) i=Math.max(0,TYPES.findIndex(([id])=>id===curType));
+  if(i<0) i=Math.max(0,order.indexOf(curType));
   if(e.key==="Home") i=0;
   else if(e.key==="End") i=buttons.length-1;
   else if(e.key==="ArrowRight") i=(i+1)%buttons.length;
   else i=(i-1+buttons.length)%buttons.length;
   e.preventDefault();
-  setType(TYPES[i][0]);
+  setType(order[i]);
   const next=buttons[i];
   if(next&&next.focus){
     try{next.focus({preventScroll:true});}catch(err){next.focus();}
@@ -8117,7 +8149,13 @@ function addClient(){
 }
 
 /* —— 时间 / 专注 —— */
-const FOCUS_DURATIONS=[25,45,60];
+const FOCUS_DURATIONS=[15,25,45,60];
+function focusDefaultMinutes(){
+  try{
+    const minutes=Number(localStorage.getItem("wb_focus_default_min"));
+    return FOCUS_DURATIONS.includes(minutes)?minutes:25;
+  }catch{return 25;}
+}
 const FOCUS_TIMER_KEY="wb_focus_timer";
 const FOCUS_AUTO_NOTE_KEY="wb_focus_auto_note";
 const FOCUS_NOTIFY_KEY="wb_focus_notify";
@@ -8158,7 +8196,7 @@ function focusProjectOptions(){
 function focusProjectByValue(value){
   return focusProjectOptions().find(p=>p.value===value)||null;
 }
-function freshFocusTimer(minutes=25,projectId=""){
+function freshFocusTimer(minutes=focusDefaultMinutes(),projectId=""){
   const m=FOCUS_DURATIONS.includes(+minutes)?+minutes:25;
   return {durationMinutes:m,remainingSeconds:m*60,startAt:null,endAt:null,running:false,
     projectId:projectId||"free",status:"idle"};
@@ -13907,6 +13945,10 @@ function openPreferences(){
       <h3>显示与导航</h3><p>更改自动保存在当前浏览器。</p>
       <label for="prefStart">启动页面<select id="prefStart"><option value="">记住上次页面</option>
         ${TYPES.map(([key,name])=>`<option value="${key}">${name}</option>`).join("")}</select></label>
+      <details id="prefNav"><summary>页签顺序与显示</summary><div id="prefNavRows"></div>
+        <button data-pref="reset-tabs" type="button">恢复默认页签</button></details>
+      <label for="prefDuration">默认专注时长<select id="prefDuration">
+        ${FOCUS_DURATIONS.map(n=>`<option value="${n}">${n} 分钟</option>`).join("")}</select></label>
       <label for="prefTheme">主题<select id="prefTheme"><option value="light">浅色</option><option value="dark">深色</option></select></label>
       <label for="prefFont">资讯阅读字体<select id="prefFont">${$("newsReaderFont").innerHTML}</select></label>
       <label for="prefFocus">专注模式<input id="prefFocus" type="checkbox"></label>
@@ -13922,7 +13964,19 @@ function openPreferences(){
       <div id="prefSaved" role="status"></div><div id="prefError" role="alert"></div>
     </div>`;
   document.body.appendChild(box);
+  const labels=Object.fromEntries(TYPES);
+  function renderTabs(){
+    const order=navOrder(), hidden=hiddenTabs();
+    $("prefNavRows").innerHTML=order.map((id,i)=>`<div class="prefNavRow" data-tab="${id}">
+      <span>${esc(labels[id])}</span><button type="button" data-pref="up" aria-label="上移${esc(labels[id])}" ${i===0?"disabled":""}>↑</button>
+      <button type="button" data-pref="down" aria-label="下移${esc(labels[id])}" ${i===order.length-1?"disabled":""}>↓</button>
+      <button type="button" data-pref="visibility" aria-label="${hidden.includes(id)?"显示":"隐藏"}${esc(labels[id])}" ${id==="ledger"?"disabled":""}>${hidden.includes(id)?"显示":"隐藏"}</button></div>`).join("");
+    for(const option of $("prefStart").options) option.disabled=hidden.includes(option.value);
+    $("prefStart").value=startPage();
+  }
+  renderTabs();
   const sync=()=>{
+    $("prefDuration").value=String(focusDefaultMinutes());
     $("prefTheme").value=document.documentElement.dataset.theme==="dark"?"dark":"light";
     $("prefFont").value=$("newsReaderFont").value;
     $("prefMetrics").checked=metricsExpanded;
@@ -13935,6 +13989,10 @@ function openPreferences(){
   box.onchange=({target})=>{
     try{
       if(target.id==="prefStart") localStorage.setItem("wb_start_type",target.value);
+      if(target.id==="prefDuration"){
+        localStorage.setItem("wb_focus_default_min",target.value);
+        if(!focusTimer.running&&focusTimer.status!=="paused") setFocusDuration(+target.value);
+      }
       if(target.id==="prefTheme") toggleTheme();
       if(target.id==="prefFont") applyReaderFont(target.value,true);
       if(target.id==="prefFocus") toggleFocusMode();
@@ -13945,6 +14003,31 @@ function openPreferences(){
   box.onclick=async e=>{
     const key=e.target.closest("button")?.dataset.pref;
     if(key==="close"){box.close();return;}
+    if(["up","down","visibility","reset-tabs"].includes(key)){
+      const id=e.target.closest("[data-tab]")?.dataset.tab;
+      try{
+        if(key==="reset-tabs"){
+          localStorage.removeItem("wb_nav_order");
+          localStorage.removeItem("wb_nav_hidden");
+        }else if(key==="visibility"&&id!=="ledger"){
+          const hidden=new Set(hiddenTabs());
+          if(hidden.has(id)) hidden.delete(id); else hidden.add(id);
+          localStorage.setItem("wb_nav_hidden",JSON.stringify([...hidden]));
+          if(hidden.has(localStorage.getItem("wb_start_type"))) localStorage.removeItem("wb_start_type");
+          if(hidden.has(curType)) setType("ledger");
+        }else if(key==="up"||key==="down"){
+          const order=navOrder(), i=order.indexOf(id), j=i+(key==="up"?-1:1);
+          if(i>=0&&j>=0&&j<order.length){
+            [order[i],order[j]]=[order[j],order[i]];
+            localStorage.setItem("wb_nav_order",JSON.stringify(order));
+          }
+        }
+        applyTabLayout();renderTabs();
+        const row=id&&$("prefNavRows").querySelector(`[data-tab="${id}"]`);
+        if(row) (row.querySelector(`[data-pref="${key}"]:not(:disabled)`)||row.querySelector("button:not(:disabled)"))?.focus();
+      }catch{$("prefError").textContent="无法保存，请允许浏览器存储本机数据。";}
+      return;
+    }
     if(!key||guest||!SERVED) return;
     $("prefSaved").textContent="";
     $("prefError").textContent="";
@@ -15055,6 +15138,7 @@ let workbenchReady=false;
   try{applyReaderFont(localStorage.getItem(READER_FONT_STORAGE_KEY),false,false);}
   catch(e){applyReaderFont("wenkai",false,false);}
   applyViewPrefs();
+  applyTabLayout();
   await loadState();
   if(first?.mode==="demo") toggleGuest();
   if(first?.mode==="connect"){
