@@ -5,6 +5,10 @@
 
 ## 成员清单
 
+- `js/85-preferences.js` 与 `styles/70-preferences.css` 提供偏好设置。复用导航、阅读器和视图开关。单项连接调用 startSetup(false, key)。访客与离线版只提供浏览器偏好。
+- `styles/86-setup-font.css` 内嵌霞鹜文楷 1.501 教程字形及 OFL 许可。首次教程、重看和实操提示离线可用。偏好设置的单项连接不切换字体。
+- `js/87-setup.js` 与 `styles/87-setup.css` 提供新手教程、按需安装、授权登录与手动设置和总览、项目、时间页实操。首次启动只显示独立教程，检测明细可展开，已走过的步骤可返回。X 设置显示候选用户名并允许手填。有效用户名才可安装或验证 X。首次教程在 sessionStorage 暂存步骤与输入。刷新须重新验证来源，完成后清空草稿。登录授权由用户单独发起。连接模式要求逐项验证。99-boot.js 等待教程完成后才加载工作台。更多菜单可重看。演示中仅查看专注时长，退出访客后才能计时。
+
 - `shell.html`：HTML 外壳，声明 `<!-- @INCLUDE_CSS -->` / `<!-- @INCLUDE_BODY -->` / `<!-- @INCLUDE_JS -->` 拼装锚点
 - `styles/00-tokens-base.css`：设计令牌、暗色主题变量、全局基础样式与目标带
 - `styles/10-reader-banners.css`：站内阅读抽屉、提示条、撤销条与交互能力查询
@@ -18,13 +22,13 @@
 - `templates/90-modals.html`：写作编辑器、项目/记账/RSS/客户/阅读器与命令面板浮层
 - `js/00-config-state.js`：令牌读取与 URL 清洗、接口常量、工具函数与本地状态读写
 - `js/10-ledger.js`：总览 KPI、目标带、图表、来源排名、数据体检与同步日志
-- `js/20-sections-core.js`：快照按需加载、页签切换、复盘阅读器与访客常量
+- `js/20-sections-core.js`：按本机会话读取晨间速览来源。404 显示未接入，失败与缓存单独标识。其他职责包括快照按需加载、页签切换、复盘阅读器与访客常量
 - `js/30-project-client-wechat-time.js`：项目、客户、微信主视图逻辑
 - `js/35-time-worldclock-media.js`：时间轴、世界时钟与自媒体概览趋势
 - `js/40-zsxq.js`：知识星球大盘、独立屏、两步发布与今日日报卡片
 - `js/50-media-health-radar.js`：运营健康分、选题雷达、资讯列表与站内阅读器
 - `js/60-writing.js`：Obsidian Markdown 写作编辑器、实时预览与冲突保存
-- `js/70-review-weekly.js`：复盘、自动周报、发布预测、AI 用量与 `renderAll`
+- `js/70-review-weekly.js`：晨间速览、复盘、自动周报、发布预测、AI 用量与 `renderAll`
 - `js/80-editing-feeds.js`：编辑弹窗、RSS 探查管理与数据来源弹窗
 - `js/90-notes-theme-cmd.js`：备忘、主题、访客模式、导入导出与命令面板
 - `js/99-boot.js`：在线轮询、全局快捷键与启动引导

@@ -48,6 +48,13 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Check Mac launcher and first run
+        run: |
+          test -x 启动工作台.command
+          bash -n 启动工作台.command
+          python3 -m json.tool server/xreach.lock.json > /dev/null
+          python3 -m json.tool server/mcporter.lock.json > /dev/null
+          python3 scripts/tests/test-first-run.py
       - run: python3 scripts/tests/test-standard-collectors.py
       - run: python3 scripts/build-workbench.py --check --lint-css
       - run: python3 -m py_compile app.py server/*.py scripts/build-workbench.py scripts/sync/*.py scripts/sync/social/*.py scripts/tools/*.py scripts/tests/*.py

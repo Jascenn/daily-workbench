@@ -1,5 +1,5 @@
 """
-[INPUT]: 仅依赖 Python 标准库与本地配置/导出路径常量
+[INPUT]: 本地采集工具、可选的临时小红书连接与导出路径
 [OUTPUT]: 导出路径常量、运行时桥接（bind_entry_globals/scfg）及日期/表格/PDF/命令行公共工具
 [POS]: scripts/sync/social/ 公共基础层，供各平台抓手模块共享
 [PROTOCOL]: Update this header on change, then check GEMINI.md
@@ -45,7 +45,7 @@ XREACH_SESSION = Path.home() / ".config" / "xfetch" / "session.json"
 OPENCLAW_ENV = Path.home() / ".openclaw" / ".env"
 WECHAT_PUSH = Path.home() / ".openclaw" / "workspace" / "articles" / "mp_push.py"
 XHS_PIPELINE = Path.home() / ".openclaw" / "workspace" / "skills" / "xiaohongshu-skills" / "scripts" / "fill_draft_defaults.py"
-MCPORTER_CONFIG = Path.home() / ".mcporter" / "mcporter.json"
+MCPORTER_CONFIG = Path(os.environ.get("WB_MCPORTER_CONFIG") or Path.home() / ".mcporter" / "mcporter.json")
 
 X_PDF = Path(os.environ.get("WB_X_PDF", str(Path.home() / "Downloads" / "x-analytics.pdf")))
 ZSXQ_XLSX = Path(os.environ.get("WB_ZSXQ_XLSX", str(Path.home() / "Downloads" / "zsxq-report.xlsx")))
@@ -241,7 +241,15 @@ def env_values(path: Path, names: set[str]) -> dict[str, str]:
     return found
 
 
+def tools_root():
+    return Path.home() / ".config" / "daily-workbench" / "tools"
+
+
 def tool_binary(name: str) -> str | None:
+    if name in ("xreach", "mcporter"):
+        local = tools_root() / name / "node_modules" / ".bin" / name
+        if local.is_file() and os.access(local, os.X_OK):
+            return str(local)
     found = shutil.which(name)
     if found:
         return found

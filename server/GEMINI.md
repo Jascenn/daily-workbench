@@ -5,6 +5,11 @@
 
 ## 成员清单
 
+- `setup_install.py` 按需补装 Mac 工具，校验下载文件。X 只验证已有 xreach 会话。小红书自管服务仅在验证与采集期间监听本机，使用随机令牌。
+- `xreach.lock.json`、`mcporter.lock.json` 固定 npm 依赖及其校验值。
+- /api/setup 的 save-source 操作只开启已验证的一项。它保留教程完成记录和其他来源的设置。
+- `first_run.py` 在会话校验后检查运行环境和所选来源，通过插件数据库分别记录首次访问和已确认的设置。空模式表示教程待完成，刷新仍须完成。首次保存不覆盖其他窗口已完成的设置。仅对所选来源识别本机配置。X 返回去重的候选用户名。环境变量固定导入目标。测试连接只读取主页或公开订阅。验证编号与当前配置绑定，30 分钟内有效。保存前核验全部所选来源，再写入订阅和插件开关。
+
 - `__init__.py`：包初始化标记
 - `runtime.py`：公共运行时桥接层（`bind_app_globals` / `cfg`），打破循环依赖并透明兼容单元测试 monkeypatch
 - `article.py`：站内阅读文章抓取、公网 URL SSRF 防护、`_SafeArticleRedirectHandler` 与 `_ArticleHTMLParser` 正文清洗器

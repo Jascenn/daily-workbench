@@ -5,6 +5,8 @@
 !plugins/x/plugin.json
 !plugins/xhs/plugin.json
 !package-lock.json
+!/server/xreach.lock.json
+!/server/mcporter.lock.json
 
 # Backups and generated outputs
 *.bak*

@@ -156,6 +156,15 @@
   .codebox .copy-btn{position:absolute; top:10px; right:10px; background:rgba(255,255,255,.12); color:#fff; border-color:rgba(255,255,255,.2);}
   .qs-notes{display:flex; flex-direction:column; gap:10px; font-size:14px; color:var(--muted);}
   .qs-notes b{color:var(--ink);}
+  #mac-first-open{margin:4px 0;padding:16px 20px;border-inline-start:3px solid var(--accent);background:var(--wash);font-size:15px;line-height:1.65;scroll-margin-top:90px;}
+  #mac-first-open h3{margin:0 0 6px;font-size:20px;color:var(--ink);}
+  #mac-first-open p{margin:0;}
+  #mac-first-open ol{margin:12px 0 0;padding-inline-start:1.5em;}
+  #mac-first-open li+li{margin-top:10px;}
+  #mac-first-open li::marker{color:var(--ink);font-weight:600;}
+  #mac-first-open .codebox{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;}
+  #mac-first-open details{margin-top:8px;}
+  #mac-first-open summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
   .req-strip{
     display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:16px; padding-top:14px;
     border-top:1px dashed var(--line); font-size:13px; color:var(--muted);
@@ -211,6 +220,21 @@
   }
   .lightbox.open{display:flex;}
   .lightbox img{max-width:min(1260px,96vw); max-height:92vh; border-radius:var(--radius-md); box-shadow:var(--shadow-win);}
+  .download-help{margin:16px auto 32px;font-size:15px;color:var(--muted)}
+  .download-help span{display:inline-block;margin-inline:10px;white-space:nowrap}
+  @media(max-width:520px){
+    .topbar-in{padding-inline:12px;gap:8px;white-space:nowrap}
+    .topbar .brand{gap:6px}
+    .topbar .brand-name,.topbar .brand-word{font-size:16px}
+    .nav-acts{gap:6px}
+    .nav-acts .btn{padding:7px 9px}
+    .hero h1{font-size:clamp(20px,6.25vw,30px)}
+    .hero-cta .btn{padding:9px 12px}
+    .download-help span{display:block;margin-top:4px}
+  }
+  @media(max-width:374px){
+    .topbar .brand-word,.topbar .brand-sep{display:none}
+  }
 </style>
 </head>
 <body>
@@ -241,21 +265,18 @@
 <main class="wrap">
   <!-- ══ Hero：UI-as-Hero + 交互式 6 视角产品窗口 ══ -->
   <section class="hero" id="preview">
-    <a class="hero-badge" href="#releases"><i></i> v1.5.0 已发布 · 从官方插件库安装采集插件</a>
+    <a class="hero-badge" href="#releases"><i></i> v1.6.0 · Mac 双击启动与新手教程</a>
     <h1>把一天的经营、行动与消息，<br>收拢进一张本地工作台。</h1>
     <p class="hero-sub">
       面向一人公司与独立开发者的<strong>本地优先经营工作台</strong>。
       纯 Python 标准库驱动、零外部构建依赖；数据只读拉取自 <strong>Notion / 微信 MCP / 自有订阅库</strong>，写回严格走白名单，所有草稿与记录留在你自己的硬盘里。
     </p>
     <div class="hero-cta">
-      <a class="btn primary" href="#quickstart">30 秒本地跑起来</a>
-      <a class="btn" href="https://github.com/Jascenn/daily-workbench/releases/latest" target="_blank" rel="noopener">下载最新版</a>
-      <a class="btn ghost" href="updates.html">完整更新日志</a>
+      <a class="btn primary" href="https://github.com/Jascenn/daily-workbench/releases/download/v1.6.0/Daily-Workbench-Mac-v1.6.0.zip">下载 Mac 版</a>
+      <a class="btn" href="#quickstart">安装与升级</a>
+      <a class="btn ghost" href="updates.html">更新日志</a>
     </div>
-    <div class="cmd-pill">
-      <span>$ <b>git clone https://github.com/Jascenn/daily-workbench.git && cd daily-workbench && python3 app.py</b></span>
-      <button class="copy-btn" type="button" onclick="copyText(this,'git clone https://github.com/Jascenn/daily-workbench.git && cd daily-workbench && python3 app.py')">复制</button>
-    </div>
+    <p class="download-help">解压后双击「启动工作台.command」<span><a href="#mac-first-open" onclick="pickQs('local',document.querySelector('.qs-tabs .qtab'))">Mac 提示「无法验证」？</a> · <a href="https://github.com/Jascenn/daily-workbench/releases/download/v1.6.0/SHA256SUMS.txt">校验值</a> · <a href="https://github.com/Jascenn/daily-workbench/releases/latest">源码下载</a></span></p>
 
     <!-- 交互式 6 视角切换器 -->
     <div>
@@ -342,7 +363,7 @@
       </div>
       <div class="tcard">
         <span class="tcard-badge">零构建 · 离线兜底</span>
-        <h3>没有 npm 黑盒，十年后照样能跑</h3>
+        <h3>日常记账无需安装 Node.js</h3>
         <ul>
           <li>后端纯 Python 标准库，前端模块化由纯 Python 脚本拼装为单文件</li>
           <li>支持生成自包含离线页 <code>workbench.local.html</code>，断网双击即看</li>
@@ -356,28 +377,43 @@
   <section class="sec" id="quickstart">
     <p class="sec-eyebrow">Quick Start</p>
     <div class="sec-head">
-      <h2>从 30 秒体验到完整接入你的日常工作流</h2>
+      <h2>安装与升级</h2>
       <p class="sec-lead">不需要任何账号或 API Key 也能先跑起来；按需逐步接入 Notion、微信 MCP 与 Obsidian。</p>
     </div>
     <div class="qs-card">
       <div class="qs-tabs" role="tablist">
-        <button class="qtab on" type="button" onclick="pickQs('local',this)">① 30 秒本地跑起来（免配置）</button>
+        <button class="qtab on" type="button" onclick="pickQs('local',this)">① 安装工作台</button>
         <button class="qtab" type="button" onclick="pickQs('sync',this)">② 接入 Notion / 微信 / 订阅源</button>
         <button class="qtab" type="button" onclick="pickQs('offline',this)">③ 离线单文件与常驻服务</button>
       </div>
 
       <div class="qs-panel" id="qs-local">
         <div class="qs-steps">
+          <div class="qs-notes">
+            <div><b>Mac 首次使用</b>　解压后双击「启动工作台.command」。如果缺少 Python 3.10 或更高版本，按提示安装。运行时保留终端窗口。</div>
+            <section id="mac-first-open" aria-labelledby="mac-open-title">
+              <h3 id="mac-open-title">首次打开，提示「Apple 无法验证」？</h3>
+              <p>如果已经看到工作台的终端窗口，直接按窗口提示继续。遇到拦截时，按下面三步操作。</p>
+              <ol>
+                <li><b>先确认安装包来源。</b> 点提示框里的「完成」。只对从本站或工作台官方 GitHub 发布页下载的启动脚本执行下一步。</li>
+                <li><b>打开「终端」。</b> 按 ⌘ 空格，搜索「终端」并打开。如果工作台解压在「下载」文件夹，复制下面的命令，粘贴后按回车。
+                  <pre class="codebox"><code id="mac-open-command">/usr/bin/xattr -d com.apple.quarantine "$HOME/Downloads/Daily-Workbench/启动工作台.command"</code></pre>
+                  <button class="copy-btn" type="button" onclick="copyText(this,document.getElementById('mac-open-command').textContent)">复制命令</button>
+                  <details><summary>解压到了其他文件夹？</summary><p>在终端输入 <code>/usr/bin/xattr -d com.apple.quarantine</code>，加一个空格，把实际的「启动工作台.command」从访达拖进终端，再按回车。</p></details>
+                </li>
+                <li><b>回到访达，再次双击「启动工作台.command」。</b> 命令只移除这个脚本的下载隔离标记。执行成功时终端通常没有输出。</li>
+              </ol>
+            </section>
+            <div><b>完成教程</b>　可以从空账本或示例开始。选择连接数据源时，每项都要通过验证。不需要的可以取消勾选。</div>
+            <div><b>已有账本</b>　先退出，备份原文件夹和 <code>~/.config/daily-workbench</code>。合并新版程序文件，保留原账本。不要替换整个文件夹。</div>
+          </div>
+          <div style="min-width:0"><p>用源码启动（需 Python 3.10+ 和 Git）</p>
           <div class="codebox">
             <button class="copy-btn" type="button" onclick="copyText(this,'git clone https://github.com/Jascenn/daily-workbench.git\ncd daily-workbench\npython3 app.py')">复制</button>
 <pre>git clone https://github.com/Jascenn/daily-workbench.git
 cd daily-workbench
 python3 app.py</pre>
           </div>
-          <div class="qs-notes">
-            <div><b>1. 零依赖启动：</b>直接用系统自带的 Python 3 运行，无需安装 Node、Docker 或数据库。</div>
-            <div><b>2. 安全登录：</b>打开终端输出的带 token 链接，服务端会自动签发 <code>HttpOnly</code> 会话 Cookie 并清除地址栏令牌。</div>
-            <div><b>3. 访客体验：</b>未配置 Notion 时点击右上角「更多 → 访客模式」，即可完整体验 9 个页面的脱敏示例数据。</div>
           </div>
         </div>
       </div>
@@ -440,7 +476,7 @@ node scripts/tests/test-workbench-logic.mjs</pre>
         <div class="faq-list">
           <details open>
             <summary>没有配置 Notion 或微信 MCP，能先体验吗？</summary>
-            <p>完全可以。启动 <code>python3 app.py</code> 后切到「访客模式」，系统会在内存中注入一套完整的脱敏示例数据（覆盖收益、项目、客户、微信批奏折、资讯、写作与时间），不读也不写任何真实文件。</p>
+            <p>可以。首次打开时选「体验演示」，就能用示例练习记账和创建项目。退出访客后可以开始计时，练习记录不会写进正式账本。</p>
           </details>
           <details>
             <summary>微信「批奏折」会帮我自动回复消息吗？</summary>
@@ -465,6 +501,10 @@ node scripts/tests/test-workbench-logic.mjs</pre>
         <p class="sec-eyebrow">Changelog</p>
         <h2>近期更新</h2>
         <div class="cl-box">
+          <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">v1.6.0</span><span class="cl-date">2026-12-06</span></div>
+            <p>启动器校验 Python 安装包的摘要、签名和公证。SQLite 记录教程完成状态和采集设置，服务端校验数据源。修复晨间快照读取和访客退出后的状态。</p>
+          </div>
           <div class="cl-item">
             <div class="cl-top"><span class="cl-ver">v1.5.0</span><span class="cl-date">2026-12-04</span></div>
             <p>从首页直接下载最新版。在工作台「更多 → 插件设置」里搜索官方插件库，新上架的兼容采集插件也能单独安装、关闭和卸载。</p>
@@ -502,16 +542,16 @@ node scripts/tests/test-workbench-logic.mjs</pre>
         <h2>近期更新</h2>
         <div class="cl-box">
           <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">v1.6.0</span><span class="cl-date">2026-12-06</span></div>
+            <p>Mac 下载后双击就能检查运行环境。第一次打开有教程，已有账本可直接继续用。主题、字体和启动页都能在「更多 → 偏好设置」里调整。</p>
+          </div>
+          <div class="cl-item">
             <div class="cl-top"><span class="cl-ver">v1.5.0</span><span class="cl-date">2026-12-04</span></div>
             <p>打开「更多 → 插件设置」，就能搜索和安装新插件。以后有新插件上架，也不用升级工作台。</p>
           </div>
           <div class="cl-item">
             <div class="cl-top"><span class="cl-ver">v1.4.1</span><span class="cl-date">2026-12-04</span></div>
             <p>现在可以看到小红书笔记的实际发布时间。如果只能查到哪一天，就只显示日期。</p>
-          </div>
-          <div class="cl-item">
-            <div class="cl-top"><span class="cl-ver">v1.4.0</span><span class="cl-date">2026-12-04</span></div>
-            <p>X 和小红书可以单独关闭。关掉后，运营页和新周报会隐藏这个平台，以前的记录还在。</p>
           </div>
           <a class="cl-more" href="updates.html">查看全部更新</a>
           <a class="cl-more" href="#developer-changelog">开发者日志</a>
@@ -571,7 +611,7 @@ node scripts/tests/test-workbench-logic.mjs</pre>
       </div>
     </div>
     <div class="foot-bottom">
-      <span>© 2026 LingYi · 每日工作台（workbench.lingyi.tools）· v1.5.0</span>
+      <span>© 2026 LingYi · 每日工作台（workbench.lingyi.tools）· v1.6.0</span>
       <span>本地优先 · 零云端依赖 · 数据归你自己</span>
     </div>
   </div>
@@ -607,11 +647,16 @@ function pickQs(id, btn){
   });
   document.querySelectorAll(".qs-tabs .qtab").forEach(b=>b.classList.toggle("on", b===btn));
 }
-function copyText(btn, text){
-  try{ navigator.clipboard.writeText(text); }catch(e){}
-  const old = btn.textContent;
-  btn.textContent = "已复制 ✓";
-  setTimeout(()=>{ btn.textContent = old; }, 1600);
+async function copyText(btn, text){
+  const label = btn.dataset.label || btn.textContent;
+  btn.dataset.label = label;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = "已复制";
+  } catch {
+    btn.textContent = "请选中命令手动复制";
+  }
+  setTimeout(()=>{ btn.textContent = label; }, 2500);
 }
 document.addEventListener("keydown", e=>{
   if(e.key==="Escape") document.getElementById("lightbox").classList.remove("open");

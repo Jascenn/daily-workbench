@@ -45,7 +45,7 @@ LLM_TIMEOUT = int(os.environ.get("WECHAT_LLM_TIMEOUT", "180"))
 # ── 语音识别（复用 wechat-daily-digest 的现成环境，不重复装一遍模型）──────────
 SKILL_DIR = Path.home() / ".config" / "alma" / "skills" / "wechat-daily-digest"
 VOICE_PY = SKILL_DIR / ".venv" / "bin" / "python"
-SENSEVOICE_DIR = Path("/Volumes/Mypssd/ai-models/asr/sensevoice")
+SENSEVOICE_DIR = Path(os.environ.get("WB_SENSEVOICE_DIR") or Path.home() / ".local/share/sensevoice").expanduser()
 ASR_TIMEOUT = int(os.environ.get("WECHAT_ASR_TIMEOUT", "90"))
 
 _SV_RUNNER = """

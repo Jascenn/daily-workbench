@@ -1,11 +1,12 @@
 """
 [INPUT]: 依赖工作台会话鉴权与标准插件存储。
 [OUTPUT]: 列出本机插件，处理同源的目录刷新与安装操作。
-[POS]: 插件设置专用本机 HTTP 路由。
+[POS]: 插件设置专用本机 HTTP 路由，区分证书与网络错误。
 [PROTOCOL]: Update this header on change, then check GEMINI.md
 """
 import json
 import sqlite3
+import ssl
 from urllib.error import URLError
 from server import standard_collectors as packages
 
@@ -34,7 +35,10 @@ def handle(handler, *, write=False):
             else:
                 raise ValueError("请指定插件。")
         handler._send(200, {"items": packages.inventory()}, headers=headers)
-    except (URLError, TimeoutError):
+    except (URLError, TimeoutError, ssl.SSLError) as exc:
+        if isinstance(getattr(exc, "reason", exc), ssl.SSLCertVerificationError):
+            handler._send(502, {"error": "HTTPS 证书验证失败。请在「更多 → 新手教程」检查证书和本机时间。"}, headers=headers)
+            return
         handler._send(502, {"error": "暂时无法连接官方插件库，请检查 GitHub 连接后再试。"}, headers=headers)
     except ValueError as exc:
         handler._send(400, {"error": str(exc)}, headers=headers)

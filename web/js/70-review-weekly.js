@@ -1,3 +1,9 @@
+/*
+ * [INPUT]: 账本、复盘快照和各来源的读取状态。
+ * [OUTPUT]: 复盘、周报、晨间速览和 renderAll。
+ * [POS]: 总览区分缺少来源、读取失败、缓存和真实的空结果。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 /* ---------- 自动周报：POST /api/weekly 生成 → 复盘页展示 ----------
    服务端跑 scripts/sync/weekly-report.py，从本地快照汇总成 Markdown 落盘 reports/。
    进复盘页先 GET 最近一份（不重新算），点按钮才 POST 重新生成。 */
@@ -144,6 +150,14 @@ function renderMorningBrief(){
     grid.innerHTML=`<div class="morning-col"><div class="morning-col-head"><span class="morning-col-title">晨间速览</span></div><div class="morning-col-list">访客模式下不读取个人微信待办、选题雷达与星球简报。</div></div>`;
     return;
   }
+  const emptyStates=[];
+  function emptySource(key){
+    const status=briefStatus[key];
+    const label=status==="loading"?"正在读取…":status==="missing"?"未接入":"读取失败";
+    emptyStates.push(label);
+    return `<div class="morning-col-list">${label}</div>`;
+  }
+  const cached=key=>briefStatus[key]==="cached"?" · 上次快照":"";
   // 1. 微信待办（不伪造 0）
   let wxCount=null, wxRows=[];
   if(wechat&&wechat.available){
@@ -160,7 +174,7 @@ function renderMorningBrief(){
     wxRows=list.slice(0,2).map(x=>`<div class="morning-col-row"><b>${esc(x.displayName||x.name||"联系人")}</b>：${esc(x.summary||x.need||x.preview||"待回复")}</div>`);
   }
   const wxHtml=wxCount===null
-    ? `<div class="morning-col-list">${wechat?"微信快照不可用":"正在读取微信待办…"}</div>`
+    ? emptySource("wechat")
     : (wxRows.length?`<div class="morning-col-list">${wxRows.join("")}</div>`:`<div class="morning-col-list">当前没有待回复消息</div>`);
 
   // 2. 选题雷达 Top 3（可写条目）
@@ -171,7 +185,7 @@ function renderMorningBrief(){
     rdRows=writable.slice(0,2).map(it=>`<div class="morning-col-row"><b>${esc(it.source||"雷达")}</b> · ${esc(it.title||"")}</div>`);
   }
   const rdHtml=rdCount===null
-    ? `<div class="morning-col-list">正在读取选题雷达…</div>`
+    ? emptySource("radar")
     : (rdRows.length?`<div class="morning-col-list">${rdRows.join("")}</div>`:`<div class="morning-col-list">本轮暂无高分可写选题</div>`);
 
   // 3. 知识星球简报（24h + 7 天周报）
@@ -185,7 +199,7 @@ function renderMorningBrief(){
     zdRows=pick.map(it=>`<div class="morning-col-row">${it.digested?"★ ":""}<b>${esc(it.group||"星球")}</b> · ${esc(it.title||"")}</div>`);
   }
   const zdHtml=zdCount===null
-    ? `<div class="morning-col-list">正在读取星球简报…</div>`
+    ? emptySource("zsxq")
     : (zdRows.length?`<div class="morning-col-list">${zdRows.join("")}</div>`:`<div class="morning-col-list">过去 24h 可读星球暂无新帖</div>`);
 
   if(tag){
@@ -193,14 +207,14 @@ function renderMorningBrief(){
     if(wxCount!==null) parts.push(`微信 ${wxCount} 待回`);
     if(rdCount!==null) parts.push(`雷达 ${rdCount} 可写`);
     if(zdCount!==null) parts.push(`星球 24h ${zdCount} 条${zdSub}`);
-    tag.textContent=parts.length?parts.join(" · "):"后台加载中";
+    tag.textContent=parts.concat([...new Set(emptyStates)]).join(" · ");
   }
   grid.innerHTML=
-    `<div class="morning-col"><div class="morning-col-head"><span class="morning-col-title">微信待办${wxCount!==null?` (${wxCount})`:""}</span>`+
+    `<div class="morning-col"><div class="morning-col-head"><span class="morning-col-title">微信待办${wxCount!==null?` (${wxCount})${cached("wechat")}`:""}</span>`+
       `<button class="morning-col-link" type="button" data-wb-action="set-type" data-wb-arg="wechat">去处理 →</button></div>${wxHtml}</div>`+
     `<div class="morning-col"><div class="morning-col-head"><span class="morning-col-title">选题雷达${rdCount!==null?` (${rdCount})`:""}</span>`+
       `<button class="morning-col-link" type="button" data-wb-action="set-type" data-wb-arg="news">看选题 →</button></div>${rdHtml}</div>`+
-    `<div class="morning-col"><div class="morning-col-head"><span class="morning-col-title">星球简报${zdCount!==null?` (${zdCount})`:""}</span>`+
+    `<div class="morning-col"><div class="morning-col-head"><span class="morning-col-title">星球简报${zdCount!==null?` (${zdCount})${cached("zsxq")}`:""}</span>`+
       `<button class="morning-col-link" type="button" data-wb-action="set-type" data-wb-arg="zsxq">看日报/周报 →</button></div>${zdHtml}</div>`;
 }
 

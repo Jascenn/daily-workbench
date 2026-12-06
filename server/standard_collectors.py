@@ -1,10 +1,11 @@
 """
 [INPUT]: 随包清单和采集器、官方目录固定提交与本机数据库。
 [OUTPUT]: 初始化标准配置，发现、安装和启停兼容的官方采集包。
-[POS]: 供工作台插件设置和采集任务共用。
+[POS]: 供插件设置与初始化共用。按来源传入 X 用户名或临时小红书连接。
 [PROTOCOL]: Update this header on change, then check GEMINI.md
 """
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -51,6 +52,7 @@ def database():
             db.commit()
         db.execute("CREATE TABLE IF NOT EXISTS catalog(id TEXT PRIMARY KEY, manifest_sha TEXT, manifest TEXT, code_sha TEXT)")
         db.execute("CREATE TABLE IF NOT EXISTS installed_specs(id TEXT PRIMARY KEY, manifest TEXT NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS first_run(id INTEGER PRIMARY KEY, mode TEXT, account TEXT)")
         yield db
 
 
@@ -128,7 +130,19 @@ def change(key, action):
 
 def run(code):
     # 只执行经过固定版本校验的本机安装副本。
-    proc = subprocess.run([sys.executable, "-"], input=code, capture_output=True, cwd=ROOT, timeout=150)
+    env = os.environ.copy()
+    if hashlib.sha256(code).hexdigest() == DIGESTS["x"] and not env.get("WB_X_ACCOUNT", "").strip():
+        with database() as db:
+            row = db.execute("SELECT account FROM first_run WHERE id=1").fetchone()
+            if row:
+                env["WB_X_ACCOUNT"] = row[0]
+    from server.setup_install import connection
+    from scripts.sync.social.common import MCPORTER_CONFIG
+    xhs = hashlib.sha256(code).hexdigest() == DIGESTS["xhs"]
+    with connection(MCPORTER_CONFIG) if xhs else nullcontext() as config:
+        if config:
+            env["WB_MCPORTER_CONFIG"] = str(config)
+        proc = subprocess.run([sys.executable, "-"], input=code, env=env, capture_output=True, cwd=ROOT, timeout=150)
     if proc.returncode:
         raise ValueError("采集进程退出")
     data = json.loads(proc.stdout)

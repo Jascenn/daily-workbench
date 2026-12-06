@@ -13,6 +13,8 @@ backups/ - 自动轮转的写入前备份（data.json 保留 20 份，rss-store 
 </directory>
 
 <config>
+偏好设置 - 从更多菜单调整浏览器显示与启动页面。通过 /api/setup 单独验证并保存本机采集来源。
+启动工作台.command - Mac 双击入口，区分 Python 缺失、版本过旧和组件异常。默认下载固定版本的 Python 通用包，核验 SHA-256、签名主体和 Apple 公证后打开系统安装器。已装 Homebrew 时提供 python@3.14。保留官网下载与复检。检查端口，首次设置完成前提示补装缺少的证书。app.py --open 在绑定后打开浏览器，/api/setup 负责首次教程、来源识别、按需安装、登录授权、连接验证和验证通过后的设置保存。
 VERSION - 单一版本真源（供 app.py /api/status 与 scripts/build-workbench.py 同步读取）
 app.py - 本地服务入口（127.0.0.1:8787，launchd 常驻；HttpOnly Cookie + Bearer + Query 三路鉴权 + CSP/安全头）
 workbench.html - 拼装生成的单文件在线入口（勿直接手改，改 web/ 后运行 scripts/build-workbench.py）

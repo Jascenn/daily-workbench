@@ -1,6 +1,6 @@
 /*
  * [INPUT]: 工作台会话与快照接口
- * [OUTPUT]: 读取各视图的派生数据
+ * [OUTPUT]: 读取启动页面偏好、各视图快照和晨间速览的来源状态
  * [POS]: 内容视图共用数据层
  * [PROTOCOL]: Update this header on change, then check GEMINI.md
  */
@@ -273,7 +273,13 @@ let zsxqDaily=null, zsxqDailyErr="", zsxqDailyNote="";
 let socialSnapshot=null, sectionsSnapshot=null, webPresenceSnapshot=null, wechatSnapshot=null;
 let clientsSnapshot=null;
 let timeProjectsSnapshot=null, timeBarsSnapshot=null;
-let curType=(()=>{try{const v=localStorage.getItem("wb_type");return TYPES.some(t=>t[0]===v)?v:"ledger";}catch(e){return "ledger";}})();
+function startPage(){
+  try{
+    const key=localStorage.getItem("wb_start_type");
+    return TYPES.some(t=>t[0]===key)?key:"";
+  }catch(e){return "";}
+}
+let curType=startPage()||(()=>{try{const v=localStorage.getItem("wb_type");return TYPES.some(t=>t[0]===v)?v:"ledger";}catch(e){return "ledger";}})();
 let metricsExpanded=(()=>{try{return localStorage.getItem("wb_metrics_expanded")==="1";}catch(e){return false;}})();
 let focusMode=(()=>{try{return localStorage.getItem("wb_focus_mode")==="1";}catch(e){return false;}})();
 const secOf=id=>((sections&&sections.sections)||[]).find(s=>s.id===id)||null;
@@ -433,60 +439,79 @@ async function loadSocial(){
   try{return await socialLoading;}finally{socialLoading=null;}
 }
 
-async function loadZsxqDaily(){
-  if(zsxqDailyLoading) return zsxqDailyLoading;
-  zsxqDailyLoading=(async()=>{
-    // 日报同样只按令牌读服务端快照；读不到退回内嵌种子（离线版由 make-local.py 注入）。
-    if(SERVED && TOKEN){
-      try{
-        const r=await fetch(ZSXQ_DAILY_API,{cache:"no-store"});
-        if(r.ok){ zsxqDaily=await r.json(); zsxqDailyErr="";
-          try{localStorage.setItem("wb_zsxq_daily",JSON.stringify(zsxqDaily));}catch(e){}
-          return; }
-        zsxqDailyErr=r.status===404
-          ? "服务端还没有日报快照。在终端跑一次：python3 scripts/sync/zsxq-daily-sync.py"
-          : "读取日报失败：HTTP "+r.status;
-      }catch(e){ zsxqDailyErr="日报快照服务未响应："+e.message; }
-    }else if(SERVED&&!TOKEN){ zsxqDailyErr="链接里没有访问令牌，读不到日报。"; }
+// ---------- 晨间速览与详情页共用同一次读取 ----------
+const briefStatus={wechat:"loading",radar:"loading",zsxq:"loading"};
+async function readBriefSnapshot(key,url,cacheKey,missing){
+  let status="missing",err=missing;
+  const rows=list=>Array.isArray(list)&&list.every(row=>row&&typeof row==="object");
+  const valid=data=>key==="wechat"
+    ? typeof data?.available==="boolean"&&rows(data.accounts)&&data.accounts.every(a=>rows(a.waiting??[]))
+    : rows(data?.items)&&rows(data.weekly?.items??[])&&rows(data.weekly?.highlights??[]);
+  briefStatus[key]="loading";
+  renderMorningBrief();
+  if(SERVED){
+    // 同源请求自动带会话 Cookie，刷新后无需地址栏令牌。
+    const controller=typeof AbortController==="function"?new AbortController():null;
+    const timeout=controller&&setTimeout(()=>controller.abort(),15000);
     try{
-      const t=localStorage.getItem("wb_zsxq_daily");
-      if(t){ zsxqDaily=JSON.parse(t);
-        zsxqDailyNote="当前显示的是内嵌快照（生成于 "+String(zsxqDaily.generatedAt||"").replace("T"," ").slice(0,16)+"）。";
+      const r=await fetch(url,{cache:"no-store",signal:controller?.signal});
+      if(guest) return;
+      if(r.ok){
+        const data=await r.json();
+        if(guest) return;
+        if(!valid(data)) throw new Error("数据格式不完整");
+        if(cacheKey) try{localStorage.setItem(cacheKey,JSON.stringify(data));}catch(_){}
+        return {data,err:"",note:"",status:"ready"};
       }
-    }catch(e){}
-    if(!zsxqDaily&&!zsxqDailyErr) zsxqDailyErr="没有可用的日报数据。";
-  })();
+      if(r.status===401||r.status===403){
+        return {data:null,err:"访问未获授权，请重新打开本机工作台。",note:"",status:"error"};
+      }
+      if(r.status!==404) throw new Error("HTTP "+r.status);
+    }catch(e){status="error";err="读取失败，请稍后重试。"+e.message;}
+    finally{if(timeout) clearTimeout(timeout);}
+  }
+  if(guest) return;
+  if(cacheKey) try{
+    const saved=localStorage.getItem(cacheKey);
+    if(saved){
+      const data=JSON.parse(saved);
+      if(!valid(data)) throw new Error();
+      return {data,err:status==="error"?err:"",status:"cached",
+        note:"当前显示上次保存的快照（"+String(data.generatedAt||"时间未知").replace("T"," ").slice(0,16)+"）。"};
+    }
+  }catch(_){status="error";err="无法读取浏览器保存的快照。";}
+  return {data:null,err,note:"",status};
+}
+
+async function loadZsxqDaily(){
+  if(guest) return;
+  if(zsxqDailyLoading) return zsxqDailyLoading;
+  zsxqDailyLoading=readBriefSnapshot("zsxq",ZSXQ_DAILY_API,"wb_zsxq_daily",
+    "还没有日报快照。可运行 python3 scripts/sync/zsxq-daily-sync.py 生成。").then(result=>{
+    if(!result||guest) return;
+    ({data:zsxqDaily,err:zsxqDailyErr,note:zsxqDailyNote,status:briefStatus.zsxq}=result);
+    renderMorningBrief();
+  });
   try{return await zsxqDailyLoading;}finally{zsxqDailyLoading=null;}
 }
 
 async function loadWechat(){
+  if(guest) return;
   if(wechatLoading) return wechatLoading;
-  wechatLoading=(async()=>{
-  // 与 social.json 同一套读取策略：在线读服务（唯一真源），读不到才退内嵌快照，
-  // 并且**必须说清楚退到了哪一份**——静默拿旧数据冒充最新是这里反复踩过的坑。
-  if(guest){
-    wechat=null; wechatErr="访客模式不读取本机微信对话。"; return;
-  }
-  if(SERVED && TOKEN){
-    try{
-      const r=await fetch(WECHAT_API,{cache:"no-store"});
-      if(r.ok){ wechat=await r.json(); wechatErr="";
-        try{localStorage.setItem("wb_wechat",JSON.stringify(wechat));}catch(e){}
-        return; }
-      wechatErr=r.status===404
-        ? "服务端还没有 wechat.json。在终端跑一次：python3 scripts/sync/wechat-sync.py"
-        : "读取微信快照失败：HTTP "+r.status;
-    }catch(e){ wechatErr="微信快照服务未响应："+e.message; }
-  }else if(SERVED&&!TOKEN){ wechatErr="链接里没有访问令牌，读不到微信快照。"; }
-  try{
-    const t=localStorage.getItem("wb_wechat");
-    if(t){ wechat=JSON.parse(t);
-      wechatNote="当前显示的是内嵌快照（生成于 "+String(wechat.generatedAt||"").replace("T"," ").slice(0,16)+"），不是刚从磁盘读的。";
-    }
-  }catch(e){}
-  if(!wechat&&!wechatErr) wechatErr="没有可用的微信快照。";
-  })();
+  wechatLoading=readBriefSnapshot("wechat",WECHAT_API,"wb_wechat",
+    "还没有微信快照。可运行 python3 scripts/sync/wechat-sync.py 生成。").then(result=>{
+    if(!result||guest) return;
+    ({data:wechat,err:wechatErr,note:wechatNote,status:briefStatus.wechat}=result);
+    renderMorningBrief();
+  });
   try{return await wechatLoading;}finally{wechatLoading=null;}
+}
+
+function preloadMorningBrief(){
+  if(guest) return;
+  if(!wechat) loadWechat().then(renderTypeBar).catch(()=>{});
+  if(!radar) loadRadar().catch(()=>{});
+  if(!zsxqDaily) loadZsxqDaily().catch(()=>{});
 }
 
 async function loadWebPresence(background=false){
