@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  [INPUT] 安装包发布地址、官网主题和本页交互脚本。
-  [OUTPUT] 工作台介绍、下载安装、使用说明与更新入口。
+  [INPUT] 安装包发布地址、官网教程视频和主题样式。
+  [OUTPUT] 工作台介绍、下载安装、视频教程与更新入口。
   [POS] 公开官网首页，安装帮助支持片段链接。
   [PROTOCOL]: Update this header on change, then check AGENTS.md
 -->
@@ -238,11 +238,38 @@
     .nav-acts .btn{padding:7px 9px}
     .hero h1{font-size:clamp(20px,6.25vw,30px)}
     .hero-cta .btn{padding:9px 12px}
-    .download-help span{display:block;margin-top:4px}
+    .download-help span{display:block;margin-top:4px;white-space:normal}
+    .download-help a{display:inline-block}
   }
   @media(max-width:374px){
     .topbar .brand-word,.topbar .brand-sep{display:none}
   }
+
+  .watch-link,.mac-video-actions{display:inline-flex;align-items:center;gap:8px}
+  .mac-video-actions{gap:16px;flex-wrap:wrap}
+  .mac-video-actions .watch-link{color:var(--ink);text-underline-offset:4px;padding-block:8px}
+  .play-icon{width:0;height:0;border-block:5px solid transparent;border-left:8px solid currentColor}
+  .video-length{font-size:.86em;color:var(--muted);font-variant-numeric:tabular-nums}
+  .film-dialog{margin:auto;width:min(960px,calc(100% - 32px));max-height:95vh;max-height:95dvh;
+    padding:0;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-win)}
+  .film-dialog::backdrop{background:rgba(12,17,25,.75)}
+  .film-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px}
+  .film-head h2{font-size:18px;line-height:1.35}
+  .film-dialog video{display:block;width:100%;aspect-ratio:16/9;max-height:calc(92vh - 66px);object-fit:contain;background:#101419}
+  .film-dialog p{padding:10px 16px}
+  html:has(.film-dialog[open]){overflow:hidden}
+  @media(max-width:520px){
+    .hero-cta{display:grid;grid-template-columns:auto auto;gap:8px;justify-items:stretch}
+    .hero-cta .btn{justify-content:center}
+    .film-dialog{width:calc(100% - 12px);max-width:100%}
+  }
+
+  .tutorials{border-top:1px solid var(--line);padding:16px 0;scroll-margin-top:85px}
+  .tutorials summary{cursor:pointer;font-weight:650;width:fit-content}
+  .tutorial-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:20px;margin-top:20px}
+  .tutorial-groups h3{font-size:16px;margin-bottom:6px}
+  .tutorial-groups ul{list-style:none;margin:0;padding:0}
+  .tutorial-groups .watch-link,.qs-install-list .watch-link{padding-block:7px;color:var(--ink);text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -281,6 +308,7 @@
     </p>
     <div class="hero-cta">
       <a class="btn primary" href="https://github.com/Jascenn/daily-workbench/releases/download/v1.7.0/Daily-Workbench-Mac-v1.7.0.zip">下载 Mac 版</a>
+      <a class="btn watch-link" href="videos/project.mp4" data-video-title="做完一个小项目" aria-haspopup="dialog"><span class="play-icon" aria-hidden="true"></span>看工作台怎么用 <span class="video-length">0:56</span></a>
       <a class="btn" href="#quickstart">安装与升级</a>
       <a class="btn ghost" href="updates.html">更新日志</a>
     </div>
@@ -397,7 +425,10 @@
       <div class="qs-panel" id="qs-local" role="tabpanel" aria-labelledby="tab-local">
         <div class="qs-install-head">
           <h3>首次在 Mac 上安装</h3>
-          <a class="btn primary" href="https://github.com/Jascenn/daily-workbench/releases/download/v1.7.0/Daily-Workbench-Mac-v1.7.0.zip">下载 Mac 版</a>
+          <div class="mac-video-actions">
+            <a class="btn primary" href="https://github.com/Jascenn/daily-workbench/releases/download/v1.7.0/Daily-Workbench-Mac-v1.7.0.zip">下载 Mac 版</a>
+            <a class="watch-link" href="videos/mac-install.mp4" data-video-title="在全新 Mac 上安装工作台" aria-haspopup="dialog"><span class="play-icon" aria-hidden="true"></span>跟着安装 <span class="video-length">1:14</span></a>
+          </div>
         </div>
         <div class="qs-instructions">
           <ol class="qs-install-list">
@@ -425,7 +456,7 @@
                 <p>如果工作台解压在「下载」里，看到这个提示时点「允许」，终端才能读取工作台文件并继续启动。</p>
               </details>
             </li>
-            <li><b>完成新手教程。</b> 在浏览器中选择空账本或示例。勾选数据源后，逐项验证即可继续。</li>
+            <li><b>完成新手教程。</b> 在浏览器中选择空账本或示例。勾选数据源后，逐项验证即可继续。<br><a class="watch-link" href="videos/first-use.mp4" data-video-title="首次使用" aria-haspopup="dialog"><span>装好后，第一次怎么用</span><span class="video-length">0:47</span></a></li>
           </ol>
           <details class="qs-alternative">
             <summary>升级已有账本</summary>
@@ -489,6 +520,40 @@ node scripts/tests/test-workbench-logic.mjs</pre>
         </div>
       </div>
 
+      <details id="tutorials" class="tutorials">
+        <summary>全部教程</summary>
+        <div class="tutorial-groups">
+          <section>
+            <h3>安装与上手</h3>
+            <ul>
+              <li><a class="watch-link" href="videos/mac-install.mp4" data-video-title="在全新 Mac 上安装" aria-haspopup="dialog"><span>在全新 Mac 上安装</span><span class="video-length">1:14</span></a></li>
+              <li><a class="watch-link" href="videos/first-use.mp4" data-video-title="首次使用" aria-haspopup="dialog"><span>首次使用</span><span class="video-length">0:47</span></a></li>
+              <li><a class="watch-link" href="videos/modules.mp4" data-video-title="九个模块实操" aria-haspopup="dialog"><span>九个模块实操</span><span class="video-length">1:52</span></a></li>
+              <li><a class="watch-link" href="videos/project.mp4" data-video-title="做完一个小项目" aria-haspopup="dialog"><span>做完一个小项目</span><span class="video-length">0:56</span></a></li>
+            </ul>
+          </section>
+          <section>
+            <h3>插件与数据源</h3>
+            <ul>
+              <li><a class="watch-link" href="videos/plugins.mp4" data-video-title="安装和开关插件" aria-haspopup="dialog"><span>安装和开关插件</span><span class="video-length">0:41</span></a></li>
+              <li><a class="watch-link" href="videos/rss.mp4" data-video-title="接入第一条 RSS 订阅" aria-haspopup="dialog"><span>接入第一条 RSS 订阅</span><span class="video-length">0:36</span></a></li>
+            </ul>
+          </section>
+          <section>
+            <h3>升级与换机</h3>
+            <ul>
+              <li><a class="watch-link" href="videos/upgrade.mp4" data-video-title="升级并保留账本" aria-haspopup="dialog"><span>升级并保留账本</span><span class="video-length">0:37</span></a></li>
+              <li><a class="watch-link" href="videos/migration.mp4" data-video-title="换机迁移账本" aria-haspopup="dialog"><span>换机迁移账本</span><span class="video-length">0:34</span></a></li>
+            </ul>
+          </section>
+          <section>
+            <h3>个性化设置</h3>
+            <ul>
+              <li><a class="watch-link" href="videos/preferences.mp4" data-video-title="调整偏好设置" aria-haspopup="dialog"><span>调整偏好设置</span><span class="video-length">0:37</span></a></li>
+            </ul>
+          </section>
+        </div>
+      </details>
       <div class="req-strip">
         <span><b>运行环境：</b>macOS / Linux · Python 3.10+</span>
         <span><b>前端构建：</b>0 外部依赖（纯 Python 拼装）</span>
@@ -576,16 +641,16 @@ node scripts/tests/test-workbench-logic.mjs</pre>
         <h2>近期更新</h2>
         <div class="cl-box">
           <div class="cl-item">
+            <div class="cl-top"><span class="cl-ver">官网教程</span><span class="cl-date">2026-12-07</span></div>
+            <p>从安装到换机，9 支视频可以按需观看。<a href="#tutorials">查看全部教程</a></p>
+          </div>
+          <div class="cl-item">
             <div class="cl-top"><span class="cl-ver">v1.7.0</span><span class="cl-date">2026-12-06</span></div>
             <p>在「更多 → 偏好设置」里，可以调整顶部页签顺序、隐藏不常用的页签，也可以把默认专注时长设为 15、25、45 或 60 分钟。</p>
           </div>
           <div class="cl-item">
             <div class="cl-top"><span class="cl-ver">v1.6.0</span><span class="cl-date">2026-12-06</span></div>
             <p>Mac 下载后双击就能检查运行环境。第一次打开有教程，已有账本可直接继续用。主题、字体和启动页都能在「更多 → 偏好设置」里调整。</p>
-          </div>
-          <div class="cl-item">
-            <div class="cl-top"><span class="cl-ver">v1.5.0</span><span class="cl-date">2026-12-04</span></div>
-            <p>打开「更多 → 插件设置」，就能搜索和安装新插件。以后有新插件上架，也不用升级工作台。</p>
           </div>
           <a class="cl-more" href="updates.html">查看全部更新</a>
           <a class="cl-more" href="#developer-changelog">开发者日志</a>
@@ -651,6 +716,11 @@ node scripts/tests/test-workbench-logic.mjs</pre>
   </div>
 </footer>
 
+<dialog class="film-dialog" id="filmDialog" aria-labelledby="filmTitle">
+  <div class="film-head"><h2 id="filmTitle"></h2><form method="dialog"><button class="btn ghost" autofocus>关闭</button></form></div>
+  <video id="filmPlayer" controls playsinline preload="none"></video>
+  <p id="filmError" hidden>视频暂时无法播放。<a id="filmDirect">直接打开 MP4</a></p>
+</dialog>
 <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
   <img id="lightboxImg" src="" alt="放大预览">
 </div>
@@ -720,6 +790,43 @@ async function copyText(btn, text){
 document.addEventListener("keydown", e=>{
   if(e.key==="Escape") document.getElementById("lightbox").classList.remove("open");
 });
+</script>
+<script>
+(() => {
+  const dialog = document.getElementById("filmDialog");
+  if (typeof dialog.showModal !== "function") return;
+  const catalog = document.getElementById("tutorials");
+  function openLinkedCatalog() {
+    if (location.hash === "#tutorials") catalog.open = true;
+  }
+  openLinkedCatalog();
+  window.addEventListener("hashchange", openLinkedCatalog);
+  const video = document.getElementById("filmPlayer");
+  const error = document.getElementById("filmError");
+  document.querySelectorAll("a[data-video-title]").forEach(link => {
+    link.addEventListener("click", event => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      document.getElementById("filmTitle").textContent = link.dataset.videoTitle;
+      document.getElementById("filmDirect").href = link.href;
+      error.hidden = true;
+      dialog.showModal();
+      video.src = link.href;
+      video.play().catch(() => { /* 浏览器要求手动播放时，使用原生播放控件。 */ });
+    });
+  });
+  video.addEventListener("error", () => { if (dialog.open && video.hasAttribute("src")) error.hidden = false; });
+  dialog.addEventListener("click", event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  });
+  dialog.addEventListener("close", () => {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  });
+})();
 </script>
 <script src="site-theme.js"></script>
 </body>

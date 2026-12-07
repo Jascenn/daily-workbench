@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- 官网新增 9 支按需加载的 MP4 教程，支持直接链接到教程目录。视频存放在 `docs/videos/`，从 Git 源码归档排除。
+
 ## [1.7.0] - 2026-12-06
 
 - 页签显示和顺序保存在当前浏览器。快捷键遵循可见顺序。默认专注时长支持 15、25、45 和 60 分钟，保留运行中及暂停的计时。
