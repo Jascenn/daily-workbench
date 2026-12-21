@@ -3,6 +3,7 @@
 # 数据源: ~/.codex/sessions、~/.codex/archived_sessions 及备份目录中的 rollout-*.jsonl
 # 规则: 按会话去重，取每个会话最后一次 token_count 的 total_token_usage（会话内累计值）
 import argparse
+import datetime as dt
 import json
 import os
 import re
@@ -90,6 +91,40 @@ def main():
         for f in FIELDS:
             totals[f] += usage.get(f, 0)
 
+    # 按上海时区（UTC+8）计算周期增量桶：本周 / 近 7 天 / 本月 / 近 30 天 / 今年累计
+    sh_tz = dt.timezone(dt.timedelta(hours=8))
+    today = dt.datetime.now(sh_tz).date()
+    win_starts = {
+        "week": (today - dt.timedelta(days=today.weekday())).isoformat(),
+        "last7d": (today - dt.timedelta(days=6)).isoformat(),
+        "month": today.replace(day=1).isoformat(),
+        "last30d": (today - dt.timedelta(days=29)).isoformat(),
+        "year": today.replace(month=1, day=1).isoformat(),
+    }
+    today_s = today.isoformat()
+    buckets = {k: {"tokens": 0, "sessions": 0, "input": 0, "cached": 0} for k in win_starts}
+    for ts, usage in best.values():
+        if not ts:
+            continue
+        day = str(ts)[:10]
+        if len(day) != 10:
+            continue
+        for k, st in win_starts.items():
+            if st <= day <= today_s:
+                b = buckets[k]
+                b["tokens"] += usage.get("total_tokens", 0)
+                b["sessions"] += 1
+                b["input"] += usage.get("input_tokens", 0)
+                b["cached"] += usage.get("cached_input_tokens", 0)
+    periods = {
+        k: {
+            "tokens": b["tokens"],
+            "sessions": b["sessions"],
+            "cache_hit_pct": round(b["cached"] / b["input"] * 100) if b["input"] > 0 else None,
+        }
+        for k, b in buckets.items()
+    }
+
     dates = sorted(ts[:10] for ts, _ in best.values() if ts)
     first_date, last_date = (dates[0], dates[-1]) if dates else (None, None)
 
@@ -100,6 +135,7 @@ def main():
         "first_session_date": first_date,
         "last_session_date": last_date,
         "totals": dict(totals),
+        "periods": periods,
     }
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))

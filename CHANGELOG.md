@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-21
+
+- 复盘页新增「导出分享页」与「复制复盘提示词」：内置 5 套分场景卡片预设（经营全览 / 工程与 AI / 内容增长 / 年度里程碑 / 对内体检），支持「本周 / 近 30 天 / 本月 / 今年累计」4 档周期切换、公平上期环比趋势（对齐已过天数）、一键复制 2x 高清 PNG 图片直贴剪贴板（不支持时自动降级下载）、独立离线 HTML / PNG / Markdown 导出；默认全开隐私脱敏，严格按 `authorMine === true` 过滤知识星球本人发文、项目交付仅认 `doneDate / sprintEnd`；「对内体检」视图锁定公开导出以防误发；导出底部署名 `lingyi.tools 出品`。
+- 客户详情抽屉新增「复制跟进提示词」：支持温和回访、推进方案报价、交付后复购 3 个模板，默认替换为「对方」并隐藏联系 ID，纯只读不回写 Notion。
+- `scripts/tools/token-usage.py` 与 `scripts/tools/ai_usage.py` 向下兼容新增 `periods` 周期增量统计（本周 / 近 7 天 / 本月 / 近 30 天 / 今年累计）。
 - 官网新增 9 支按需加载的 MP4 教程，支持直接链接到教程目录。视频存放在 `docs/videos/`，从 Git 源码归档排除。
 
 ## [1.7.0] - 2026-12-06

@@ -3008,6 +3008,82 @@
 .collector-row p, #collectorMessage { font-size:var(--fs-base); margin:.35rem 0; }
 .collector-actions { flex-wrap:wrap; margin-top:.5rem; }
 /*
+ * [INPUT]: 依赖 00-tokens-base.css 的主题变量、字号阶、圆角阶与发丝线颜色。
+ * [OUTPUT]: 定义复盘分享弹窗（.rsh-*）与客户抽屉跟进提示词面板（.cpr-*）的响应式样式。
+ * [POS]: 复盘页可分享产物工作台与客户详情跟进 Prompt 区域的独立样式模块，全部使用独立前缀避免与既有选择器冲突。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+/* ── 复盘分享与无 API 提示词弹窗 ───────────────────────────────────────── */
+.rsh-modal{width:min(1040px,95vw);max-height:88vh;display:flex;flex-direction:column;gap:var(--space-3);overflow:hidden}
+.rsh-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-3);padding-bottom:var(--space-2);border-bottom:1px solid var(--line)}
+.rsh-head h3{margin:0;font-size:var(--fs-lg);font-weight:700}
+.rsh-sub{margin:2px 0 0;font-size:var(--fs-xs);color:var(--muted)}
+.rsh-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line)}
+.rsh-tab{border:none;background:none;color:var(--muted);padding:6px 2px 9px;font-size:var(--fs-sm);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.rsh-tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.rsh-body{overflow:auto;padding-right:2px;flex:1;min-height:0}
+.rsh-grid{display:grid;grid-template-columns:272px minmax(0,1fr);gap:var(--space-4);align-items:start}
+.rsh-ctrls{border-right:1px solid var(--line);padding-right:var(--space-4)}
+.rsh-group{padding:10px 0;border-bottom:1px solid var(--line)}
+.rsh-group:first-child{padding-top:0}
+.rsh-group:last-child{border-bottom:none;padding-bottom:0}
+.rsh-label{display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:600;margin-bottom:6px;letter-spacing:.03em}
+.rsh-seg{display:flex;gap:6px;flex-wrap:wrap}
+.rsh-seg .btn{padding:4px 10px;font-size:var(--fs-xs)}
+.rsh-seg .btn.on{border-color:var(--ink);background:var(--pri-100);color:var(--ink);font-weight:600}
+.rsh-checks{display:flex;flex-direction:column;gap:7px}
+.rsh-check{display:flex;align-items:flex-start;gap:7px;font-size:var(--fs-sm);cursor:pointer;line-height:1.35}
+.rsh-check input{margin-top:2px;accent-color:var(--pri-500)}
+.rsh-check-hint{display:block;font-size:var(--fs-xs);color:var(--muted);margin-top:1px}
+.rsh-anchor-input{width:100%;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--card);color:var(--ink);padding:6px 9px;font-size:var(--fs-xs)}
+
+/* ── 实时预览舞台（暖白纸张底，导出观感稳定不受暗色主题影响） ──────────── */
+.rsh-stage{background:var(--paper-2);border-radius:var(--radius-md);padding:18px;display:flex;justify-content:center}
+.rsh-sheet{width:100%;max-width:440px;background:#ffffff;color:#1b2330;border:1px solid #e5dfd7;border-radius:var(--radius-md);padding:24px 22px}
+.rsh-sheet.is-wide{max-width:680px;padding:26px 28px}
+.rsh-sheet-head{padding-bottom:14px;border-bottom:1px solid #e5dfd7;margin-bottom:14px}
+.rsh-kicker{font-size:var(--fs-xs);color:#5c6675;letter-spacing:.05em;margin-bottom:4px}
+.rsh-sheet-title{margin:0;font-size:var(--fs-xl);font-weight:700;color:#1b2330;line-height:1.35}
+.rsh-sheet-sub{margin:4px 0 0;font-size:var(--fs-xs);color:#5c6675}
+.rsh-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px 0 14px;border-bottom:1px solid #e5dfd7}
+.rsh-sheet.is-wide .rsh-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rsh-m-label{font-size:var(--fs-xs);color:#5c6675}
+.rsh-m-val{font-size:var(--fs-lg);font-weight:700;color:#1b2330;margin-top:2px;font-variant-numeric:tabular-nums}
+.rsh-m-sub{font-size:var(--fs-xs);color:#7d8695;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsh-sec{padding:12px 0;border-bottom:1px solid #e5dfd7}
+.rsh-sec-h{font-size:var(--fs-xs);color:#5c6675;font-weight:600;letter-spacing:.03em;margin:0 0 6px}
+.rsh-list{margin:0;padding:0;list-style:none}
+.rsh-list li{display:flex;justify-content:space-between;gap:10px;font-size:var(--fs-sm);color:#1b2330;padding:4px 0}
+.rsh-list li span.rsh-meta{color:#5c6675;font-size:var(--fs-xs);white-space:nowrap}
+.rsh-prose{margin:0;font-size:var(--fs-sm);line-height:1.6;color:#1b2330}
+.rsh-summary{margin:8px 0 0;padding:8px 10px;border-left:2px solid #1b2330;background:#f7f4ef;font-size:var(--fs-sm);color:#1b2330;line-height:1.55}
+.rsh-infra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding-top:2px}
+.rsh-infra-item{display:flex;flex-direction:column;gap:2px}
+.rsh-infra-k{font-size:var(--fs-xs);color:#5c6675}
+.rsh-infra-v{font-size:var(--fs-sm);font-weight:600;color:#1b2330;font-variant-numeric:tabular-nums}
+.rsh-audit-warn{color:#a15c00}
+.rsh-audit-note{padding:8px 10px;border-left:2px solid #a15c00;background:var(--bg);color:var(--muted);font-size:var(--fs-xs);line-height:1.5}
+.rsh-anchor-txt{margin:0;font-size:var(--fs-base);font-weight:600;color:#1b2330;line-height:1.5}
+.rsh-sheet-foot{margin-top:14px;padding-top:10px;border-top:1px solid #e5dfd7;display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-xs);color:#5c6675}
+.rsh-brand{font-family:Georgia,"Times New Roman",serif;font-style:italic;color:#1b2330}
+
+.rsh-export-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line)}
+.rsh-hint{font-size:var(--fs-xs);color:var(--muted)}
+.rsh-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ── 无 API 提示词面板（复盘弹窗 & 客户详情抽屉共用结构语言） ────────── */
+.rsh-prompt-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap;margin-bottom:var(--space-2)}
+.rsh-textarea{width:100%;min-height:220px;padding:12px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs-sm);line-height:1.6;resize:vertical}
+.cpr-panel{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line)}
+.cpr-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.cpr-textarea{width:100%;min-height:165px;padding:10px 12px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs-xs);line-height:1.6;resize:vertical}
+.cpr-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px}
+
+@media (max-width:780px){
+  .rsh-grid{grid-template-columns:1fr}
+  .rsh-ctrls{border-right:none;border-bottom:1px solid var(--line);padding-right:0;padding-bottom:var(--space-3)}
+}
+/*
  * [INPUT]: 霞鹜文楷 Regular 1.501，按 87-setup.js、first_run.py 和 setup_install.py 的文字裁剪。
  * [OUTPUT]: WorkbenchSetupKai 字体及 SIL OFL 许可。
  * [POS]: 随单文件离线分发。新增教程文案时补全字形。
@@ -3249,7 +3325,7 @@ body:not([data-workbench-ready]) #wbSetup::backdrop{background:var(--bg)}
   </div>
   <header>
     <div>
-      <h1 class="brand" title="Daily Workbench v1.7.0"><span class="brand-word">LingYi</span><span class="brand-sep" aria-hidden="true"></span><span>每日工作台</span></h1>
+      <h1 class="brand" title="Daily Workbench v1.8.0"><span class="brand-word">LingYi</span><span class="brand-sep" aria-hidden="true"></span><span>每日工作台</span></h1>
       <div class="who" id="who">—</div>
       <div class="todayline" id="todayLine">—</div>
     </div>
@@ -3276,7 +3352,7 @@ body:not([data-workbench-ready]) #wbSetup::backdrop{background:var(--bg)}
         <button class="btn ghost wide2" onclick="toggleSyncLog()" id="syncLogBtn">同步日志 · <span id="syncLogHint">查看</span></button>
         <div class="synclog-wrap" id="syncLogWrap" hidden><div id="syncLogList">还没有同步记录</div></div>
         <div class="morepanel-note" id="notionNote"></div>
-        <div class="morepanel-note" id="appVersionNote">Daily Workbench v1.7.0</div>
+        <div class="morepanel-note" id="appVersionNote">Daily Workbench v1.8.0</div>
       </div>
       </details>
       <input id="imp" type="file" accept="application/json" aria-label="导入 JSON 备份" style="display:none" onchange="importJSON(event)">
@@ -3777,7 +3853,11 @@ body:not([data-workbench-ready]) #wbSetup::backdrop{background:var(--bg)}
     <header class="workspace-head">
       <div><span class="workspace-eyebrow">复盘 · 知识</span><h2>把过去的经验重新拿出来用</h2>
         <p>先按主题看分布，再进入具体记录；时间未知的内容也不会被静默丢掉。</p></div>
-      <div class="workspace-source"><b>Obsidian</b> · 调试经验库</div>
+      <div class="workspace-cta">
+        <button class="btn primary sm" type="button" onclick="openReviewShareModal('share')">导出分享页</button>
+        <button class="btn ghost sm" type="button" onclick="openReviewShareModal('prompt')">复制复盘提示词</button>
+        <div class="workspace-source"><b>Obsidian</b> · 调试经验库</div>
+      </div>
     </header>
     <div id="rvFresh"></div>
     <div class="statgrid" id="rvStats"></div>
@@ -3817,6 +3897,8 @@ body:not([data-workbench-ready]) #wbSetup::backdrop{background:var(--bg)}
             <pre class="weekly-pre" id="weeklyPre" hidden></pre>
             <div class="media-actions" style="margin-top:10px">
               <button class="btn" id="weeklyBtn" onclick="genWeekly()">生成本周周报</button>
+              <button class="btn" type="button" onclick="openReviewShareModal('share')">导出分享页</button>
+              <button class="btn ghost" type="button" onclick="openReviewShareModal('prompt')">复制复盘提示词</button>
             </div>
           </details>
         </div>
@@ -4738,6 +4820,24 @@ body:not([data-workbench-ready]) #wbSetup::backdrop{background:var(--bg)}
   <div id="collectorRows"></div>
   <p id="collectorMessage" role="status"></p>
 </dialog>
+
+<!-- ── 复盘可分享产物与无 API 脱敏提示词弹窗 ── -->
+<div class="ov" id="reviewShareOv" aria-hidden="true">
+  <div class="modal rsh-modal" role="dialog" aria-modal="true" aria-labelledby="rshTitle">
+    <div class="rsh-head">
+      <div>
+        <h3 id="rshTitle">复盘分享页与提示词</h3>
+        <p class="rsh-sub">默认开启隐私脱敏，导出的独立 HTML / PNG 源码不含具体金额与客户真名。</p>
+      </div>
+      <button class="wx-link" type="button" onclick="closeOv('reviewShareOv')">关闭</button>
+    </div>
+    <div class="rsh-tabs" role="tablist" aria-label="复盘分享视图">
+      <button class="rsh-tab on" id="rshTabShare" type="button" role="tab" onclick="switchReviewShareTab('share')">分享页导出</button>
+      <button class="rsh-tab" id="rshTabPrompt" type="button" role="tab" onclick="switchReviewShareTab('prompt')">无 API 复盘提示词</button>
+    </div>
+    <div class="rsh-body" id="reviewShareBody"></div>
+  </div>
+</div>
 
 <script>
 /*
@@ -8136,7 +8236,10 @@ function openClientDetail(id){
     `<div class="prioblock"><h3 class="prioh">关联跟进 <span class="tag">${related.length} 条</span></h3>${follow}</div>`+
     `<div class="media-actions" style="margin-top:14px">`+
     `<button class="btn primary" type="button" onclick="openClientEdit('${esc(c.notionId||"")}')">编辑并回写 Notion</button>`+
-    `${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">打开 Notion 客户页</a>`:""}</div>`;
+    `<button class="btn" type="button" onclick="toggleClientPromptPanel('${esc(c.notionId||"")}')">复制跟进提示词</button>`+
+    `${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">打开 Notion 客户页</a>`:""}</div>`+
+    `<div id="clientPromptPanel" class="cpr-panel" hidden></div>`;
+  if(typeof cprState!=="undefined"){cprState.open=false;cprState.clientId=String(c.notionId||"");}
   openOv("clientOv");
 }
 function advanceClient(i){ if(!CLIENTS[i]) return; CLIENTS[i][2]=nextClientStage(CLIENTS[i][2]); if(!guest) saveNew("wb_clients",CLIENTS); renderClient(); }
@@ -13185,6 +13288,684 @@ function renderAll(){
 }
 
 /*
+ * [INPUT]: 依赖 state、social、webPresence、guest、secOf、todayStr、fmt、esc、notify、openOv 与 $；调用 73-review-prompts.js 的 rshCollectAuditData / rshCopyText / buildReviewPromptText。
+ * [OUTPUT]: 提供 5 套分场景复盘分享卡片（经营全览 / 工程与 AI / 内容增长 / 年度里程碑 / 对内体检）、防误发保护与 HTML/PNG/Markdown 导出。
+ * [POS]: 复盘主屏「导出分享页」弹窗的核心渲染与导出模块，严格与 73-review-prompts.js 分离职责。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+const RSH_PRIVATE_RE=/私有|内部|对账|税务|报税|私密|薪资|银行卡|密码|密钥/;
+const RSH_SCENES={
+  overview:{
+    label:"经营全览",kicker:"经营节奏",sub:"仅含可公开分享的节奏与产出",
+    order:["money","posts","reviews","focus","codex","gsc","projects","sites"],
+    defaults:{showMetrics:true,showConcept:true,showReviews:true,showProjects:true,showPosts:true,showInfra:true,showAnchor:true}
+  },
+  engineering:{
+    label:"工程与 AI",kicker:"工程与 AI 战绩",sub:"聚焦 Codex 用量、实战排障、站群与搜索增长，不含账本与客户",
+    order:["codex","reviews","sites","gsc","words","projects"],
+    defaults:{hideMoney:true,maskNames:true,publicOnly:true,showMetrics:true,showConcept:false,showReviews:true,showProjects:false,showPosts:false,showInfra:true,showAnchor:true}
+  },
+  content:{
+    label:"内容增长",kicker:"内容与增长周报",sub:"聚焦本人跨平台发文、独立博客与搜索曝光，不含账本与项目",
+    order:["posts","gsc","visitors","words","reviews"],
+    defaults:{hideMoney:true,maskNames:true,publicOnly:true,showMetrics:true,showConcept:true,showReviews:false,showProjects:false,showPosts:true,showInfra:true,showAnchor:true}
+  },
+  annual:{
+    label:"年度里程碑",kicker:"年度里程碑",sub:"汇总全年实战沉淀、跨平台输出、交付与 AI 协作刻度",
+    order:["reviews","posts","codex","money","projects","gsc","sites"],
+    defaults:{period:"year",showMetrics:true,showConcept:false,showReviews:true,showProjects:true,showPosts:true,showInfra:true,showAnchor:true}
+  },
+  audit:{
+    label:"对内体检",kicker:"内部自查 · 勿对外转发",sub:"汇总告警、输入/输出与数据断档，仅限本人自查",
+    internalOnly:true,
+    defaults:{}
+  }
+};
+const RSH_DEFAULT_STATE={
+  tab:"share",scene:"overview",period:"week",layout:"card",
+  hideMoney:true,maskNames:true,publicOnly:true,
+  showMetrics:true,showConcept:true,showReviews:true,showProjects:true,showPosts:true,showInfra:true,showAnchor:true,
+  summaryOverride:"",anchorOverride:"",promptTpl:"diagnose",promptMask:true
+};
+let rshCfg=Object.assign({},RSH_DEFAULT_STATE);
+
+function rshParseDay(s){
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||""));
+  return m?new Date(Number(m[1]),Number(m[2])-1,Number(m[3])):null;
+}
+function rshFmtDay(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function rshIsoWeek(date){
+  const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  d.setDate(d.getDate()+4-(d.getDay()||7));
+  return Math.ceil((((d-new Date(d.getFullYear(),0,1))/86400000)+1)/7);
+}
+function rshRangeWindow(period){
+  const endStr=todayStr(), end=rshParseDay(endStr)||new Date();
+  const start=new Date(end.getFullYear(),end.getMonth(),end.getDate());
+  let label;
+  if(period==="d30"){start.setDate(start.getDate()-29);label="近 30 天复盘";}
+  else if(period==="month"){start.setDate(1);label=`${end.getFullYear()} 年 ${end.getMonth()+1} 月复盘`;}
+  else if(period==="year"){start.setMonth(0,1);label=`${end.getFullYear()} 年度复盘`;}
+  else{start.setDate(start.getDate()-((start.getDay()+6)%7));label=`${end.getFullYear()} 第 ${rshIsoWeek(end)} 周复盘`;}
+  const s=rshFmtDay(start);
+  return {start:s,end:endStr,year:end.getFullYear(),label,range:`${s} 至 ${endStr}`};
+}
+/* 公平上期窗口：按本周期已过天数对齐（月末夹紧，避免 2 月/小月日期溢出） */
+function rshPrevWindow(period,win){
+  const s=rshParseDay(win.start)||new Date(), e=rshParseDay(win.end)||new Date();
+  let ps, pe;
+  if(period==="d30"){
+    pe=new Date(s.getFullYear(),s.getMonth(),s.getDate()-1);
+    ps=new Date(pe.getFullYear(),pe.getMonth(),pe.getDate()-29);
+  }else if(period==="month"){
+    const lastDayPrev=new Date(e.getFullYear(),e.getMonth(),0).getDate();
+    ps=new Date(e.getFullYear(),e.getMonth()-1,1);
+    pe=new Date(e.getFullYear(),e.getMonth()-1,Math.min(e.getDate(),lastDayPrev));
+  }else if(period==="year"){
+    const lastDayPrevY=new Date(e.getFullYear()-1,e.getMonth()+1,0).getDate();
+    ps=new Date(e.getFullYear()-1,0,1);
+    pe=new Date(e.getFullYear()-1,e.getMonth(),Math.min(e.getDate(),lastDayPrevY));
+  }else{
+    ps=new Date(s.getFullYear(),s.getMonth(),s.getDate()-7);
+    pe=new Date(e.getFullYear(),e.getMonth(),e.getDate()-7);
+  }
+  return {start:rshFmtDay(ps),end:rshFmtDay(pe)};
+}
+function rshDeltaText(cur,prev,isPct){
+  if(isPct){
+    if(!(prev>0)) return "";
+    const p=Math.round((cur-prev)/prev*100);
+    return p>0?`较上期 +${p}%`:p<0?`较上期 ${p}%`:"持平上期";
+  }
+  if(cur===0&&prev===0) return "";
+  if(prev===0) return "上期 0";
+  const d=cur-prev;
+  return d>0?`较上期 +${d}`:d<0?`较上期 ${d}`:"持平上期";
+}
+function rshBuildMaskMap(){
+  const pairs=[], seen=new Set();
+  ((state&&Array.isArray(state.clients))?state.clients:[]).forEach((c,idx)=>{
+    const nm=String(c&&c.name||"").trim();
+    if(nm.length>=2&&!seen.has(nm)){seen.add(nm);pairs.push([nm,`客户 ${idx<26?String.fromCharCode(65+idx):idx+1}`]);}
+    const wx=String(c&&c.wechatId||"").trim();
+    if(wx.length>=3&&!seen.has(wx)){seen.add(wx);pairs.push([wx,"（已隐去联系 ID）"]);}
+  });
+  return pairs.sort((a,b)=>b[0].length-a[0].length);
+}
+function rshMaskText(text,maskNames){
+  let out=String(text??"");
+  if(!maskNames) return out;
+  rshBuildMaskMap().forEach(([raw,rep])=>{out=out.split(raw).join(rep);});
+  return out;
+}
+function rshStripMoney(text){
+  return String(text??"").replace(/[¥￥]\s*[\d,.]+/g,"（金额已隐去）");
+}
+function rshTrimTitle(text,maxLen){
+  let s=String(text||"").replace(/\s+/g," ").trim();
+  return s.length<=maxLen?s:s.slice(0,maxLen).replace(/[（(【\[,，、:：\-—·\s]+$/,"")+"…";
+}
+function rshReadAnchor(){
+  if(String(rshCfg.anchorOverride||"").trim()) return String(rshCfg.anchorOverride).trim();
+  try{
+    const saved=JSON.parse(localStorage.getItem("wb_tomorrow_first")||"null");
+    if(saved&&saved.text) return String(saved.text).trim();
+  }catch(e){}
+  return "";
+}
+function rshFmtTokens(n){
+  const v=Number(n)||0;
+  if(v>=1e8) return `${(v/1e8).toFixed(1)} 亿`;
+  if(v>=1e4) return `${(v/1e4).toFixed(1)} 万`;
+  return v.toLocaleString("en-US");
+}
+function buildReviewShareModel(overrides){
+  const cfg=Object.assign({},rshCfg,overrides||{});
+  const sceneId=RSH_SCENES[cfg.scene]?cfg.scene:"overview";
+  const sc=RSH_SCENES[sceneId];
+  const win=rshRangeWindow(cfg.period);
+  const prevWin=rshPrevWindow(cfg.period,win);
+  const inWin=dt=>{const d=String(dt||"").slice(0,10);return !!d&&d>=win.start&&d<=win.end;};
+  const inPrev=dt=>{const d=String(dt||"").slice(0,10);return !!d&&d>=prevWin.start&&d<=prevWin.end;};
+  const safe=txt=>{
+    let v=rshMaskText(txt,cfg.maskNames);
+    return cfg.hideMoney?rshStripMoney(v):v;
+  };
+  const earnings=((state&&state.earnings)||[]).filter(e=>e&&inWin(e.date));
+  const net=earnings.reduce((acc,e)=>acc+(Number(e.amount)||0),0);
+  const prevNet=((state&&state.earnings)||[]).filter(e=>e&&inPrev(e.date)).reduce((acc,e)=>acc+(Number(e.amount)||0),0);
+  const goal=Number(state&&state.monthlyGoal)||0;
+  const focusList=((state&&state.focusSessions)||[]).filter(s=>s&&s.status==="completed"&&inWin(s.date));
+  const focusMin=focusList.reduce((acc,s)=>acc+Math.round((Number(s.elapsedSeconds)||0)/60),0);
+  const focusTxt=focusMin>=60?`${(focusMin/60).toFixed(1)} 小时`:`${focusMin} 分钟`;
+
+  /* 项目严格只认真实业务完成日期 doneDate / sprintEnd，杜绝 updatedAt 污染 */
+  const allProjs=(state&&Array.isArray(state.projects))?state.projects:[];
+  const doneInWin=allProjs.filter(p=>p&&p.status==="已完成"&&inWin(p.doneDate||p.sprintEnd))
+    .sort((a,b)=>String(b.doneDate||b.sprintEnd||"").localeCompare(String(a.doneDate||a.sprintEnd||"")));
+  const prevDoneN=allProjs.filter(p=>p&&p.status==="已完成"&&inPrev(p.doneDate||p.sprintEnd)).length;
+  const activeProjs=allProjs.filter(p=>p&&p.status==="进行中");
+  const isDoneView=doneInWin.length>0;
+  const projectsTitle=isDoneView?"周期交付项目":"当前推进中项目";
+  const projects=(isDoneView?doneInWin:activeProjs)
+    .filter(p=>!cfg.publicOnly||!RSH_PRIVATE_RE.test(`${p.name||""} ${p.note||""}`))
+    .slice(0,sceneId==="annual"?6:5)
+    .map(p=>({name:rshTrimTitle(safe(p.name||"未命名项目"),26),tag:isDoneView?(String(p.doneDate||p.sprintEnd||"").slice(5,10)||"已完成"):(p.status||"进行中")}));
+
+  /* Obsidian 复盘沉淀 */
+  const rvSec=(typeof secOf==="function")?secOf("review"):null;
+  const rvAll=(rvSec&&Array.isArray(rvSec.items))?rvSec.items:[];
+  const d30=rshParseDay(win.end)||new Date(); d30.setDate(d30.getDate()-30);
+  const rvSorted=rvAll.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  const rvInWin=rvSorted.filter(it=>inWin(it.date));
+  const prevRvN=rvSorted.filter(it=>inPrev(it.date)).length;
+  const rvPick=(rvInWin.length?rvInWin:rvSorted.filter(it=>String(it.date||"").slice(0,10)>=rshFmtDay(d30))).slice(0,sceneId==="annual"?5:4);
+  const reviews=rvPick.map(it=>({
+    name:rshTrimTitle(safe(String(it.title||"未命名复盘").replace(/^调试经验[-—\s]*/,"")),26),
+    tag:[it.productType||it.type||"复盘",String(it.date||"").slice(5,10)].filter(Boolean).join(" · ")
+  }));
+
+  /* 跨平台本人内容发布（严格过滤知识星球 authorMine === true） */
+  const postPool=((social&&Array.isArray(social.posts))?social.posts:[])
+    .filter(p=>p&&!(p.platform==="知识星球"&&p.authorMine!==true));
+  const mergedWinPosts=postPool.filter(p=>inWin(p.publishedAt||p.date));
+  const prevPostsN=postPool.filter(p=>inPrev(p.publishedAt||p.date)).length;
+  const wp=(typeof webPresence!=="undefined"&&webPresence)?webPresence:null;
+  const blogLatest=wp&&wp.blog&&wp.blog.latest;
+  if(blogLatest&&blogLatest.title&&inWin(blogLatest.publishedAt)&&!mergedWinPosts.some(p=>String(p.title||"").includes(blogLatest.title))){
+    mergedWinPosts.push({title:blogLatest.title,platform:"独立博客",publishedAt:blogLatest.publishedAt,metrics:{}});
+  }
+  const pfCounts={};
+  mergedWinPosts.forEach(p=>{const pf=p.platform||"其他";pfCounts[pf]=(pfCounts[pf]||0)+1;});
+  const pfSummary=Object.entries(pfCounts).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>`${k} ${v}`).join(" · ");
+  const rankedPosts=(mergedWinPosts.length?mergedWinPosts:postPool.slice(0,8)).slice().sort((a,b)=>{
+    const sa=(Number(a?.metrics?.reads)||0)+(Number(a?.metrics?.likes)||0)*20;
+    const sb=(Number(b?.metrics?.reads)||0)+(Number(b?.metrics?.likes)||0)*20;
+    return sb!==sa?sb-sa:String(b.publishedAt||b.date||"").localeCompare(String(a.publishedAt||a.date||""));
+  });
+  const posts=rankedPosts.slice(0,sceneId==="content"?4:3).map(p=>{
+    const reads=p?.metrics?.reads, mmdd=String(p.publishedAt||p.date||"").slice(5,10);
+    return {title:rshTrimTitle(safe(p.title||p.excerpt||"未命名内容"),24),meta:`${p.platform||"平台"} · ${(typeof reads==="number"&&reads>=10)?`${reads.toLocaleString("en-US")} 读`:(mmdd||"已发布")}`};
+  });
+
+  /* 站群 / GSC / 博客 PV / Codex 周期增量 / 新词雷达 */
+  const sites=(wp&&Array.isArray(wp.sites))?wp.sites:[];
+  const sitesOk=sites.filter(s=>s&&s.state==="ok").length;
+  const gscSites=(wp&&wp.search&&Array.isArray(wp.search.sites))?wp.search.sites:[];
+  const gscImp=gscSites.reduce((acc,s)=>acc+(Number(s.impressions)||0),0);
+  const gscClicks=gscSites.reduce((acc,s)=>acc+(Number(s.clicks)||0),0);
+  const gscDelta=gscSites[0]&&typeof gscSites[0].deltaImpressions==="number"?Math.round(gscSites[0].deltaImpressions*100):null;
+  const visitors7=Number(wp&&wp.visitors&&wp.visitors.last7Pageviews)||0;
+  const codex=(wp&&wp.aiUsage&&wp.aiUsage.codex&&wp.aiUsage.codex.totalTokens)?wp.aiUsage.codex:null;
+  const codexCachePct=(codex&&codex.totals&&codex.totals.input_tokens)?Math.round((codex.totals.cached_input_tokens||0)/codex.totals.input_tokens*100):null;
+  const bKey={week:"week",d30:"last30d",month:"month",year:"year"}[cfg.period]||"week";
+  const cp=(codex&&codex.periods&&codex.periods[bKey]&&codex.periods[bKey].tokens>0)?codex.periods[bKey]:null;
+  const codexVal=cp?rshFmtTokens(cp.tokens):(codex?rshFmtTokens(codex.totalTokens):"");
+  const codexSub=cp?`周期 ${cp.sessions||0} 会话`+(cp.cache_hit_pct!=null?` · 缓存 ${cp.cache_hit_pct}%`:""):(codex?`累计 ${codex.sessions||0} 会话`+(codexCachePct!==null?` · 缓存 ${codexCachePct}%`:""):"");
+  const wordsN=(wp&&wp.words&&wp.words.latestWeek&&Array.isArray(wp.words.latestWeek.words))?wp.words.latestWeek.words.length:0;
+
+  const infra=[];
+  if(sites.length) infra.push({k:"站群在线",v:`${sitesOk} / ${sites.length} 站正常`});
+  if(gscImp>0) infra.push({k:"GSC 28 天",v:`${gscImp.toLocaleString("en-US")} 曝光 · ${gscClicks} 点击${gscDelta!==null?` (${gscDelta>=0?"+":""}${gscDelta}%)`:""}`});
+  if(visitors7>0) infra.push({k:"博客 7 日访问",v:`${visitors7.toLocaleString("en-US")} PV`});
+  if(codex) infra.push({k:cp?"AI 协作（Codex 当期）":"AI 协作（Codex 累计）",v:`${codexVal} · ${codexSub}`});
+  if(wordsN>0) infra.push({k:"本周新词雷达",v:`收录 ${wordsN} 个新词`});
+
+  /* 指标候选池（按场景 order 优先排列，公开场景绝不塞零值占位，附公平环比趋势） */
+  const withDelta=(base,cur,prev,isPct)=>{
+    const dt=rshDeltaText(cur,prev,isPct);
+    return dt?`${base} · ${dt}`:base;
+  };
+  const pct=((cfg.period==="month"||cfg.period==="d30")&&goal>0)?Math.min(999,Math.round(Math.max(0,net)/goal*100)):null;
+  const pool={
+    money:earnings.length>0?{label:cfg.hideMoney?(pct!==null?"月度达成":"记账节奏"):"净收益",val:cfg.hideMoney?(pct!==null?`目标 ${pct}%`:`记录 ${earnings.length} 笔`):fmt(net),sub:withDelta(cfg.hideMoney?(pct!==null?"按月目标折算":`周期 ${earnings.length} 笔`):`共 ${earnings.length} 笔`,net,prevNet,true)}:null,
+    posts:mergedWinPosts.length>0?{label:"内容发布",val:`${mergedWinPosts.length} 篇`,sub:withDelta(pfSummary||"跨平台同步",mergedWinPosts.length,prevPostsN,false)}:null,
+    reviews:rvInWin.length>0?{label:"复盘沉淀",val:`${rvInWin.length} 篇`,sub:withDelta(`累计 ${rvAll.length} 篇`,rvInWin.length,prevRvN,false)}:null,
+    focus:focusMin>0?{label:"深度专注",val:focusTxt,sub:`${focusList.length} 次完成`}:null,
+    codex:codex?{label:cp?"AI 协作（当期）":"AI 协作（累计）",val:codexVal,sub:codexSub}:null,
+    gsc:gscImp>0?{label:"搜索曝光",val:gscImp.toLocaleString("en-US"),sub:`28 天 ${gscClicks} 点击`}:null,
+    visitors:visitors7>0?{label:"博客 7 日访问",val:`${visitors7} PV`,sub:"独立站点"}:null,
+    words:wordsN>0?{label:"本周新词",val:`${wordsN} 词`,sub:"信息雷达"}:null,
+    projects:(doneInWin.length>0||activeProjs.length>0)?{label:doneInWin.length>0?"周期交付":"推进项目",val:`${doneInWin.length>0?doneInWin.length:activeProjs.length} 项`,sub:doneInWin.length>0?withDelta(`进行中 ${activeProjs.length} 个`,doneInWin.length,prevDoneN,false):"保持推进"}:null,
+    sites:sites.length>0?{label:"站群在线",val:`${sitesOk}/${sites.length} 站`,sub:visitors7>0?`博客 7 日 ${visitors7} PV`:"运行稳定"}:null
+  };
+  const order=sc.order||["money","posts","reviews","focus","codex","gsc","projects","sites"];
+  const metrics=order.map(k=>pool[k]).filter(Boolean).slice(0,cfg.layout==="wide"?4:3);
+  if(!metrics.length) metrics.push({label:"复盘沉淀",val:`${rvAll.length} 篇`,sub:"持续累积"});
+
+  const sceneTitle=sceneId==="annual"?`${win.year} 年度经营与创造里程碑`:sceneId==="audit"?`${win.label} · 对内体检`:sceneId==="engineering"?`${win.label} · 工程与 AI`:sceneId==="content"?`${win.label} · 内容与增长`:win.label;
+  const rawConcept=(!guest&&typeof secOf==="function")?rvSec?.weeklyConcept:null;
+  const concept=(rawConcept&&rawConcept.name&&rawConcept.definition)?{title:safe(rawConcept.name),body:safe(rawConcept.definition)}:null;
+  const baseModel={
+    cfg,sceneId,scene:sc,sceneKicker:sc.kicker,sceneTitle,sceneSub:sc.sub,
+    win,metrics,projectsTitle,projects,reviews,posts,infra,concept,
+    summary:safe(String(cfg.summaryOverride||"").trim()),anchor:safe(rshReadAnchor()),
+    counts:{earnings:earnings.length,focusMin,focusN:focusList.length,done:doneInWin.length,active:activeProjs.length,posts:mergedWinPosts.length,reviews:rvInWin.length,reviewsTotal:rvAll.length},
+    audit:null,netExact:net,goalExact:goal
+  };
+  /* 铁律：仅 audit 场景挂载对内体检数据，四个公开场景绝对不读取告警与断档 */
+  if(sc.internalOnly&&typeof rshCollectAuditData==="function"){
+    baseModel.audit=rshCollectAuditData(baseModel);
+    baseModel.metrics=baseModel.audit.metrics;
+  }
+  return baseModel;
+}
+function buildReviewShareInnerHtml(m){
+  const c=m.cfg;
+  const head=`<div class="rsh-sheet-head">`+
+    `<div class="rsh-kicker">${esc(m.sceneKicker)} · ${esc(m.win.range)}${!m.scene.internalOnly&&c.maskNames?" · 脱敏版":""}</div>`+
+    `<h3 class="rsh-sheet-title">${esc(m.sceneTitle)}</h3>`+
+    `<p class="rsh-sheet-sub">${esc(m.scene.internalOnly?m.sceneSub:(c.publicOnly?m.sceneSub:"含内部推进项，对外发布前请核对"))}</p>`+
+    (m.summary?`<p class="rsh-summary">${esc(m.summary)}</p>`:"")+`</div>`;
+  const parts=[head];
+  if(m.scene.internalOnly&&m.audit){
+    parts.push(`<div class="rsh-metrics">`+m.audit.metrics.map(x=>`<div><div class="rsh-m-label">${esc(x.label)}</div><div class="rsh-m-val${x.warn?" rsh-audit-warn":""}">${esc(x.val)}</div><div class="rsh-m-sub">${esc(x.sub)}</div></div>`).join("")+`</div>`);
+    if(m.audit.alerts.length) parts.push(`<div class="rsh-sec"><div class="rsh-sec-h">站群告警明细</div><ul class="rsh-list">`+m.audit.alerts.map(a=>`<li class="rsh-audit-warn"><span>${esc(a.title)}</span><span class="rsh-meta">${esc(a.detail)}</span></li>`).join("")+`</ul></div>`);
+    if(m.audit.gaps.length) parts.push(`<div class="rsh-sec"><div class="rsh-sec-h">数据断档与推进体检</div><ul class="rsh-list">`+m.audit.gaps.map(g=>`<li><span>${esc(g)}</span><span class="rsh-meta">待处理</span></li>`).join("")+`</ul></div>`);
+    if(m.audit.ioLine) parts.push(`<div class="rsh-sec"><div class="rsh-sec-h">输入 / 输出对照</div><p class="rsh-prose">${esc(m.audit.ioLine)}</p></div>`);
+    if(m.audit.wxPending>0) parts.push(`<div class="rsh-sec"><div class="rsh-sec-h">微信协同状态</div><p class="rsh-prose">当前 ${m.audit.wxPending} 条待回应（已隐去群名与原文）。</p></div>`);
+    parts.push(`<div class="rsh-sheet-foot"><span class="rsh-brand">lingyi.tools 出品</span><span class="rsh-audit-warn">内部自查 · 勿对外转发</span></div>`);
+    return parts.join("");
+  }
+  if(c.showMetrics&&m.metrics.length) parts.push(`<div class="rsh-metrics">`+m.metrics.map(x=>`<div><div class="rsh-m-label">${esc(x.label)}</div><div class="rsh-m-val">${esc(x.val)}</div><div class="rsh-m-sub">${esc(x.sub)}</div></div>`).join("")+`</div>`);
+  if(c.showConcept&&m.concept) parts.push(`<div class="rsh-sec"><div class="rsh-sec-h">本周一个概念</div><p class="rsh-prose"><strong>「${esc(m.concept.title)}」</strong>${esc(m.concept.body)}</p></div>`);
+  if(c.showReviews&&m.reviews.length) parts.push(`<div class="rsh-sec"><div class="rsh-sec-h">经验与复盘沉淀</div><ul class="rsh-list">`+m.reviews.map(r=>`<li><span>${esc(r.name)}</span><span class="rsh-meta">${esc(r.tag)}</span></li>`).join("")+`</ul></div>`);
+  if(c.showProjects&&m.projects.length) parts.push(`<div class="rsh-sec"><div class="rsh-sec-h">${esc(m.projectsTitle)}</div><ul class="rsh-list">`+m.projects.map(p=>`<li><span>${esc(p.name)}</span><span class="rsh-meta">${esc(p.tag)}</span></li>`).join("")+`</ul></div>`);
+  if(c.showPosts&&m.posts.length) parts.push(`<div class="rsh-sec"><div class="rsh-sec-h">内容发布精选</div><ul class="rsh-list">`+m.posts.map(p=>`<li><span>${esc(p.title)}</span><span class="rsh-meta">${esc(p.meta)}</span></li>`).join("")+`</ul></div>`);
+  if(c.showInfra&&m.infra.length) parts.push(`<div class="rsh-sec"><div class="rsh-sec-h">站群与 AI 协作</div><div class="rsh-infra">`+m.infra.map(it=>`<div class="rsh-infra-item"><span class="rsh-infra-k">${esc(it.k)}</span><span class="rsh-infra-v">${esc(it.v)}</span></div>`).join("")+`</div></div>`);
+  if(c.showAnchor&&m.anchor) parts.push(`<div class="rsh-sec"><div class="rsh-sec-h">下阶段首要锚点</div><p class="rsh-anchor-txt">${esc(m.anchor)}</p></div>`);
+  parts.push(`<div class="rsh-sheet-foot"><span class="rsh-brand">lingyi.tools 出品</span><span>${c.hideMoney?"已隐去具体金额":"含金额明细"}</span></div>`);
+  return parts.join("");
+}
+function buildReviewStandaloneHtml(overrides){
+  const m=buildReviewShareModel(overrides), maxW=m.cfg.layout==="wide"?"760px":"460px";
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`+
+    `<title>${esc(m.sceneTitle)}</title><style>`+
+    `:root{--fs-xs:12px;--fs-sm:13px;--fs-base:15px;--fs-lg:16px;--fs-xl:20px}`+
+    `body{margin:0;background:#f7f4ef;color:#1b2330;font:var(--fs-base)/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums;padding:36px 16px}`+
+    `.rsh-sheet{max-width:${maxW};margin:0 auto;background:#fff;border:1px solid #e5dfd7;border-radius:10px;padding:28px 26px}`+
+    `.rsh-sheet-head{padding-bottom:14px;border-bottom:1px solid #e5dfd7;margin-bottom:14px}`+
+    `.rsh-kicker{font-size:var(--fs-xs);color:#5c6675;letter-spacing:.05em;margin-bottom:4px}`+
+    `.rsh-sheet-title{margin:0;font-size:var(--fs-xl);font-weight:700}.rsh-sheet-sub{margin:4px 0 0;font-size:var(--fs-xs);color:#5c6675}`+
+    `.rsh-summary{margin:8px 0 0;padding:8px 10px;border-left:2px solid #1b2330;background:#f7f4ef;font-size:var(--fs-sm);line-height:1.55}`+
+    `.rsh-metrics{display:grid;grid-template-columns:repeat(${m.metrics.length},minmax(0,1fr));gap:10px;padding:10px 0 14px;border-bottom:1px solid #e5dfd7}`+
+    `.rsh-m-label{font-size:var(--fs-xs);color:#5c6675}.rsh-m-val{font-size:var(--fs-lg);font-weight:700;margin-top:2px}.rsh-m-sub{font-size:var(--fs-xs);color:#7d8695;margin-top:2px}`+
+    `.rsh-sec{padding:12px 0;border-bottom:1px solid #e5dfd7}.rsh-sec-h{font-size:var(--fs-xs);color:#5c6675;font-weight:600;margin:0 0 6px}`+
+    `.rsh-list{margin:0;padding:0;list-style:none}.rsh-list li{display:flex;justify-content:space-between;gap:10px;font-size:var(--fs-sm);padding:4px 0}`+
+    `.rsh-meta{color:#5c6675;font-size:var(--fs-xs);white-space:nowrap}.rsh-prose{margin:0;font-size:var(--fs-sm);line-height:1.6}`+
+    `.rsh-infra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding-top:2px}.rsh-infra-item{display:flex;flex-direction:column;gap:2px}`+
+    `.rsh-infra-k{font-size:var(--fs-xs);color:#5c6675}.rsh-infra-v{font-size:var(--fs-sm);font-weight:600}.rsh-audit-warn{color:#a15c00}`+
+    `.rsh-anchor-txt{margin:0;font-size:var(--fs-base);font-weight:600}.rsh-sheet-foot{margin-top:14px;padding-top:10px;border-top:1px solid #e5dfd7;display:flex;justify-content:space-between;font-size:var(--fs-xs);color:#5c6675}`+
+    `.rsh-brand{font-family:Georgia,serif;font-style:italic;color:#1b2330}</style></head><body><article class="rsh-sheet">${buildReviewShareInnerHtml(m)}</article></body></html>`;
+}
+function rshWrapLines(ctx,text,maxW){
+  const out=[];let line="";
+  for(const ch of String(text||"")){
+    if(ctx.measureText(line+ch).width>maxW&&line){out.push(line);line=ch;}else line+=ch;
+  }
+  if(line) out.push(line);
+  return out;
+}
+function rshRenderCanvas(overrides){
+  const m=buildReviewShareModel(overrides), c=m.cfg;
+  const W=c.layout==="wide"?1080:750, P=c.layout==="wide"?64:52, cw=W-P*2, dpr=2;
+  const tmp=document.createElement("canvas"), mc=tmp.getContext("2d");
+  const fnt=sz=>`400 ${sz}px -apple-system,"PingFang SC",sans-serif`;
+  let h=168;
+  if(m.summary){mc.font=fnt(15);h+=rshWrapLines(mc,m.summary,cw-20).length*24+24;}
+  if(c.showMetrics&&m.metrics.length) h+=112;
+  if(!m.scene.internalOnly){
+    if(c.showConcept&&m.concept){mc.font=fnt(17);h+=52+rshWrapLines(mc,`「${m.concept.title}」${m.concept.body}`,cw).length*27+16;}
+    if(c.showReviews&&m.reviews.length) h+=50+m.reviews.length*34+16;
+    if(c.showProjects&&m.projects.length) h+=50+m.projects.length*34+16;
+    if(c.showPosts&&m.posts.length) h+=50+m.posts.length*34+16;
+    if(c.showInfra&&m.infra.length) h+=52+Math.ceil(m.infra.length/2)*50+16;
+    if(c.showAnchor&&m.anchor){mc.font=`600 18px -apple-system,"PingFang SC",sans-serif`;h+=50+rshWrapLines(mc,m.anchor,cw).length*28+14;}
+  }else if(m.audit){
+    if(m.audit.alerts.length) h+=50+m.audit.alerts.length*34+16;
+    if(m.audit.gaps.length) h+=50+m.audit.gaps.length*34+16;
+  }
+  h+=86;
+  const cv=document.createElement("canvas"); cv.width=W*dpr; cv.height=h*dpr;
+  const ctx=cv.getContext("2d"); ctx.scale(dpr,dpr);
+  ctx.fillStyle="#f7f4ef"; ctx.fillRect(0,0,W,h);
+  ctx.fillStyle="#ffffff"; ctx.fillRect(28,28,W-56,h-56);
+  ctx.strokeStyle="#e5dfd7"; ctx.lineWidth=1; ctx.strokeRect(28.5,28.5,W-57,h-57);
+  let y=72;
+  const rule=()=>{ctx.strokeStyle="#e5dfd7";ctx.beginPath();ctx.moveTo(P,y);ctx.lineTo(W-P,y);ctx.stroke();};
+  ctx.fillStyle="#5c6675"; ctx.font=fnt(13); ctx.fillText(`${m.sceneKicker} · ${m.win.range}${!m.scene.internalOnly&&c.maskNames?" · 脱敏版":""}`,P,y); y+=36;
+  ctx.fillStyle="#1b2330"; ctx.font=`700 28px -apple-system,"PingFang SC",sans-serif`; ctx.fillText(m.sceneTitle,P,y); y+=26;
+  ctx.fillStyle="#5c6675"; ctx.font=fnt(14); ctx.fillText(m.scene.internalOnly?m.sceneSub:(c.publicOnly?m.sceneSub:"含内部推进项，对外发布前请核对"),P,y);
+  if(m.summary){
+    y+=16; ctx.font=fnt(15);
+    const sLines=rshWrapLines(ctx,m.summary,cw-20), sh=sLines.length*24+16;
+    ctx.fillStyle="#f7f4ef"; ctx.fillRect(P,y,cw,sh); ctx.fillStyle="#1b2330"; ctx.fillRect(P,y,3,sh);
+    let sy=y+24; sLines.forEach(ln=>{ctx.fillText(ln,P+14,sy);sy+=24;}); y+=sh+4;
+  }
+  y+=20; rule();
+  if((c.showMetrics||m.scene.internalOnly)&&m.metrics.length){
+    y+=32; const colW=cw/m.metrics.length;
+    m.metrics.forEach((x,i)=>{
+      const cx=P+i*colW;
+      ctx.fillStyle="#5c6675"; ctx.font=fnt(13); ctx.fillText(x.label,cx,y);
+      ctx.fillStyle=x.warn?"#a15c00":"#1b2330"; ctx.font=`700 24px -apple-system,"PingFang SC",sans-serif`; ctx.fillText(x.val,cx,y+32);
+      ctx.fillStyle="#7d8695"; ctx.font=fnt(12); ctx.fillText(x.sub,cx,y+54);
+    });
+    y+=76; rule();
+  }
+  const drawList=(title,items,valKey,color)=>{
+    y+=30; ctx.fillStyle="#5c6675"; ctx.font=`600 13px -apple-system,"PingFang SC",sans-serif`; ctx.fillText(title,P,y); y+=28;
+    items.forEach(it=>{
+      const txt=typeof it==="string"?it:(it.name||it.title);
+      ctx.fillStyle=color||"#1b2330"; ctx.font=fnt(16); ctx.fillText(txt,P,y);
+      if(typeof it!=="string"){ctx.fillStyle="#5c6675";ctx.font=fnt(13);const rTxt=it[valKey];ctx.fillText(rTxt,W-P-ctx.measureText(rTxt).width,y);}
+      y+=34;
+    });
+    y+=8; rule();
+  };
+  if(!m.scene.internalOnly){
+    if(c.showConcept&&m.concept){
+      y+=30; ctx.fillStyle="#5c6675"; ctx.font=`600 13px -apple-system,"PingFang SC",sans-serif`; ctx.fillText("本周一个概念",P,y); y+=26;
+      ctx.fillStyle="#1b2330"; ctx.font=fnt(17); rshWrapLines(ctx,`「${m.concept.title}」${m.concept.body}`,cw).forEach(ln=>{ctx.fillText(ln,P,y);y+=27;});
+      y+=12; rule();
+    }
+    if(c.showReviews&&m.reviews.length) drawList("经验与复盘沉淀",m.reviews,"tag");
+    if(c.showProjects&&m.projects.length) drawList(m.projectsTitle,m.projects,"tag");
+    if(c.showPosts&&m.posts.length) drawList("内容发布精选",m.posts,"meta");
+    if(c.showInfra&&m.infra.length){
+      y+=30; ctx.fillStyle="#5c6675"; ctx.font=`600 13px -apple-system,"PingFang SC",sans-serif`; ctx.fillText("站群与 AI 协作",P,y); y+=26;
+      const half=cw/2;
+      m.infra.forEach((it,idx)=>{const ix=P+(idx%2)*half,iy=y+Math.floor(idx/2)*50;ctx.fillStyle="#5c6675";ctx.font=fnt(12);ctx.fillText(it.k,ix,iy);ctx.fillStyle="#1b2330";ctx.font=`600 14px -apple-system,"PingFang SC",sans-serif`;ctx.fillText(it.v,ix,iy+21);});
+      y+=Math.ceil(m.infra.length/2)*50+4; rule();
+    }
+    if(c.showAnchor&&m.anchor){
+      y+=30; ctx.fillStyle="#5c6675"; ctx.font=`600 13px -apple-system,"PingFang SC",sans-serif`; ctx.fillText("下阶段首要锚点",P,y); y+=28;
+      ctx.fillStyle="#1b2330"; ctx.font=`600 18px -apple-system,"PingFang SC",sans-serif`; rshWrapLines(ctx,m.anchor,cw).forEach(ln=>{ctx.fillText(ln,P,y);y+=28;});
+    }
+  }else if(m.audit){
+    if(m.audit.alerts.length) drawList("站群告警明细",m.audit.alerts,"detail","#a15c00");
+    if(m.audit.gaps.length) drawList("数据断档与推进体检",m.audit.gaps,"");
+  }
+  y=h-50;
+  ctx.fillStyle="#1b2330"; ctx.font=`italic 14px Georgia,serif`; ctx.fillText("lingyi.tools 出品",P,y);
+  const footR=m.scene.internalOnly?"内部自查 · 勿外发":(c.hideMoney?"已隐去具体金额":"含金额明细");
+  ctx.fillStyle=m.scene.internalOnly?"#a15c00":"#5c6675"; ctx.font=fnt(12); ctx.fillText(footR,W-P-ctx.measureText(footR).width,y);
+  return cv;
+}
+function renderReviewSharePng(overrides){ return rshRenderCanvas(overrides).toDataURL("image/png"); }
+async function copyReviewSharePng(){
+  if(RSH_SCENES[rshCfg.scene]?.internalOnly){notify("对内自查视图已锁定公开导出。","warn");return;}
+  try{
+    const cv=rshRenderCanvas();
+    const blob=await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("生成图片失败")),"image/png"));
+    if(navigator.clipboard&&navigator.clipboard.write&&typeof ClipboardItem!=="undefined"){
+      await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);
+      notify("已复制高清卡片图片，可直接粘贴","ok");
+      return;
+    }
+    downloadReviewSharePng();
+    notify("当前浏览器不支持直贴图片，已改为下载 PNG","info");
+  }catch(e){
+    downloadReviewSharePng();
+    notify("剪贴板写入受限，已改为下载 PNG","info");
+  }
+}
+function buildReviewShareMarkdown(overrides){
+  const m=buildReviewShareModel(overrides), c=m.cfg;
+  const lines=[`# ${m.sceneTitle}`,`> ${m.sceneKicker} · ${m.win.range}${!m.scene.internalOnly&&c.maskNames?" · 已脱敏":""}`,""];
+  if(m.summary) lines.push(m.summary,"");
+  if(m.scene.internalOnly&&m.audit){
+    lines.push("## 体检总览",...m.audit.metrics.map(x=>`- ${x.label}：${x.val}（${x.sub}）`),"");
+    if(m.audit.alerts.length) lines.push("## 站群告警明细",...m.audit.alerts.map(a=>`- ${a.title}（${a.detail}）`),"");
+    if(m.audit.gaps.length) lines.push("## 数据断档与推进体检",...m.audit.gaps.map(g=>`- ${g}`),"");
+    if(m.audit.ioLine) lines.push("## 输入 / 输出对照",m.audit.ioLine,"");
+    if(m.audit.wxPending>0) lines.push("## 微信协同状态",`当前 ${m.audit.wxPending} 条待回应（已隐去群名与原文）。`,"");
+    lines.push("---","内部自查 · 勿对外转发"); return lines.join("\n");
+  }
+  if(c.showMetrics&&m.metrics.length) lines.push("## 核心节奏",...m.metrics.map(x=>`- ${x.label}：${x.val}（${x.sub}）`),"");
+  if(c.showConcept&&m.concept) lines.push("## 本周一个概念",`「${m.concept.title}」${m.concept.body}`,"");
+  if(c.showReviews&&m.reviews.length) lines.push("## 经验与复盘沉淀",...m.reviews.map(r=>`- ${r.name}（${r.tag}）`),"");
+  if(c.showProjects&&m.projects.length) lines.push(`## ${m.projectsTitle}`,...m.projects.map(p=>`- ${p.name}（${p.tag}）`),"");
+  if(c.showPosts&&m.posts.length) lines.push("## 内容发布精选",...m.posts.map(p=>`- ${p.title}（${p.meta}）`),"");
+  if(c.showInfra&&m.infra.length) lines.push("## 站群与 AI 协作",...m.infra.map(it=>`- ${it.k}：${it.v}`),"");
+  if(c.showAnchor&&m.anchor) lines.push("## 下阶段首要锚点",m.anchor,"");
+  lines.push("---","lingyi.tools 出品"); return lines.join("\n");
+}
+function downloadReviewShareHtml(){
+  if(RSH_SCENES[rshCfg.scene]?.internalOnly){notify("对内自查视图已锁定公开导出。","warn");return;}
+  const a=document.createElement("a"), url=URL.createObjectURL(new Blob([buildReviewStandaloneHtml()],{type:"text/html;charset=utf-8"}));
+  a.href=url; a.download=`review-${rshCfg.scene}-${rshCfg.period}.html`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500); notify("已导出独立离线 HTML","ok");
+}
+function downloadReviewSharePng(){
+  if(RSH_SCENES[rshCfg.scene]?.internalOnly){notify("对内自查视图已锁定公开导出。","warn");return;}
+  try{const a=document.createElement("a");a.href=renderReviewSharePng();a.download=`review-${rshCfg.scene}-${rshCfg.period}.png`;a.click();notify("已导出 2x 高清 PNG","ok");}
+  catch(e){notify("PNG 导出失败："+(e&&e.message||e),"warn");}
+}
+function copyReviewShareMarkdown(){ rshCopyText(buildReviewShareMarkdown(),RSH_SCENES[rshCfg.scene]?.internalOnly?"已复制对内自查 Markdown":"已复制复盘 Markdown"); }
+function openReviewShareModal(tab){ rshCfg.tab=(tab==="prompt")?"prompt":"share"; renderReviewShareModal(); openOv("reviewShareOv"); }
+function switchReviewShareTab(tab){ rshCfg.tab=(tab==="prompt")?"prompt":"share"; renderReviewShareModal(); }
+function setRshOpt(key,val){ rshCfg[key]=val; renderReviewShareModal(); }
+function setRshScene(sceneId){
+  const sc=RSH_SCENES[sceneId]; if(!sc) return;
+  rshCfg.scene=sceneId;
+  if(sc.defaults) Object.assign(rshCfg,sc.defaults);
+  renderReviewShareModal();
+}
+function renderReviewShareModal(){
+  const body=$("reviewShareBody"); if(!body) return;
+  $("rshTabShare")?.classList.toggle("on",rshCfg.tab==="share");
+  $("rshTabPrompt")?.classList.toggle("on",rshCfg.tab==="prompt");
+  if(rshCfg.tab==="prompt"){
+    const text=buildReviewPromptText(rshCfg.promptTpl,rshCfg.promptMask);
+    body.innerHTML=`<div class="rsh-prompt-bar"><div class="rsh-seg">`+
+      [["diagnose","深度诊断"],["leverage","3 件杠杆大事"],["zsxq","知识星球公开帖"]].map(([k,lb])=>
+        `<button type="button" class="btn${rshCfg.promptTpl===k?" on":""}" onclick="setRshOpt('promptTpl','${k}')">${lb}</button>`).join("")+
+      `</div><label class="rsh-check" for="rshOptPromptMask"><input id="rshOptPromptMask" type="checkbox"${rshCfg.promptMask?" checked":""} onchange="setRshOpt('promptMask',this.checked)"><span>隐去具体金额与客户名</span></label></div>`+
+      `<textarea class="rsh-textarea" id="rshPromptText" aria-label="复盘提示词内容">${esc(text)}</textarea>`+
+      `<div class="rsh-export-bar"><span class="rsh-hint">${rshCfg.promptMask?"已隐去具体金额、私有项目与客户真名，可直接贴给任意 AI。":"提醒：当前包含原始金额与客户名称。"}</span>`+
+      `<div class="rsh-btns"><button type="button" class="btn" onclick="renderReviewShareModal()">重置模板</button>`+
+      `<button type="button" class="btn primary" onclick="copyReviewPrompt()">复制提示词</button></div></div>`;
+    return;
+  }
+  const m=buildReviewShareModel(), isInternal=!!m.scene.internalOnly;
+  const safeN=[rshCfg.hideMoney,rshCfg.maskNames,rshCfg.publicOnly].filter(Boolean).length;
+  const sceneBar=`<div class="rsh-group"><span class="rsh-label">卡片场景</span><div class="rsh-seg">`+
+    Object.entries(RSH_SCENES).map(([k,s])=>`<button type="button" class="btn${rshCfg.scene===k?" on":""}" onclick="setRshScene('${k}')">${s.label}</button>`).join("")+`</div></div>`;
+  const periodBar=`<div class="rsh-group"><span class="rsh-label">复盘周期</span><div class="rsh-seg">`+
+    [["week","本周"],["d30","近 30 天"],["month","本月"],["year","今年累计"]].map(([k,lb])=>
+      `<button type="button" class="btn${rshCfg.period===k?" on":""}" onclick="setRshOpt('period','${k}')">${lb}</button>`).join("")+`</div></div>`;
+  const pubCtrls=isInternal
+    ? `<div class="rsh-group"><div class="rsh-audit-note">当前为「对内体检」视图：已锁定公开 HTML / PNG 导出，防止误发告警与内部状态。</div></div>`
+    : `<div class="rsh-group"><span class="rsh-label">隐私脱敏（默认全开）</span><div class="rsh-checks">`+
+        `<label class="rsh-check" for="rshOptHideMoney"><input id="rshOptHideMoney" type="checkbox"${rshCfg.hideMoney?" checked":""} onchange="setRshOpt('hideMoney',this.checked)"><span>隐藏具体金额<span class="rsh-check-hint">改显示目标达成或记录笔数</span></span></label>`+
+        `<label class="rsh-check" for="rshOptMaskNames"><input id="rshOptMaskNames" type="checkbox"${rshCfg.maskNames?" checked":""} onchange="setRshOpt('maskNames',this.checked)"><span>隐去客户名与 ID<span class="rsh-check-hint">替换为「客户 A」「客户 B」</span></span></label>`+
+        `<label class="rsh-check" for="rshOptPublicOnly"><input id="rshOptPublicOnly" type="checkbox"${rshCfg.publicOnly?" checked":""} onchange="setRshOpt('publicOnly',this.checked)"><span>过滤私有事项<span class="rsh-check-hint">隐藏内部、对账等私有条目</span></span></label></div></div>`+
+      `<div class="rsh-group"><span class="rsh-label">包含模块</span><div class="rsh-checks">`+
+        [["showMetrics","核心节奏指标"],["showConcept","本周一个概念"],["showReviews","经验与复盘沉淀"],["showProjects","项目交付与推进"],["showPosts","内容发布精选"],["showInfra","站群与 AI 协作"],["showAnchor","下阶段首要锚点"]].map(([k,lb])=>
+          `<label class="rsh-check" for="rshMod_${k}"><input id="rshMod_${k}" type="checkbox"${rshCfg[k]?" checked":""} onchange="setRshOpt('${k}',this.checked)"><span>${lb}</span></label>`).join("")+`</div></div>`+
+      `<div class="rsh-group"><span class="rsh-label">版式</span><div class="rsh-seg">`+
+        `<button type="button" class="btn${rshCfg.layout==="card"?" on":""}" onclick="setRshOpt('layout','card')">长图卡片</button>`+
+        `<button type="button" class="btn${rshCfg.layout==="wide"?" on":""}" onclick="setRshOpt('layout','wide')">宽屏归档页</button></div></div>`+
+      `<div class="rsh-group"><span class="rsh-label">本期一句总结（可选）</span>`+
+        `<input class="rsh-anchor-input" type="text" value="${esc(rshCfg.summaryOverride)}" placeholder="例如：打通了复盘导出与微信白名单" oninput="rshCfg.summaryOverride=this.value;const s=$('rshLiveSheet');if(s)s.innerHTML=buildReviewShareInnerHtml(buildReviewShareModel())"></div>`+
+      `<div class="rsh-group"><span class="rsh-label">下阶段锚点（可选覆盖）</span>`+
+        `<input class="rsh-anchor-input" type="text" value="${esc(rshCfg.anchorOverride)}" placeholder="默认读取今日收尾定的第一件事" oninput="rshCfg.anchorOverride=this.value;const s=$('rshLiveSheet');if(s)s.innerHTML=buildReviewShareInnerHtml(buildReviewShareModel())"></div>`;
+  const exportBar=isInternal
+    ? `<span class="rsh-hint rsh-audit-warn">对内自查视图已锁定公开导出，防止误发告警与内部状态。</span><div class="rsh-btns">`+
+      `<button type="button" class="btn primary" onclick="rshCfg.promptTpl='diagnose';switchReviewShareTab('prompt')">去复制对内诊断 Prompt</button>`+
+      `<button type="button" class="btn" onclick="copyReviewShareMarkdown()">复制自查 Markdown</button></div>`
+    : `<span class="rsh-hint">${safeN===3?"全量脱敏已开启：敏感金额与客户真名不会写入导出源码。":`已开启 ${safeN}/3 项脱敏，外发前请确认预览内容。`}</span><div class="rsh-btns">`+
+      `<button type="button" class="btn primary" onclick="copyReviewSharePng()">复制图片</button>`+
+      `<button type="button" class="btn" onclick="downloadReviewSharePng()">下载 PNG</button>`+
+      `<button type="button" class="btn" onclick="downloadReviewShareHtml()">下载 HTML</button>`+
+      `<button type="button" class="btn" onclick="copyReviewShareMarkdown()">复制 Markdown</button></div>`;
+  body.innerHTML=`<div class="rsh-grid"><aside class="rsh-ctrls">${sceneBar}${periodBar}${pubCtrls}</aside>`+
+    `<div><div class="rsh-stage"><article class="rsh-sheet${rshCfg.layout==="wide"?" is-wide":""}" id="rshLiveSheet">${buildReviewShareInnerHtml(m)}</article></div>`+
+    `<div class="rsh-export-bar">${exportBar}</div></div></div>`;
+}
+/*
+ * [INPUT]: 依赖 state、webPresence、radar、wechat、guest、secOf、todayStr、esc、notify、$ 以及 72-review-share.js 的 buildReviewShareModel / rshParseDay / rshCfg。
+ * [OUTPUT]: 导出统一对内体检真源 rshCollectAuditData、复盘无 API 提示词生成器、剪贴板工具与客户详情抽屉跟进提示词面板。
+ * [POS]: 与 72-review-share.js 配套的 Prompt 与自查体检子模块，确保公开分享卡与对内诊断严格隔离。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+let cprState={open:false,clientId:"",tpl:"warmup",mask:true};
+
+/* 统一对内体检真源：同时服务「对内体检」卡片与对内 Prompt，公开场景严禁调用 */
+function rshCollectAuditData(m){
+  const wp=(typeof webPresence!=="undefined"&&webPresence)?webPresence:null;
+  const alerts=((wp&&Array.isArray(wp.alerts))?wp.alerts:[]).map(a=>({
+    title:String(a&&a.title||"告警"),
+    detail:String(a&&a.detail||"需要检查")
+  }));
+
+  const newsSec=(typeof secOf==="function")?secOf("news"):null;
+  const newsItems=(newsSec&&Array.isArray(newsSec.items))?newsSec.items:[];
+  const newsRead=newsItems.filter(x=>x&&x.read).length;
+  const radarN=(typeof radar!=="undefined"&&radar&&Array.isArray(radar.items))?radar.items.length:0;
+  const wordsN=(wp&&wp.words&&wp.words.latestWeek&&Array.isArray(wp.words.latestWeek.words))?wp.words.latestWeek.words.length:0;
+  const inParts=[];
+  if(newsItems.length) inParts.push(`RSS 已读 ${newsRead}/${newsItems.length}`);
+  if(radarN) inParts.push(`雷达选题 ${radarN} 条`);
+  if(wordsN) inParts.push(`本周新词 ${wordsN} 个`);
+  const ioLine=inParts.length?`${inParts.join(" · ")} 对照当期本人发布 ${m.counts.posts} 篇 / 复盘沉淀 ${m.counts.reviews} 篇`:"";
+
+  const gaps=[];
+  const es=(state&&Array.isArray(state.earnings))?state.earnings:[];
+  if(es.length){
+    const latestE=es.map(e=>String(e&&e.date||"").slice(0,10)).filter(Boolean).sort().pop();
+    const dObj=rshParseDay(latestE), tObj=rshParseDay(todayStr());
+    if(dObj&&tObj){
+      const gap=Math.round((tObj-dObj)/86400000);
+      if(gap>7) gaps.push(`账本距上次记账已 ${gap} 天（最新 ${latestE}）`);
+    }
+  }
+  const cs=(state&&Array.isArray(state.clients))?state.clients:[];
+  if(cs.length){
+    const noStatus=cs.filter(c=>!String(c&&c.status||"").trim()).length;
+    if(noStatus>0) gaps.push(`客户库 ${noStatus}/${cs.length} 位未标状态`);
+  }
+  const wrSec=(typeof secOf==="function")?secOf("writing"):null;
+  const bk=(wrSec&&Array.isArray(wrSec.books)&&wrSec.books[0])?wrSec.books[0]:null;
+  if(bk&&bk.chapterCount){
+    gaps.push(`原创写作进度 ${bk.writtenCount||0}/${bk.chapterCount} 章（${bk.chars||0} 字）`);
+  }
+
+  let wxPending=0;
+  if(!guest&&typeof collectorEnabled==="function"&&collectorEnabled("wechat-personal")
+    &&typeof wxCollectBriefItems==="function"&&typeof wechat!=="undefined"&&wechat&&wechat.available){
+    wxPending=wxCollectBriefItems(wechat).filter(x=>x.needsAction&&wxBriefEffectiveState(x).state==="pending").length;
+  }
+
+  const metrics=[
+    {label:"站群告警",val:`${alerts.length} 条`,sub:alerts.length?"需优先核查":"全站正常",warn:alerts.length>0},
+    {label:"数据断档",val:`${gaps.length} 项`,sub:gaps.length?"待补录或收敛":"节奏完整",warn:gaps.length>0},
+    {label:"输入 / 输出",val:`${newsRead} : ${m.counts.posts+m.counts.reviews}`,sub:"已读对照本人产出"},
+    {label:"微信待处理",val:`${wxPending} 条`,sub:wxPending?"已隐去群名与原文":"当前已清零"}
+  ];
+  return {alerts,gaps,ioLine,wxPending,metrics};
+}
+function rshBuildSelfAudit(m){
+  const a=rshCollectAuditData(m);
+  const lines=[];
+  if(a.alerts.length) lines.push(`- 站群告警 ${a.alerts.length} 条：${a.alerts.slice(0,3).map(x=>`${x.title}（${x.detail}）`).join("；")}`);
+  if(a.ioLine) lines.push(`- 输入 vs 输出：${a.ioLine}`);
+  if(a.gaps.length) lines.push(`- 数据与推进体检：${a.gaps.join("；")}`);
+  if(a.wxPending>0) lines.push(`- 微信待处理压力：当前 ${a.wxPending} 条待回应（已隐去群名与原文）`);
+  return lines.length?`对内自查体检（勿公开）：\n${lines.join("\n")}`:"";
+}
+function buildReviewPromptText(tpl,mask){
+  const useMask=mask!==false;
+  const pubScene=rshCfg.scene==="audit"?"overview":rshCfg.scene;
+  const m=buildReviewShareModel({scene:pubScene,hideMoney:useMask,maskNames:useMask,publicOnly:useMask});
+  const ctx=[
+    `周期：${m.win.label}（${m.win.range}）`,
+    m.summary?`本期一句总结：${m.summary}`:"",
+    ...m.metrics.map(x=>`${x.label}：${x.val}（${x.sub}）`),
+    m.reviews.length?`经验与复盘沉淀：\n${m.reviews.map(r=>`- ${r.name} [${r.tag}]`).join("\n")}`:"",
+    m.projects.length?`${m.projectsTitle}：\n${m.projects.map(p=>`- ${p.name} [${p.tag}]`).join("\n")}`:"",
+    m.posts.length?`内容发布精选：\n${m.posts.map(p=>`- ${p.title}（${p.meta}）`).join("\n")}`:"",
+    m.infra.length?`站群与 AI 协作：\n${m.infra.map(it=>`- ${it.k}：${it.v}`).join("\n")}`:"",
+    m.concept?`本周概念：「${m.concept.title}」${m.concept.body}`:"",
+    m.anchor?`当前锚点：${m.anchor}`:""
+  ].filter(Boolean).join("\n");
+  if(tpl==="zsxq"){
+    return `请把下面这份脱敏复盘改写为适合发在知识星球的公开短帖：\n\n${ctx}\n\n写作要求：\n- 从具体小事切入，一两句成段\n- 克制留白，少用感叹号和 emoji\n- 引号统一使用「」\n- 全文 250-350 字，不提及真实客户名或私有收入数字`;
+  }
+  const audit=rshBuildSelfAudit(m);
+  const fullCtx=audit?`${ctx}\n\n${audit}`:ctx;
+  if(tpl==="leverage"){
+    return `请基于下面的复盘摘要与对内自查体检，只提炼下一阶段最值得投入的 3 件高杠杆大事（每件附验收标准与预计耗时）：\n\n${fullCtx}\n\n输出要求：短句清单，每条不超过 40 字，不要空话。`;
+  }
+  return `你是一位冷静、克制的个人经营教练。请基于下面的复盘摘要与对内自查体检做一次深度诊断，不要泛泛鼓励，直接指出问题：\n\n${fullCtx}\n\n请按三部分输出：\n1. 这段周期真正有效的 1-2 个动作（为什么有效）\n2. 容易被忽略的盲区、告警或数据断档\n3. 下一阶段需要砍掉或延后的 1 件事`;
+}
+async function rshCopyText(text,okMsg){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);notify(okMsg,"ok");return;}
+  }catch(e){}
+  const ta=document.createElement("textarea");
+  ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{document.execCommand("copy");notify(okMsg,"ok");}catch(e){notify("复制失败，请手动选中复制。","warn");}
+  document.body.removeChild(ta);
+}
+function copyReviewPrompt(){
+  const ta=$("rshPromptText");
+  rshCopyText(ta?ta.value:buildReviewPromptText(rshCfg.promptTpl,rshCfg.promptMask),"已复制复盘提示词");
+}
+/* ── 客户详情抽屉：无 API 跟进提示词（纯只读，绝不回写 Notion） ─────── */
+function buildClientFollowupPrompt(client,tpl,mask){
+  const c=client||{}, useMask=mask!==false;
+  const who=useMask?"对方":`${c.name||"未命名客户"}${c.wechatId?`（微信：${c.wechatId}）`:""}`;
+  const days=(()=>{
+    if(!c.lastContact||!/^\d{4}-\d{2}-\d{2}/.test(String(c.lastContact))) return "未知";
+    const diff=Math.round((new Date(todayStr()+"T00:00:00")-new Date(String(c.lastContact).slice(0,10)+"T00:00:00"))/86400000);
+    return diff>=0?`${diff} 天前`:"近期";
+  })();
+  const clean=t=>{
+    let v=String(t||"").trim();
+    if(useMask&&c.name) v=v.split(String(c.name)).join("对方");
+    if(useMask&&c.wechatId) v=v.split(String(c.wechatId)).join("（已隐去联系 ID）");
+    return v;
+  };
+  const ctx=[
+    `对象：${who}`,
+    `类型 / 来源：${c.customerType||"未标注"} / ${c.relationSource||"未标注"}`,
+    `当前阶段：${c.status||"未标注"}（上次联系：${days}）`,
+    clean(c.memo||c.note)?`背景备注：${clean(c.memo||c.note)}`:"",
+    clean(c.todo)?`待办事项：${clean(c.todo)}`:""
+  ].filter(Boolean).join("\n");
+  const goal=tpl==="proposal"
+    ?"写一条推进方案与报价确认的消息，帮对方明确下一步决策节点和时间。"
+    :tpl==="repeat"
+      ?"写一条交付后回访消息，确认使用效果，并顺势留一个轻量复购或转介绍的口子。"
+      :"写一条不打扰、自然接上话头的温和回访消息，先关心对方近况或使用情况，不急着推销。";
+  return `请帮我起草一条微信跟进消息（给两个长度版本：极简版 / 完整版）。\n\n上下文：\n${ctx}\n\n目标：${goal}\n\n风格要求：语气克制自然，一两句成段，少用感叹号和 emoji，不要客服腔。`;
+}
+function toggleClientPromptPanel(notionId){
+  const panel=$("clientPromptPanel"); if(!panel) return;
+  if(cprState.open&&cprState.clientId===String(notionId||"")){cprState.open=false;panel.hidden=true;return;}
+  cprState.open=true; cprState.clientId=String(notionId||""); renderClientPromptPanel();
+}
+function setCprOpt(key,val){ cprState[key]=val; renderClientPromptPanel(); }
+function renderClientPromptPanel(){
+  const panel=$("clientPromptPanel"); if(!panel) return;
+  const c=((state&&state.clients)||[]).find(x=>String(x.notionId||"")===cprState.clientId);
+  if(!c){panel.hidden=true;return;}
+  panel.hidden=false;
+  const text=buildClientFollowupPrompt(c,cprState.tpl,cprState.mask);
+  panel.innerHTML=`<div class="cpr-bar"><div class="rsh-seg">`+
+    [["warmup","温和回访"],["proposal","推进方案报价"],["repeat","交付后复购"]].map(([k,lb])=>
+      `<button type="button" class="btn${cprState.tpl===k?" on":""}" onclick="setCprOpt('tpl','${k}')">${lb}</button>`).join("")+
+    `</div><label class="rsh-check" for="cprOptMask"><input id="cprOptMask" type="checkbox"${cprState.mask?" checked":""} onchange="setCprOpt('mask',this.checked)"><span>隐去真名与微信 ID</span></label></div>`+
+    `<textarea class="cpr-textarea" id="cprPromptText" aria-label="客户跟进提示词">${esc(text)}</textarea>`+
+    `<div class="cpr-foot"><span class="rsh-hint">${cprState.mask?"已替换为「对方」并隐藏微信 ID，可直接贴给任意 AI。":"提醒：当前包含真实姓名与微信 ID。"}</span>`+
+    `<button type="button" class="btn primary" onclick="rshCopyText(($('cprPromptText')||{}).value||'','已复制跟进提示词')">复制提示词</button></div>`;
+}
+/*
  * [INPUT]: 账本、栏目、平台快照及编辑表单。
  * [OUTPUT]: 编辑与订阅操作，按实际快照展示来源状态。
  * [POS]: 工作台编辑弹窗与数据来源说明。
@@ -14691,6 +15472,8 @@ function noteSaveState(txt,err){
 function toggleTheme(){const r=document.documentElement;r.setAttribute("data-theme",r.getAttribute("data-theme")==="dark"?"light":"dark");localStorage.setItem("theme",r.getAttribute("data-theme"));$("themeBtn").textContent=r.getAttribute("data-theme")==="dark"?"浅色":"深色";}
 function toggleGuest(){
   guest=!guest;
+  if($("reviewShareOv")&&$("reviewShareOv").classList.contains("show")) closeOv("reviewShareOv");
+  if(typeof cprState!=="undefined"){cprState.open=false;const p=$("clientPromptPanel");if(p)p.hidden=true;}
   if(guest){
     guestState=state;
     state=guestSample();

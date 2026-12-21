@@ -17,9 +17,10 @@
 - `styles/40-media-focus.css`：自媒体运营页与 v3 默认减量/专注模式样式
 - `styles/50-wechat.css`：微信 MCP 待办与经营分析样式
 - `styles/60-zsxq.css`：知识星球大盘、独立屏、今日日报与二级菜单样式
+- `styles/75-review-share.css`：复盘分享导出弹窗（`.rsh-*`）与客户抽屉跟进提示词面板（`.cpr-*`）样式
 - `templates/00-topbar.html`：顶栏、状态播报与类型导航条
-- `templates/10-screen-ledger.html` ~ `80-screen-content.html`：各业务主屏与知识星球子屏 HTML 结构
-- `templates/90-modals.html`：写作编辑器、项目/记账/RSS/客户/阅读器与命令面板浮层
+- `templates/10-screen-ledger.html` ~ `80-screen-content.html`：各业务主屏与知识星球子屏 HTML 结构（`50-screen-review.html` 含导出分享页与复盘提示词入口）
+- `templates/90-modals.html`：写作编辑器、项目/记账/RSS/客户/阅读器、复盘分享导出弹窗与命令面板浮层
 - `js/00-config-state.js`：令牌读取与 URL 清洗、接口常量、工具函数与本地状态读写
 - `js/10-ledger.js`：总览 KPI、目标带、图表、来源排名、数据体检与同步日志
 - `js/20-sections-core.js`：按本机会话读取晨间速览来源。404 显示未接入，失败与缓存单独标识。其他职责包括快照按需加载、页签切换、复盘阅读器与访客常量
@@ -29,6 +30,8 @@
 - `js/50-media-health-radar.js`：运营健康分、选题雷达、资讯列表与站内阅读器
 - `js/60-writing.js`：Obsidian Markdown 写作编辑器、实时预览与冲突保存
 - `js/70-review-weekly.js`：晨间速览、复盘、自动周报、发布预测、AI 用量与 `renderAll`
+- `js/72-review-share.js`：复盘可分享产物导出（5 套场景预设：经营全览 / 工程与 AI / 内容增长 / 年度里程碑 / 对内体检；默认三项脱敏；公平上期环比趋势；复制图片直贴剪贴板 + HTML/PNG/Markdown 导出；对内体检锁定公开导出防误发）
+- `js/73-review-prompts.js`：统一对内体检真源 `rshCollectAuditData`、复盘无 API 提示词生成器（严格内外分流）与客户详情抽屉跟进提示词面板
 - `js/80-editing-feeds.js`：编辑弹窗、RSS 探查管理与数据来源弹窗
 - `js/90-notes-theme-cmd.js`：备忘、主题、访客模式、导入导出与命令面板
 - `js/99-boot.js`：在线轮询、全局快捷键与启动引导

@@ -417,3 +417,21 @@
   <div id="collectorRows"></div>
   <p id="collectorMessage" role="status"></p>
 </dialog>
+
+<!-- ── 复盘可分享产物与无 API 脱敏提示词弹窗 ── -->
+<div class="ov" id="reviewShareOv" aria-hidden="true">
+  <div class="modal rsh-modal" role="dialog" aria-modal="true" aria-labelledby="rshTitle">
+    <div class="rsh-head">
+      <div>
+        <h3 id="rshTitle">复盘分享页与提示词</h3>
+        <p class="rsh-sub">默认开启隐私脱敏，导出的独立 HTML / PNG 源码不含具体金额与客户真名。</p>
+      </div>
+      <button class="wx-link" type="button" onclick="closeOv('reviewShareOv')">关闭</button>
+    </div>
+    <div class="rsh-tabs" role="tablist" aria-label="复盘分享视图">
+      <button class="rsh-tab on" id="rshTabShare" type="button" role="tab" onclick="switchReviewShareTab('share')">分享页导出</button>
+      <button class="rsh-tab" id="rshTabPrompt" type="button" role="tab" onclick="switchReviewShareTab('prompt')">无 API 复盘提示词</button>
+    </div>
+    <div class="rsh-body" id="reviewShareBody"></div>
+  </div>
+</div>

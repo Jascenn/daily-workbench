@@ -932,7 +932,10 @@ function openClientDetail(id){
     `<div class="prioblock"><h3 class="prioh">关联跟进 <span class="tag">${related.length} 条</span></h3>${follow}</div>`+
     `<div class="media-actions" style="margin-top:14px">`+
     `<button class="btn primary" type="button" onclick="openClientEdit('${esc(c.notionId||"")}')">编辑并回写 Notion</button>`+
-    `${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">打开 Notion 客户页</a>`:""}</div>`;
+    `<button class="btn" type="button" onclick="toggleClientPromptPanel('${esc(c.notionId||"")}')">复制跟进提示词</button>`+
+    `${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">打开 Notion 客户页</a>`:""}</div>`+
+    `<div id="clientPromptPanel" class="cpr-panel" hidden></div>`;
+  if(typeof cprState!=="undefined"){cprState.open=false;cprState.clientId=String(c.notionId||"");}
   openOv("clientOv");
 }
 function advanceClient(i){ if(!CLIENTS[i]) return; CLIENTS[i][2]=nextClientStage(CLIENTS[i][2]); if(!guest) saveNew("wb_clients",CLIENTS); renderClient(); }

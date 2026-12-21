@@ -225,6 +225,9 @@ const run = new Function('document', 'localStorage', 'location', 'alert', 'setIn
            setZsxqDetail: v => { zsxqDetail = v; },
            getTypes: () => TYPES.map(t => t[0]), getSubpages: () => SUBPAGES,
            setRadar: v => { radar = v; }, setRadarErr: v => { radarErr = v; },
+           setWebPresence: v => { webPresence = v; },
+           buildReviewShareModel, buildReviewStandaloneHtml, buildReviewShareMarkdown,
+           buildReviewPromptText, buildClientFollowupPrompt, openReviewShareModal, toggleClientPromptPanel, setRshScene, rshPrevWindow, copyReviewSharePng,
            getGuestWechat: () => wechat, isGuest: () => guest };`);
 
 /* 页面会注册 window 事件并使用 matchMedia；Node 的 globalThis 没有浏览器事件接口。
@@ -4806,6 +4809,146 @@ console.log('\n— 微信批奏折（统一归并 / 进展 Diff / 状态重浮 /
   const shortText = el('wxReplyText').value;
   t('回应草稿弹窗支持切换口吻且内容随口吻变化',
     proText.length > 0 && shortText.length > 0 && proText !== shortText, [proText, shortText]);
+
+  // ── 复盘 5 场景分享页、无 API 脱敏提示词与公平环比回归 ──
+  t('复盘页模板含导出分享页与复制复盘提示词入口且按钮无多余箭头',
+    src.includes("openReviewShareModal('share')")
+      && src.includes("openReviewShareModal('prompt')")
+      && !/openReviewShareModal\('(?:share|prompt)'\)"[^>]*>[^<]*→/.test(src));
+
+  const prevState = api.get();
+  const snapClients = prevState.clients, snapGoal = prevState.monthlyGoal, snapEarnings = prevState.earnings, snapProjects = prevState.projects, snapFocus = prevState.focusSessions;
+  const todayIso = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  const testClients = [{
+    notionId: 'cli-test-1', name: '测试真名客户', customerType: '个人',
+    status: '沟通中', relationSource: '知识星球', wechatId: 'wx_secret_999',
+    lastContact: todayIso, memo: '测试真名客户咨询工作流整理', todo: '发清单确认报价'
+  }];
+  prevState.clients = testClients;
+  prevState.monthlyGoal = 20000;
+  prevState.earnings = [{ id: 'e-rsh-1', date: todayIso, amount: 12800, type: '项目收入', note: '测试真名客户一期 ¥12,800' }];
+  prevState.projects = [
+    { id: 'p-rsh-1', name: '为测试真名客户交付诊断', status: '已完成', doneDate: todayIso, updatedAt: todayIso, note: '' },
+    { id: 'p-rsh-2', name: '内部税务对账私有事项', status: '已完成', doneDate: todayIso, updatedAt: todayIso, note: '' },
+    { id: 'p-rsh-old', name: '去年的历史项目不应混入本月', status: '已完成', doneDate: '2025-10-22', updatedAt: todayIso, note: '' }
+  ];
+  const maskedHtml = api.buildReviewStandaloneHtml({ period: 'month', hideMoney: true, maskNames: true, publicOnly: true });
+  const maskedMd = api.buildReviewShareMarkdown({ period: 'month', hideMoney: true, maskNames: true, publicOnly: true });
+  const maskedPrompt = api.buildReviewPromptText('diagnose', true);
+  t('默认脱敏态下 HTML/Markdown/Prompt 均不含真实金额、私有事项与客户真名',
+    !maskedHtml.includes('12,800') && !maskedHtml.includes('12800') && !maskedHtml.includes('测试真名客户')
+      && !maskedHtml.includes('内部税务对账') && !maskedHtml.includes('去年的历史项目不应混入本月')
+      && maskedHtml.includes('lingyi.tools 出品') && !maskedHtml.includes('github.com')
+      && !maskedMd.includes('12,800') && !maskedMd.includes('测试真名客户')
+      && !maskedPrompt.includes('12,800') && !maskedPrompt.includes('测试真名客户'));
+  const rawHtml = api.buildReviewStandaloneHtml({ period: 'month', hideMoney: false, maskNames: false, publicOnly: false });
+  t('关闭脱敏后独立 HTML 恢复显示金额、客户真名与私有事项（双向断言）',
+    rawHtml.includes('12,800') && rawHtml.includes('测试真名客户') && rawHtml.includes('内部税务对账'));
+
+  prevState.earnings = [];
+  prevState.focusSessions = [];
+  api.setSocial({
+    posts: [
+      { platform: '知识星球', title: '别人星球的无关帖子', publishedAt: todayIso, authorMine: false, metrics: { reads: 99999, likes: 500 } },
+      { platform: '知识星球', title: '未标记作者归属的星球帖', publishedAt: todayIso, metrics: { reads: 8888, likes: 50 } },
+      { platform: '知识星球', title: '低阅读冷启动帖', publishedAt: todayIso, authorMine: true, metrics: { reads: 1, likes: 0 } },
+      { platform: '知识星球', title: '高热爆款复盘帖', publishedAt: todayIso, authorMine: true, metrics: { reads: 4492, likes: 17 } }
+    ]
+  });
+  api.setWebPresence({
+    sites: [{ name: '工具站', state: 'ok' }],
+    alerts: [{ tone: 'warn', title: '工具站告警测试', detail: 'HTTP 402' }],
+    aiUsage: {
+      codex: {
+        totalTokens: 12000000000, sessions: 400,
+        totals: { input_tokens: 100, cached_input_tokens: 90 },
+        periods: {
+          week: { tokens: 350000000, sessions: 12, cache_hit_pct: 92 },
+          last30d: { tokens: 2100000000, sessions: 65, cache_hit_pct: 90 },
+          month: { tokens: 1500000000, sessions: 48, cache_hit_pct: 91 },
+          year: { tokens: 9800000000, sessions: 320, cache_hit_pct: 89 }
+        }
+      }
+    }
+  });
+  const zeroModel = api.buildReviewShareModel({ period: 'month', hideMoney: false, maskNames: true, publicOnly: true });
+  const weekModel = api.buildReviewShareModel({ period: 'week', hideMoney: true, maskNames: true, publicOnly: true });
+  const d30Model = api.buildReviewShareModel({ period: 'd30', hideMoney: true, maskNames: true, publicOnly: true });
+  const yearModel = api.buildReviewShareModel({ period: 'year', hideMoney: true, maskNames: true, publicOnly: true });
+  t('收益与专注为 0 时核心指标不占空位，且严格过滤星球非本人发文、按热度排序并隐藏个位数阅读',
+    !zeroModel.metrics.some(x => x.val === '0 分钟' || x.label === '净收益')
+      && zeroModel.counts.posts === 2
+      && zeroModel.posts.every(p => !p.title.includes('别人星球') && !p.title.includes('未标记作者'))
+      && zeroModel.posts[0].title === '高热爆款复盘帖'
+      && zeroModel.posts[0].meta.includes('4,492 读')
+      && !zeroModel.posts[1].meta.includes('1 读'));
+  t('4 档周期均正确生成窗口并联动 Codex 周期增量',
+    weekModel.win.label.includes('周复盘') && d30Model.win.label === '近 30 天复盘'
+      && zeroModel.win.label.includes('月复盘') && yearModel.win.label.includes('年度复盘')
+      && weekModel.metrics.some(x => x.val === '3.5 亿')
+      && d30Model.metrics.some(x => x.val === '21.0 亿')
+      && yearModel.metrics.some(x => x.val === '98.0 亿'));
+  const diagPrompt = api.buildReviewPromptText('diagnose', true);
+  const zsxqPrompt = api.buildReviewPromptText('zsxq', true);
+  const pubHtml = api.buildReviewStandaloneHtml({ period: 'month', hideMoney: true, maskNames: true, publicOnly: true });
+  t('内外分流严格生效：站群告警与断档体检仅进入对内诊断 Prompt，不进公开卡片与星球帖',
+    diagPrompt.includes('对内自查体检') && diagPrompt.includes('工具站告警测试') && diagPrompt.includes('HTTP 402')
+      && !zsxqPrompt.includes('工具站告警测试') && !zsxqPrompt.includes('对内自查体检')
+      && !pubHtml.includes('工具站告警测试') && !pubHtml.includes('HTTP 402'));
+
+  const cpMasked = api.buildClientFollowupPrompt(testClients[0], 'warmup', true);
+  const cpRaw = api.buildClientFollowupPrompt(testClients[0], 'warmup', false);
+  const cpProposal = api.buildClientFollowupPrompt(testClients[0], 'proposal', true);
+  const cpRepeat = api.buildClientFollowupPrompt(testClients[0], 'repeat', true);
+  t('客户跟进提示词默认脱敏并区分 3 个话术模板',
+    !cpMasked.includes('测试真名客户') && !cpMasked.includes('wx_secret_999') && cpMasked.includes('对方')
+      && cpRaw.includes('测试真名客户') && cpRaw.includes('wx_secret_999')
+      && cpMasked !== cpProposal && cpProposal !== cpRepeat && cpMasked !== cpRepeat);
+
+  api.openReviewShareModal('share');
+  const ovOpenShare = el('reviewShareOv').classList.contains('show') && el('reviewShareBody').innerHTML.includes('复制图片') && el('reviewShareBody').innerHTML.includes('下载 HTML');
+  api.setRshScene('engineering');
+  const engHtml = api.buildReviewStandaloneHtml();
+  const engModel = api.buildReviewShareModel();
+  api.setRshScene('content');
+  const cntModel = api.buildReviewShareModel();
+  api.setRshScene('annual');
+  const annModel = api.buildReviewShareModel();
+  api.setRshScene('audit');
+  const auditDom = el('reviewShareBody').innerHTML;
+  api.setRshScene('overview');
+  const overviewDom = el('reviewShareBody').innerHTML;
+  api.openReviewShareModal('prompt');
+  const ovOpenPrompt = el('reviewShareOv').classList.contains('show') && el('reviewShareBody').innerHTML.includes('复制提示词');
+  api.toggleGuest();
+  const ovClosedOnGuest = !el('reviewShareOv').classList.contains('show');
+  api.toggleGuest();
+  const pwMonth = api.rshPrevWindow('month', { start: '2026-03-01', end: '2026-03-31' });
+  const pwD30 = api.rshPrevWindow('d30', { start: '2026-11-22', end: '2026-12-21' });
+  const pwWeek = api.rshPrevWindow('week', { start: '2026-12-21', end: '2026-12-23' });
+  const pwYear = api.rshPrevWindow('year', { start: '2026-01-01', end: '2026-12-21' });
+  prevState.earnings = [
+    { id: 'e-cur', date: todayIso, amount: 15000, type: '项目收入' },
+    { id: 'e-prev', date: api.rshPrevWindow('month', { start: todayIso.slice(0, 7) + '-01', end: todayIso }).start, amount: 10000, type: '项目收入' }
+  ];
+  const deltaModel = api.buildReviewShareModel({ scene: 'overview', period: 'month', hideMoney: true });
+  prevState.clients = snapClients; prevState.monthlyGoal = snapGoal; prevState.earnings = snapEarnings; prevState.projects = snapProjects; prevState.focusSessions = snapFocus;
+  t('复盘分享弹窗正常切换双视图且进入访客模式自动收起', ovOpenShare && ovOpenPrompt && ovClosedOnGuest);
+  t('5 套分场景预设生效且对内体检视图锁定复制图片/HTML/PNG 导出',
+    engHtml.includes('工程与 AI')
+      && !engModel.metrics.some(x => x.label === '净收益' || x.label === '月度达成')
+      && engModel.metrics.some(x => x.label.includes('AI 协作'))
+      && !cntModel.metrics.some(x => x.label === '净收益' || x.label === '月度达成')
+      && annModel.cfg.period === 'year' && annModel.sceneTitle.includes('年度经营与创造里程碑')
+      && auditDom.includes('工具站告警测试') && auditDom.includes('内部自查')
+      && !auditDom.includes('复制图片') && !auditDom.includes('下载 HTML') && !auditDom.includes('下载 PNG')
+      && overviewDom.includes('复制图片') && overviewDom.includes('下载 HTML') && !overviewDom.includes('工具站告警测试'));
+  t('公平上期窗口（含月末夹紧）与脱敏环比趋势计算正确',
+    pwMonth.start === '2026-02-01' && pwMonth.end === '2026-02-28'
+      && pwD30.end === '2026-11-21' && pwWeek.start === '2026-12-14' && pwWeek.end === '2026-12-16'
+      && pwYear.start === '2025-01-01' && pwYear.end === '2025-12-21'
+      && deltaModel.metrics[0].sub.includes('较上期 +50%')
+      && !deltaModel.metrics[0].val.includes('15,000') && !deltaModel.metrics[0].val.includes('10,000'));
 }
 
 console.log(`\n结果：${pass} 通过 / ${fail} 失败`);
