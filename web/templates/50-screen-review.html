@@ -2,7 +2,11 @@
     <header class="workspace-head">
       <div><span class="workspace-eyebrow">复盘 · 知识</span><h2>把过去的经验重新拿出来用</h2>
         <p>先按主题看分布，再进入具体记录；时间未知的内容也不会被静默丢掉。</p></div>
-      <div class="workspace-source"><b>Obsidian</b> · 调试经验库</div>
+      <div class="workspace-cta">
+        <button class="btn primary sm" type="button" onclick="openReviewShareModal('share')">导出分享页</button>
+        <button class="btn ghost sm" type="button" onclick="openReviewShareModal('prompt')">复制复盘提示词</button>
+        <div class="workspace-source"><b>Obsidian</b> · 调试经验库</div>
+      </div>
     </header>
     <div id="rvFresh"></div>
     <div class="statgrid" id="rvStats"></div>
@@ -42,6 +46,8 @@
             <pre class="weekly-pre" id="weeklyPre" hidden></pre>
             <div class="media-actions" style="margin-top:10px">
               <button class="btn" id="weeklyBtn" onclick="genWeekly()">生成本周周报</button>
+              <button class="btn" type="button" onclick="openReviewShareModal('share')">导出分享页</button>
+              <button class="btn ghost" type="button" onclick="openReviewShareModal('prompt')">复制复盘提示词</button>
             </div>
           </details>
         </div>

@@ -197,6 +197,7 @@ def _codex_drilldown(cached: dict) -> dict:
     return {
         "ok": True, "totals": totals,
         "totalTokens": totals.get("total_tokens"),
+        "periods": data.get("periods") or {},
         "sessions": data.get("unique_sessions_counted"),
         "firstDate": data.get("first_session_date"),
         "lastDate": data.get("last_session_date"),

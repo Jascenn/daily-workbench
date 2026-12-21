@@ -1,0 +1,76 @@
+/*
+ * [INPUT]: 依赖 00-tokens-base.css 的主题变量、字号阶、圆角阶与发丝线颜色。
+ * [OUTPUT]: 定义复盘分享弹窗（.rsh-*）与客户抽屉跟进提示词面板（.cpr-*）的响应式样式。
+ * [POS]: 复盘页可分享产物工作台与客户详情跟进 Prompt 区域的独立样式模块，全部使用独立前缀避免与既有选择器冲突。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+/* ── 复盘分享与无 API 提示词弹窗 ───────────────────────────────────────── */
+.rsh-modal{width:min(1040px,95vw);max-height:88vh;display:flex;flex-direction:column;gap:var(--space-3);overflow:hidden}
+.rsh-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-3);padding-bottom:var(--space-2);border-bottom:1px solid var(--line)}
+.rsh-head h3{margin:0;font-size:var(--fs-lg);font-weight:700}
+.rsh-sub{margin:2px 0 0;font-size:var(--fs-xs);color:var(--muted)}
+.rsh-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line)}
+.rsh-tab{border:none;background:none;color:var(--muted);padding:6px 2px 9px;font-size:var(--fs-sm);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.rsh-tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.rsh-body{overflow:auto;padding-right:2px;flex:1;min-height:0}
+.rsh-grid{display:grid;grid-template-columns:272px minmax(0,1fr);gap:var(--space-4);align-items:start}
+.rsh-ctrls{border-right:1px solid var(--line);padding-right:var(--space-4)}
+.rsh-group{padding:10px 0;border-bottom:1px solid var(--line)}
+.rsh-group:first-child{padding-top:0}
+.rsh-group:last-child{border-bottom:none;padding-bottom:0}
+.rsh-label{display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:600;margin-bottom:6px;letter-spacing:.03em}
+.rsh-seg{display:flex;gap:6px;flex-wrap:wrap}
+.rsh-seg .btn{padding:4px 10px;font-size:var(--fs-xs)}
+.rsh-seg .btn.on{border-color:var(--ink);background:var(--pri-100);color:var(--ink);font-weight:600}
+.rsh-checks{display:flex;flex-direction:column;gap:7px}
+.rsh-check{display:flex;align-items:flex-start;gap:7px;font-size:var(--fs-sm);cursor:pointer;line-height:1.35}
+.rsh-check input{margin-top:2px;accent-color:var(--pri-500)}
+.rsh-check-hint{display:block;font-size:var(--fs-xs);color:var(--muted);margin-top:1px}
+.rsh-anchor-input{width:100%;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--card);color:var(--ink);padding:6px 9px;font-size:var(--fs-xs)}
+
+/* ── 实时预览舞台（暖白纸张底，导出观感稳定不受暗色主题影响） ──────────── */
+.rsh-stage{background:var(--paper-2);border-radius:var(--radius-md);padding:18px;display:flex;justify-content:center}
+.rsh-sheet{width:100%;max-width:440px;background:#ffffff;color:#1b2330;border:1px solid #e5dfd7;border-radius:var(--radius-md);padding:24px 22px}
+.rsh-sheet.is-wide{max-width:680px;padding:26px 28px}
+.rsh-sheet-head{padding-bottom:14px;border-bottom:1px solid #e5dfd7;margin-bottom:14px}
+.rsh-kicker{font-size:var(--fs-xs);color:#5c6675;letter-spacing:.05em;margin-bottom:4px}
+.rsh-sheet-title{margin:0;font-size:var(--fs-xl);font-weight:700;color:#1b2330;line-height:1.35}
+.rsh-sheet-sub{margin:4px 0 0;font-size:var(--fs-xs);color:#5c6675}
+.rsh-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px 0 14px;border-bottom:1px solid #e5dfd7}
+.rsh-sheet.is-wide .rsh-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rsh-m-label{font-size:var(--fs-xs);color:#5c6675}
+.rsh-m-val{font-size:var(--fs-lg);font-weight:700;color:#1b2330;margin-top:2px;font-variant-numeric:tabular-nums}
+.rsh-m-sub{font-size:var(--fs-xs);color:#7d8695;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsh-sec{padding:12px 0;border-bottom:1px solid #e5dfd7}
+.rsh-sec-h{font-size:var(--fs-xs);color:#5c6675;font-weight:600;letter-spacing:.03em;margin:0 0 6px}
+.rsh-list{margin:0;padding:0;list-style:none}
+.rsh-list li{display:flex;justify-content:space-between;gap:10px;font-size:var(--fs-sm);color:#1b2330;padding:4px 0}
+.rsh-list li span.rsh-meta{color:#5c6675;font-size:var(--fs-xs);white-space:nowrap}
+.rsh-prose{margin:0;font-size:var(--fs-sm);line-height:1.6;color:#1b2330}
+.rsh-summary{margin:8px 0 0;padding:8px 10px;border-left:2px solid #1b2330;background:#f7f4ef;font-size:var(--fs-sm);color:#1b2330;line-height:1.55}
+.rsh-infra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding-top:2px}
+.rsh-infra-item{display:flex;flex-direction:column;gap:2px}
+.rsh-infra-k{font-size:var(--fs-xs);color:#5c6675}
+.rsh-infra-v{font-size:var(--fs-sm);font-weight:600;color:#1b2330;font-variant-numeric:tabular-nums}
+.rsh-audit-warn{color:#a15c00}
+.rsh-audit-note{padding:8px 10px;border-left:2px solid #a15c00;background:var(--bg);color:var(--muted);font-size:var(--fs-xs);line-height:1.5}
+.rsh-anchor-txt{margin:0;font-size:var(--fs-base);font-weight:600;color:#1b2330;line-height:1.5}
+.rsh-sheet-foot{margin-top:14px;padding-top:10px;border-top:1px solid #e5dfd7;display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-xs);color:#5c6675}
+.rsh-brand{font-family:Georgia,"Times New Roman",serif;font-style:italic;color:#1b2330}
+
+.rsh-export-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line)}
+.rsh-hint{font-size:var(--fs-xs);color:var(--muted)}
+.rsh-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ── 无 API 提示词面板（复盘弹窗 & 客户详情抽屉共用结构语言） ────────── */
+.rsh-prompt-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap;margin-bottom:var(--space-2)}
+.rsh-textarea{width:100%;min-height:220px;padding:12px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs-sm);line-height:1.6;resize:vertical}
+.cpr-panel{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line)}
+.cpr-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.cpr-textarea{width:100%;min-height:165px;padding:10px 12px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs-xs);line-height:1.6;resize:vertical}
+.cpr-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px}
+
+@media (max-width:780px){
+  .rsh-grid{grid-template-columns:1fr}
+  .rsh-ctrls{border-right:none;border-bottom:1px solid var(--line);padding-right:0;padding-bottom:var(--space-3)}
+}

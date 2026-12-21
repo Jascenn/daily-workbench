@@ -31,6 +31,8 @@ function noteSaveState(txt,err){
 function toggleTheme(){const r=document.documentElement;r.setAttribute("data-theme",r.getAttribute("data-theme")==="dark"?"light":"dark");localStorage.setItem("theme",r.getAttribute("data-theme"));$("themeBtn").textContent=r.getAttribute("data-theme")==="dark"?"浅色":"深色";}
 function toggleGuest(){
   guest=!guest;
+  if($("reviewShareOv")&&$("reviewShareOv").classList.contains("show")) closeOv("reviewShareOv");
+  if(typeof cprState!=="undefined"){cprState.open=false;const p=$("clientPromptPanel");if(p)p.hidden=true;}
   if(guest){
     guestState=state;
     state=guestSample();
