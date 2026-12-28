@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 协作开关、返工包安装代次、工作台登录与访客状态、51-rework.html、同源 /api/rework。
  * [OUTPUT]: wbRework.configure 按插件状态挂载或释放总览与返工子页。
- * [POS]: 两个入口共享一份数据。列表与详情共用状态灯。只读示例仅在视图层追加。候选经确认才进入时间线与周报。
+ * [POS]: 两个入口共享一份数据。列表与详情共用状态灯。只读示例仅按需在视图层追加。候选经确认才进入时间线与周报。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 const wbRework=(()=>{
@@ -22,7 +22,7 @@ const wbRework=(()=>{
  const accessMode=()=>allowed()?[wbCollab.on('rework'),wbCollab.on('weekly')].join():'';
  function open(weekly=false){
   if(!app||!allowed()||!wbCollab.on(weekly?'weekly':'rework')){
-   notify('请先在插件库开启 AI 协作和对应的返工分项。','warn');return;
+   notify('请先在插件库开启返工记录，选择独立记录或协作分项。','warn');return;
   }
   return app.refresh(!weekly,false,weekly);
  }
@@ -196,8 +196,8 @@ function backup(){
 const exampleId=Symbol('返工示例');
 let example=null;
 const exampleKey='wb_rework_show_example';
-let showExample=true;
-try{showExample=localStorage.getItem(exampleKey)!=='0'}catch{}
+let showExample=false;
+try{showExample=localStorage.getItem(exampleKey)==='1'}catch{}
 function toggleExample(){
  showExample=!showExample;
  try{localStorage.setItem(exampleKey,showExample?'1':'0')}catch{notify('示例设置仅在当前页面生效')}
@@ -519,11 +519,11 @@ function updateHome(){
  $('fold').innerHTML=(collapsed?'展开':'收起')+ic('down');
  $('fold').setAttribute('aria-expanded',!collapsed);$('fold').setAttribute('aria-label',collapsed?'展开复查项':'收起复查项');
  $('pending').hidden=collapsed;
- $('pending').innerHTML=pending.slice(0,wbCollab.pkg().preview.rework).map(x=>{
+ $('pending').innerHTML=pending.slice(0,(wbCollab.pkg()?.preview.rework??3)).map(x=>{
   const n=streak(x);
   return '<button class="workline" data-open="'+x.id+'"><span class="textblock"><span class="flex"><strong>'+esc(x.title)+'</strong><span class="topic">'+esc(x.project)+'</span></span><span class="teaser">'+esc(x.rule)+'</span></span>'+
    '<span class="progress"><span class="progress-label">连续通过 <b>'+n+'/3</b></span>'+[1,2,3].map(k=>'<span class="tick '+(k<=n?'on':'')+'"></span>').join('')+'</span><span class="cta">查看记录</span></button>';
- }).join('')+(pending.length>wbCollab.pkg().preview.rework?'<button class="textlink" style="margin-bottom:15px" data-act="verify">查看全部 '+pending.length+' 项</button>':'')||'<div class="blankline">暂时没有待复查的规则。可以在复盘页查看全部检查项。</div>';
+ }).join('')+(pending.length>(wbCollab.pkg()?.preview.rework??3)?'<button class="textlink" style="margin-bottom:15px" data-act="verify">查看全部 '+pending.length+' 项</button>':'')||'<div class="blankline">暂时没有待复查的规则。可以在复盘页查看全部检查项。</div>';
  if(weekly)renderWeek();
 }
 function weekSlice(){

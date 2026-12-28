@@ -1,5 +1,5 @@
 """
-[INPUT]: 已启用的账号作品、个人实践、资讯与选题雷达快照。按需只读本人 X 原帖的公开回复。
+[INPUT]: 已启用的账号作品、个人实践、兴趣、排除域名、资讯与选题雷达快照。按需只读本人 X 原帖的公开回复。
 [OUTPUT]: 为选题插件返回旧文、问题和趋势建议，附出处与写作角度。
 [POS]: 只读本机选题。公开对话仅在内存短暂复用。收录由写作页确认。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TZ = dt.timezone(dt.timedelta(hours=8))
 # 用明确产品名和具体主题找交集。AI、工具等泛词不能单独触发。
 NAMES = ("Claude Code", "OpenClaw", "ChatGPT", "Claude", "Codex", "Gemini", "Notion",
-         "Cloudflare", "Vercel", "Obsidian", "Skydive", "Antigravity", "Supabase", "Raycast",
+         "Cloudflare", "Vercel", "Obsidian", "Antigravity", "Supabase", "Raycast",
          "GitHub", "iPhone", "iOS", "macOS", "MacBook", "Mac", "Chrome", "Bitwarden",
          "Cursor", "Docker", "n8n", "MCP", "Figma", "Telegram", "DeepSeek", "Windows",
          "小红书", "公众号", "知识星球", "浏览器扩展", "独立开发", "支付回调", "选题库", "远程开发", "微信")
@@ -68,8 +68,8 @@ def date(value):
     return ""
 
 
-def subjects(value):
-    return {k.casefold() for k in ENTITY.findall(re.sub(r"https?://\S+", "", value))}
+def subjects(value, pattern=ENTITY):
+    return {k.casefold() for k in pattern.findall(re.sub(r"https?://\S+", "", value))}
 
 
 def platform_enabled(row, flags):
@@ -142,22 +142,32 @@ def followup(row):
                 original=title, reason=reason, angle=angle, refs=[])
 
 
-def trends(news, radar, posts, book, now):
+def trends(news, radar, posts, book, now, preferences=None):
+    preferences = preferences or {}
+    domains = preferences.get("domains", [])
+    # 显式关注词优先，未填写时沿用启用规则。没有历史交集时不制造推荐。
+    selected = preferences.get("terms") or [t for rule in book.get("rules", [])
+                                           if rule.get("enabled") for t in rule.get("terms", [])]
+    names = sorted(dict.fromkeys(selected[:160]), key=len, reverse=True) or NAMES
+    pattern = re.compile(r"(?<![a-z0-9])("+"|".join(map(re.escape, names))+r")(?![a-z0-9])", re.I) if selected else ENTITY
     old = [p for p in posts if not p["title"].startswith("@")]
     hands = [dict(title=t["title"], sourceName="我的实践", link=url(t["url"]), topic=t["id"],
                   extra=t["quote"]+" "+t["angle"]+" "+t["note"])
              for t in book["items"] if t["src"] == 1 and t["state"] != 5]
-    indexed = [(p, subjects(p["title"]+" "+p.get("extra",""))) for p in hands + old]
+    indexed = [(p, subjects(p["title"]+" "+p.get("extra",""), pattern)) for p in hands + old]
     found = {}
     for n in radar + news:
         when = date(n.get("at") or n.get("published"))
         title, link = clean(n.get("title"), 160), url(n.get("link") or n.get("url"))
         if not when or not title or not link or not (now-dt.timedelta(days=7) <= dt.datetime.fromisoformat(when) <= now):
             continue
-        if urlsplit(link).hostname.removeprefix("www.") in {"lingyi.me", "lingyi.bio", "lingyi.tools"}:
+        host = (urlsplit(link).hostname or "").rstrip(".")
+        if any(host == d or host.endswith("."+d) for d in domains):
             continue
         # 同用一类设备不足以证明同一个问题值得续写。
-        terms = subjects(title) - {"ios","mac","iphone","macos","windows","macbook","微信"}
+        terms = subjects(title, pattern)
+        if not selected:
+            terms -= {"ios","mac","iphone","macos","windows","macbook","微信"}
         if not terms:
             continue
         matches = [(p, keys & terms) for p, keys in indexed if keys & terms and p["link"] != link
@@ -165,11 +175,13 @@ def trends(news, radar, posts, book, now):
         if not matches:
             continue
         prior, common = max(matches, key=lambda pair: (bool(pair[0].get("topic")), len(pair[1])))
-        name = next(v for v in NAMES if v.casefold() in common)
+        name = next(v for v in names if v.casefold() in common)
         topic = prior.get("topic")
         reason = "这条资讯和"+("你的实践" if topic else "你在"+prior["sourceName"]+"发布的内容")+"都提到了 "+name
         angle = "回到「"+prior["title"][:42]+"」的场景。先核对消息，再对比步骤和结果，写清谁需要调整。"
-        if "图床" in prior["title"]:
+        if selected:
+            headline = name+" 有了新变化，之前的经验还适用吗？"
+        elif "图床" in prior["title"]:
             headline = name+" 里的图片换台设备还能打开吗？"
             angle = "回看上次的图床配置。用同一张图分别测试本地预览、跨设备同步和对外分享，标出哪一步仍依赖外部服务。"
         elif "手机版" in title:
@@ -222,7 +234,10 @@ def questions(thread, parent, ident, handle):
 
 
 def replies(posts, fetch):
-    from plugins.x.collector import HANDLE, xreach_command
+    from plugins.x.collector import xreach_command
+    HANDLE = packages.x_account()
+    if not HANDLE:
+        return [], dict(eligible=0, read=0, failed=0)
     pattern = re.compile(r"https://x\.com/"+re.escape(HANDLE)+r"/status/(\d{8,22})",re.I)
     work = {}
     for p in posts:
@@ -243,21 +258,21 @@ def replies(posts, fetch):
             def read(ident):
                 cmd = xreach_command("thread", ident)
                 return ident, questions(run_json(cmd, timeout=18), work[ident], ident, HANDLE)
-            needed = [k for k in work if time.monotonic()-_cache.get(k, (-1000,))[0] >= 300]
+            needed = [k for k in work if time.monotonic()-_cache.get((HANDLE, k), (-1000,))[0] >= 300]
             with ThreadPoolExecutor(max_workers=2) as pool:
                 for k, result in pool.map(read, needed):
                     if result is None:
                         info["failed"] += 1
                     else:
-                        _cache[k] = (time.monotonic(),result)
+                        _cache[HANDLE, k] = (time.monotonic(),result)
             for k in list(_cache):
-                if k not in work:
+                if k[0] != HANDLE or k[1] not in work:
                     _cache.pop(k, None)
         finally:
             _lock.release()
     result = []
     for k in work:
-        stamp, entries = _cache.get(k, (-10000, []))
+        stamp, entries = _cache.get((HANDLE, k), (-10000, []))
         if time.monotonic()-stamp < 3600:
             result.extend(entries)
             info["read"] += 1
@@ -278,6 +293,7 @@ def discover(fetch=False):
     feedback, info = replies(posts, fetch) if flags.get("x") else ([], dict(eligible=0, read=0, failed=0))
     if fetch and (not collector_flags().get("x") or not topic_plugin.status()["enabled"]):
         raise topic_store.Disabled("选题库或 X 采集已停用。")
-    pairs = trends(news+library["book"]["raw"], radar, posts, library["book"], dt.datetime.now(TZ))
+    from server import plugin_guide
+    pairs = trends(news+library["book"]["raw"], radar, posts, library["book"], dt.datetime.now(TZ), plugin_guide.profile())
     history = [followup(p) for p in posts if not p["title"].startswith("@")]
     return dict(rows=feedback+pairs+history, count=len(posts), missing=missing, replies=info)

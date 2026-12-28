@@ -144,10 +144,10 @@ class TopicTests(unittest.TestCase):
         now = discovery.dt.datetime.now(discovery.TZ)
         task = dict(item("task"), src=1, title="用 Codex 找选题")
         current = dict(title="Codex 更新", published=now.isoformat(),link="https://example.org/post")
-        samples = [current,current,dict(current,link="https://lingyi.me/entry"),
+        samples = [current,current,dict(current,link="https://mine.example.org/entry"),
                    dict(current,link="https://example.org/2",title="Mac 更新"),
                    dict(current,link="https://example.org/3",published="2020-01-01")]
-        result = discovery.trends(samples,[],[],{"items":[task]},now)
+        result = discovery.trends(samples,[],[],{"items":[task]},now,{"domains":["mine.example.org"]})
         self.assertEqual([r["related"] for r in result], ["task"])
         self.assertEqual(result[0]["refs"][0]["name"], task["title"])
         self.assertEqual(result[0]["link"],current["link"])
@@ -171,7 +171,7 @@ class TopicTests(unittest.TestCase):
         def result(command,timeout):
             return [{"id":command[-1], "user":{"screenName":"writer"}}]
         with patch.object(discovery,"_cache",{}),patch.object(discovery,"xreach_ready",return_value=True), \
-             patch.object(collector,"HANDLE","writer"),patch.object(collector,"xreach_command",side_effect=lambda *a:a), \
+             patch.object(discovery.packages,"x_account",return_value="writer"),patch.object(collector,"xreach_command",side_effect=lambda *a:a), \
              patch.object(discovery,"run_json",side_effect=result) as fetch:
             discovery.replies(entries,False)
             fetch.assert_not_called()

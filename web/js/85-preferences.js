@@ -1,10 +1,10 @@
 /*
  * [INPUT]: 导航、阅读器、视图开关、订阅管理、插件与连接验证。
- * [OUTPUT]: openPreferences 展示并即时保存当前浏览器的偏好。
+ * [OUTPUT]: openPreferences 展示浏览器偏好和需要主动保存的站点清单。
  * [POS]: 教程完成后的设置入口。访客和离线版只显示浏览器偏好。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
-function openPreferences(){
+function openPreferences(section=""){
   if($("wbPreferences")) return;
   const menu=$("settingsBtn").closest("details");
   menu.open=false;
@@ -33,7 +33,26 @@ function openPreferences(){
       <div class="prefLinks">
         <button data-pref="rss">资讯订阅</button><button data-pref="x">连接 X</button>
         <button data-pref="xhs">连接小红书</button><button data-pref="plugins">插件设置</button>
-      </div>`}
+      </div>
+      <details id="prefWeb"><summary>网站与博客</summary>
+        <form autocomplete="off">
+          <p>只填想监控的来源。保存后，下次同步才会访问这些地址。清空对应字段并保存即可停用。</p>
+          <fieldset disabled>
+            <label for="prefSites">网站地址</label>
+            <textarea id="prefSites" rows="2" spellcheck="false" placeholder="输入域名或网址，每行一个"></textarea>
+            <label for="prefBlog">博客 RSS 地址</label>
+            <input id="prefBlog" type="text" spellcheck="false" maxlength="512" placeholder="粘贴公开的 RSS 链接">
+            <label for="prefGsc">Google 搜索资源（GSC）</label>
+            <textarea id="prefGsc" rows="2" spellcheck="false" placeholder="域名或完整网址前缀，每行一个"></textarea>
+            <details><summary>搜索流量接入说明</summary>
+              <p>请使用自己的 Search Console 资源，向服务账号授予读取权限。将密钥文件保存在本机的 <code>~/.config/daily-workbench/public/gsc-service-account.json</code>。请勿在这里粘贴密钥。</p>
+            </details>
+            <button type="submit">保存网站设置</button>
+            <button type="button" id="prefWebSync" disabled>仅同步网站</button>
+          </fieldset>
+          <p role="status"></p>
+        </form>
+      </details>`}
       <div id="prefSaved" role="status"></div><div id="prefError" role="alert"></div>
     </div>`;
   document.body.appendChild(box);
@@ -115,4 +134,5 @@ function openPreferences(){
   box.onkeydown=e=>e.stopPropagation();
   box.onclose=()=>box.remove();
   box.showModal();
+  bindWebMonitor(box,section==="web");
 }

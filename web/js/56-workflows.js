@@ -41,7 +41,8 @@ const wbFlows=(()=>{
     $("flowBody").innerHTML=`<div class="flow-line">
       ${checks([{id:"workflows",name:"开启工作流总览",enabled:p.enabled}])}
       ${allowed()?action("open","打开总览"):""}</div>
-      <p>${p.configured?"只读展示已配置的任务。切换来源不会启动或停止任务。":"请先配置 ~/.config/daily-workbench/workflows.json，再从顶栏打开总览。"}</p>
+      ${p.enabled?'<button type="button" data-guide-link="flows">管理个人流程</button>':""}
+      <p>${p.configured?"只读展示已配置的任务。切换来源不会启动或停止任务。":"可以先添加自己的流程，无需配置文件。"}</p>
       <h3>版本管理</h3>
       <p>正在使用${p.independent?"独立版":"内置版"} · ${version}</p>
       <div class="flow-actions">

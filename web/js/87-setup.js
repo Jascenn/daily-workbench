@@ -13,6 +13,7 @@ async function startSetup(automatic=false,source=""){
   if($("wbSetup")) return;
   const box=document.createElement("dialog");
   box.id="wbSetup";
+  const fromCatalog=source&&$("collectorSettings")?.open;
   if(source) box.classList.add("setupSource");
   box.setAttribute("aria-labelledby","setupTitle");
   document.body.appendChild(box);
@@ -239,7 +240,7 @@ async function startSetup(automatic=false,source=""){
     const nextLabel=guide?"测试连接":source?"保存连接":!automatic?(step===2?finish[mode]:"继续"):
       step===lastStep()?"完成教程":step===0?"选择使用方式":step===1&&mode==="connect"?"选择数据源":"查看上手指南";
     box.classList.toggle("setupFirst",automatic);
-    const nav=source?'<div class="setupHead"><span>偏好设置</span><button data-do="close">返回设置</button></div>':automatic?rail(steps):`<div class="setupHead"><span>每日工作台 · 新手教程</span><button data-do="close">关闭</button></div>
+    const nav=source?'<div class="setupHead"><span>'+(fromCatalog?"插件库":"偏好设置")+'</span><button data-do="close">返回设置</button></div>':automatic?rail(steps):`<div class="setupHead"><span>每日工作台 · 新手教程</span><button data-do="close">关闭</button></div>
       <ol>${steps.map((s,i)=>`<li ${i===step?'aria-current="step"':""}>${i+1} ${s}</li>`).join("")}</ol>`;
     box.innerHTML=nav+`${automatic?'<section class="setupPane">':""}
       <div class="setupBody">${automatic?`<div class="setupPosition">新手教程 <span>0${step+1} / 0${steps.length}</span></div>`:""}<h2 tabindex="-1" id="setupTitle">${title}</h2>${body()}
@@ -325,6 +326,7 @@ async function startSetup(automatic=false,source=""){
           return;
         }
         if(source){
+          if(fromCatalog&&!guest)await loadCollectors();
           if($("prefSaved")) $("prefSaved").textContent=names[source]+" 已验证并开启。";
           await socialLoading;
           if(!guest){
@@ -427,7 +429,7 @@ async function startSetup(automatic=false,source=""){
     if(automatic&&typeof info.show!=="boolean") throw Error("无法确认教程完成状态。");
     if(automatic&&!info.show){clearDraft();box.remove();return;}
     $("wbTour")?.querySelector('[data-tour="exit"]').click();
-    if(source&&(!$("wbPreferences")?.open||guest)){box.remove();return;}
+    if(source&&(!$(fromCatalog?"collectorSettings":"wbPreferences")?.open||guest)){box.remove();return;}
     if(source&&!info.sources[source]) throw Error("请先在「插件设置」安装"+names[source]+"采集插件。");
     if(!source&&info.mode) mode=info.mode;
     if(!source&&(info.mode==="connect"||info.existing)) selected=new Set(Object.keys(info.switches).filter(k=>info.switches[k]));
@@ -456,7 +458,8 @@ async function startSetup(automatic=false,source=""){
   }catch(e){
     if(!automatic){
       box.remove();
-      if(source&&$("prefError")) $("prefError").textContent=e.message;
+      if(fromCatalog)$("collectorMessage").textContent=e.message;
+      else if(source&&$("prefError")) $("prefError").textContent=e.message;
       else notify(e.message,"warn");
       return;
     }

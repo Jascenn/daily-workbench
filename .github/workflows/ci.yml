@@ -62,7 +62,7 @@ jobs:
       - run: python3 scripts/tests/test-standard-collectors.py
       - name: Check plugin compatibility without external accounts
         run: |
-          for suite in topics topic-search workflows memory-hub rework ai-writing writing-store workbench-build; do
+          for suite in web-monitor plugin-guide topics topic-search workflows memory-hub rework ai-writing writing-store workbench-build; do
             python3 "scripts/tests/test-$suite.py"
           done
       - run: python3 scripts/build-workbench.py --check --lint-css

@@ -1,6 +1,6 @@
 /*
  * [INPUT]: 工作台主题与偏好设置控件。
- * [OUTPUT]: 单层设置面板和窄屏布局。
+ * [OUTPUT]: 单层设置面板、网站来源表单和窄屏布局。
  * [POS]: 样式仅作用于偏好设置。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -26,3 +26,19 @@
 .prefNavRow{display:grid;grid-template-columns:1fr auto auto auto;gap:14px;align-items:center;border-top:1px solid var(--line)}
 #wbPreferences button:disabled{color:var(--muted);opacity:.55;cursor:default}
 #typeSeg .segbtn[hidden]{display:none}
+#prefWeb{margin-top:10px;overflow-wrap:anywhere;font-size:max(15px,var(--fs-base))}
+#prefWeb summary{padding:10px 0;cursor:pointer}
+#prefWeb>summary{font-weight:600}
+#prefWeb fieldset{min-width:0;padding:0;border:0;margin:0}
+#prefWeb label{border:none;min-height:34px}
+#prefWeb :is(input,textarea){font:inherit;line-height:1.5;box-sizing:border-box;display:block;width:100%;height:auto;padding:7px 10px;margin-bottom:8px;color:var(--ink);background:var(--card);border:1px solid var(--line-strong);border-radius:var(--radius-sm);resize:vertical}
+#prefWeb :is(input,textarea)::placeholder{color:var(--muted);opacity:1}
+#prefWeb details summary{color:var(--muted)}
+#prefWeb code{font-size:var(--fs-base)}
+#wbPreferences #prefWeb button,[data-web-settings]{text-decoration:underline;text-underline-offset:4px;color:var(--ink);font:inherit;background:none;border:0;cursor:pointer}
+.media-web-note{color:var(--muted);line-height:1.6}
+.media-web-grid [data-web-settings]{justify-self:start;padding:0;min-height:32px}
+.media-web-grid :is(.media-site-row,.ws-summary){overflow-wrap:anywhere}
+#wbPreferences #prefWebSync{margin-left:24px}
+#wbPreferences #prefWebSync:disabled{color:var(--muted);text-decoration:none}
+#prefWeb [role=status]:empty{display:none}

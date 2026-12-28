@@ -438,7 +438,7 @@ function renderMemoryHub(){
     mhubRenderStateCard(
       card,
       "未配置",
-      "尚未连接记忆中枢。请为本机工作台设置环境变量 <code>AGENT_MEMORY_HUB_URL</code> 与 <code>AGENT_MEMORY_HUB_TOKEN</code>。"
+      (wbCollab.on("receipts")?'<button type="button" data-guide-link="tasks">管理本机任务</button> · ':"")+"尚未连接记忆中枢。接入外部回执时，再设置 <code>AGENT_MEMORY_HUB_URL</code> 与 <code>AGENT_MEMORY_HUB_TOKEN</code>。"
     );
     return;
   }

@@ -1,8 +1,8 @@
 /*
  * [INPUT]: 自媒体与知识星球快照和账号所属插件编号。
- * [OUTPUT]: 渲染运营面板并分发按来源刷新操作。
+ * [OUTPUT]: 按接入状态渲染站点、博客、搜索与运营面板。
  * [POS]: 工作台页面脚本，通过拼装器进入主页面。
- * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 /* ── 知识星球数据大盘 ────────────────────────────────────────────────
    数据全部来自 social.json（zsxq-cli 只读快照）。这里只算、不猜：
@@ -1221,36 +1221,41 @@ function renderKnowledgeBase(kb){
     secEmpty("知识库里暂未匹配到自媒体相关内容");
 }
 function renderWebPresence(w){
-  if(!w) return secEmpty(webPresenceErr||"没有网站监控数据");
+  const settings=SERVED&&!guest?'<button type="button" data-web-settings>设置网站与博客</button>':"";
+  if(!w) return secEmpty(webPresenceErr||"没有网站监控数据")+settings;
+  if(w.monitorState==="invalid")return secEmpty("网站配置无法读取，请检查 web-monitor.json。");
+  const tip=msg=>'<div class="media-web-note">'+esc(msg)+'</div>'+settings;
+  if(w.monitorState==="pending")return tip("设置已保存。下次网站同步后显示结果。");
+  if(w.monitorState==="off"&&!w.visitors&&!w.analytics?.schedule)return tip("可以单独连接网站、博客 RSS 或搜索流量。");
   const states={ok:["正常","ok"],checking:["复检中","warn"],slow:["偏慢","warn"],down:["异常","dead"]};
   const summary=webPresenceStatus(w);
   const siteRow=s=>{const meta=states[s.state]||states.down, latency=s.latencyMs==null?"未测得":s.latencyMs+" ms";
     return `<div class="media-site-row"><strong>${esc(s.name)}</strong><span class="site-meta">${esc(latency)}${s.status?" · HTTP "+esc(s.status):""}</span>`+
       `<span>${outLink(s.finalUrl||s.url,meta[0],"chip "+meta[1])}</span></div>`;};
   const sites=w.sites||[], active=sites.filter(s=>s.state!=="ok"), settled=sites.filter(s=>s.state==="ok");
-  const checks=(active.length?active.map(siteRow).join(""):secClear("当前没有站点异常"))+
+  const checks=!sites.length?"":(active.length?active.map(siteRow).join(""):secClear("当前没有站点异常"))+
     (settled.length?`<details class="completed-group"><summary>运行正常 ${settled.length} 个站点<span>收起展示</span></summary><div class="completed-list">${settled.map(siteRow).join("")}</div></details>`:"");
   const blog=w.blog||{}, latest=blog.latest||{}, latestUrl=safeUrl(latest.url), title=latestUrl?`<a href="${esc(latestUrl)}" target="_blank" rel="noopener noreferrer">${esc(latest.title||"最新文章")}</a>`:`<strong>${esc(latest.title||"尚未读到文章")}</strong>`;
   const newBadge=blog.newSinceLastCheck?`<span class="chip ok">检测到更新</span>`:"";
   const analytics=w.analytics||{};
   const vis=w.visitors||null;
-  const visBlock=vis?`<div class="media-visitor-row"><div class="mv-item"><b>${esc(String(vis.latest.pageviews??"—"))}</b><span>昨日浏览（${esc(vis.asOf)}）</span></div>`+
+  const visBlock=vis?`<div class="media-visitor-row"><div class="mv-item"><b>${esc(String(vis.latest.pageviews??"—"))}</b><span>浏览量（${esc(vis.asOf)}）</span></div>`+
     `<div class="mv-item"><b>${esc(String(vis.last7Pageviews??"—"))}</b><span>近 7 天浏览</span></div>`+
-    `<div class="mv-item"><b>${esc(String(vis.latest.visitors??"—"))}</b><span>昨日访客</span></div>`+
+    `<div class="mv-item"><b>${esc(String(vis.latest.visitors??"—"))}</b><span>当日访客</span></div>`+
     `<div class="mv-item"><b>${esc(String(vis.latest.topPage||"—"))}</b><span>热门页面</span></div></div>`+
-    `<div class="media-traffic-note"><b>访问数据：</b>${esc(vis.source||"")}。数字为每日 09:00 汇总，当天数据次日更新。</div>`:
+    `<div class="media-traffic-note"><b>访问数据：</b>${esc(vis.source||"")}。</div>`:
     `<div class="media-traffic-note"><b>访问数据：</b>${esc(analytics.cadenceLabel||"未接入")}。${esc(analytics.note||"")}</div>`;
   const searchBlock=renderSearchTraffic(w.search);
   return `<div><div class="media-web-alert"><div class="wt">站点状态 <span class="chip ${summary.tone}">${esc(summary.label)}</span></div>`+
-    `<div class="wd">${esc(w.dataPolicy||"")}${webPresenceNote?" · "+esc(webPresenceNote):""}</div></div>${checks}</div>`+
-    `<div><div class="media-blog-latest"><div class="eyebrow">博客最新更新 ${newBadge}</div>${title}<p>${latest.publishedAt?"发布 "+esc(String(latest.publishedAt).slice(0,16).replace("T"," ")):"RSS 暂未返回发布日期"}${blog.usingPrevious?" · 当前沿用上一次成功结果":""}</p></div>`+
-    visBlock+searchBlock+`</div>`;
+    `<div class="wd">${esc(w.dataPolicy||"")}${webPresenceNote?" · "+esc(webPresenceNote):""}</div></div>${checks}${settings}</div>`+
+    `<div>`+(blog.feedUrl||blog.latest?`<div class="media-blog-latest"><div class="eyebrow">博客最新更新 ${newBadge}</div>${title}<p>${latest.publishedAt?"发布 "+esc(String(latest.publishedAt).slice(0,16).replace("T"," ")):"RSS 暂未返回发布日期"}${blog.usingPrevious?" · 当前沿用上一次成功结果":""}</p></div>`:"")+
+    (vis||analytics.cadenceLabel?visBlock:"")+searchBlock+`</div>`;
 }
 function renderSearchTraffic(s){
   if(!s) return "";
   const sites=s.sites||[];
   if(s.notConfigured&&!sites.length)
-    return `<div class="media-traffic-note"><b>搜索流量：</b>未接入。Google Cloud 建服务账号并把密钥存为 ~/.config/daily-workbench/gsc-service-account.json，再到两个站点的 GSC 里给服务账号加查看权限。</div>`;
+    return `<div class="media-traffic-note"><b>搜索流量：</b>未接入。请在「偏好设置 → 网站与博客」查看服务账号配置说明。</div>`;
   if(s.error&&!sites.length)
     return `<div class="media-traffic-note"><b>搜索流量：</b>${esc(s.error)}</div>`;
   const dChip=v=>(v==null||typeof v!=="number")?"":` <span class="chip ${v<0?"warn":"ok"}">${v<0?"▼":"▲"}${esc(Math.abs(v*100).toFixed(0))}%</span>`;

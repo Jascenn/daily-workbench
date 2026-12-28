@@ -1,5 +1,5 @@
 """
-[INPUT]: 按生效版本、插件开关和私有 workflows.json 的交集选择任务源，仅读取调度元数据、系统停用标记和已配置的工作台同步记录。
+[INPUT]: 按生效版本、插件开关及公开版专用 workflows.json 选取来源，合并用户手动流程，仅读取调度元数据、系统停用标记和已配置的工作台同步记录。
 [OUTPUT]: build_snapshot 生成清单和提醒。摘要仅含来源、匿名标识与提醒类型。render_page 将转义后的数据装入只读页面。
 [POS]: 页面与变化摘要共用鉴权和总开关，不查询对话正文，不执行工作流。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -452,12 +452,16 @@ def handle_workflows(handler,summary=False):
         if not flags['workflows']:
             return handler._send(403,{'error':'工作流总览已停用'})
         config=Path(wb_config_dir())/'workflows.json'
-        if not config.is_file():
+        from server import plugin_guide
+        manual=plugin_guide.flows() if flags["workflows-source-personal"] else []
+        if not config.is_file() and not manual:
             return handler._send(404,{'error':'未配置本机工作流来源'})
         if summary:
             # 后台检查只需任务信息，不遍历工具目录。
             flags={**flags,'workflows-source-skills':False,'workflows-source-mcp':False}
-        snapshot=build_snapshot(load(config),flags=flags)
+        settings=load(config) if config.is_file() else {"sources":[]}
+        settings["flows"]=[*settings.get("flows",[]),*manual]
+        snapshot=build_snapshot(settings,flags=flags)
         snapshot['views']=[k for k in profile['views'] if k in snapshot['views']]
         snapshot['layout']=profile['layout']
         # 若设置在读取时变化，丢弃旧快照。

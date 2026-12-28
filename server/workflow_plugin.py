@@ -27,7 +27,7 @@ class Conflict(ValueError):
 
 
 def wb_config_dir():
-    return Path.home() / ".config" / "daily-workbench"
+    return Path.home() / ".config" / "daily-workbench" / "public"
 
 
 def workflow_flags(db):
@@ -92,6 +92,7 @@ def profile():
 
 
 def status():
+    from server import plugin_guide
     current, gen, package, previous = _state()
     flags = current["flags"]
 
@@ -99,7 +100,7 @@ def status():
         return [dict(id=prefix+k, name=labels[k], enabled=flags[prefix+k]) for k in selected]
 
     return dict(id="workflows", name=META["name"], description=META["description"],
-                enabled=flags["workflows"], configured=(Path(wb_config_dir())/"workflows.json").is_file(),
+                enabled=flags["workflows"], configured=(Path(wb_config_dir())/"workflows.json").is_file() or bool(flags["workflows-source-personal"] and plugin_guide.flows()),
                 views=options("workflows-", WORKFLOW_VIEWS, current["views"]),
                 sources=options("workflows-source-", WORKFLOW_SOURCES, current["sources"]),
                 generation=gen, independent=current["active"], installed=bool(package),

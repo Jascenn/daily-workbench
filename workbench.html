@@ -3616,7 +3616,7 @@ body:has(#awStudio[open]){overflow:hidden}
 }
 /*
  * [INPUT]: 工作台主题与偏好设置控件。
- * [OUTPUT]: 单层设置面板和窄屏布局。
+ * [OUTPUT]: 单层设置面板、网站来源表单和窄屏布局。
  * [POS]: 样式仅作用于偏好设置。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -3642,6 +3642,22 @@ body:has(#awStudio[open]){overflow:hidden}
 .prefNavRow{display:grid;grid-template-columns:1fr auto auto auto;gap:14px;align-items:center;border-top:1px solid var(--line)}
 #wbPreferences button:disabled{color:var(--muted);opacity:.55;cursor:default}
 #typeSeg .segbtn[hidden]{display:none}
+#prefWeb{margin-top:10px;overflow-wrap:anywhere;font-size:max(15px,var(--fs-base))}
+#prefWeb summary{padding:10px 0;cursor:pointer}
+#prefWeb>summary{font-weight:600}
+#prefWeb fieldset{min-width:0;padding:0;border:0;margin:0}
+#prefWeb label{border:none;min-height:34px}
+#prefWeb :is(input,textarea){font:inherit;line-height:1.5;box-sizing:border-box;display:block;width:100%;height:auto;padding:7px 10px;margin-bottom:8px;color:var(--ink);background:var(--card);border:1px solid var(--line-strong);border-radius:var(--radius-sm);resize:vertical}
+#prefWeb :is(input,textarea)::placeholder{color:var(--muted);opacity:1}
+#prefWeb details summary{color:var(--muted)}
+#prefWeb code{font-size:var(--fs-base)}
+#wbPreferences #prefWeb button,[data-web-settings]{text-decoration:underline;text-underline-offset:4px;color:var(--ink);font:inherit;background:none;border:0;cursor:pointer}
+.media-web-note{color:var(--muted);line-height:1.6}
+.media-web-grid [data-web-settings]{justify-self:start;padding:0;min-height:32px}
+.media-web-grid :is(.media-site-row,.ws-summary){overflow-wrap:anywhere}
+#wbPreferences #prefWebSync{margin-left:24px}
+#wbPreferences #prefWebSync:disabled{color:var(--muted);text-decoration:none}
+#prefWeb [role=status]:empty{display:none}
 /* [INPUT]: 工作台字阶、明暗主题、写作工具与采集包状态。
    [OUTPUT]: 平铺插件列表、兼容要求和窄屏布局。
    [POS]: 仅作用于插件库。
@@ -3719,6 +3735,29 @@ body:has(#awStudio[open]){overflow:hidden}
   #collectorFilters { gap:12px; font-size:var(--fs-sm); }
   #collectorFilters span { margin-left:0; }
   .collector-heading { gap:10px; }
+}
+/* [INPUT]: 插件库主题、文字和间距。
+   [OUTPUT]: 扁平的本机向导、表单和窄屏清单。
+   [POS]: 插件设置与本机任务入口。
+   [PROTOCOL]: Update this header on change, then check AGENTS.md */
+#pluginGuide { font-size:max(15px,var(--fs-base)); line-height:1.6; color:var(--ink); margin-top:12px; }
+#pluginGuide .guide-nav,#pluginGuide .guide-item { display:flex; align-items:center; flex-wrap:wrap; gap:4px 22px; }
+#pluginGuide .guide-nav { color:var(--muted); }
+#pluginGuide .guide-item { border-top:1px solid var(--line); padding:5px 0; }
+#pluginGuide .guide-item span { flex:1; min-width:110px; overflow-wrap:anywhere; }
+#pluginGuide button { min-height:36px; }
+#pluginGuide button:is(:hover,[aria-pressed=true],[type=submit]),[data-guide-link] { color:var(--ink); text-decoration:underline; text-underline-offset:4px; }
+#pluginGuide button:is([aria-pressed=true],[type=submit]) { font-weight:600; }
+#pluginGuide form { border-block:1px solid var(--line); padding:10px 0; }
+#pluginGuide label { display:grid; grid-template-columns:145px minmax(0,1fr); align-items:center; margin:10px 0; }
+#pluginGuide :is(select,input:not([type=hidden]),textarea) { box-sizing:border-box; width:100%; min-width:0; border:1px solid var(--line-strong); border-radius:var(--radius-sm); font:inherit; padding:6px 10px; color:var(--ink); background:var(--card); }
+#pluginGuide :is(input,textarea)::placeholder { color:var(--muted); opacity:1; }
+#pluginGuide p { margin:6px 0; color:var(--muted); }
+#pluginGuide [role=status]:not(:empty) { margin:6px 0 0; }
+@media(max-width:640px){
+  #pluginGuide .guide-nav { gap:0 12px; justify-content:space-between; }
+  #pluginGuide label { grid-template-columns:1fr; gap:5px; }
+  #pluginGuide button { min-height:42px; }
 }
 /*
  * [INPUT]: 依赖 00-tokens-base.css 的主题变量、字号阶、圆角阶与发丝线颜色。
@@ -5481,7 +5520,12 @@ kbd{font:inherit}
     </div>
   </div>
 
-  <!-- ── 类型：自媒体运营（真实快照 + 本地今日计划） ─────────────────── -->
+  <!--
+    [INPUT]: 自媒体及当前配置的网站快照、本地今日计划。
+    [OUTPUT]: 提供自媒体运营、网站与博客等视图的节点。
+    [POS]: 由运营模块填充状态与更新时间。
+    [PROTOCOL]: Update this header on change, then check AGENTS.md
+  -->
   <div class="screen" id="screenContent" hidden>
     <div class="subnav" role="toolbar" aria-label="自媒体运营子页面">
       <button class="segbtn on" type="button" onclick="setType('content')">账号概览</button>
@@ -5533,7 +5577,7 @@ kbd{font:inherit}
           <div class="media-section-head" style="margin-bottom:0">
             <div class="media-section-title"><span class="media-section-index">02</span><h2 id="mediaWebTitle">网站与博客</h2></div>
             <span class="media-overview-brief" id="mediaWebBrief">检查中</span>
-            <span class="media-section-meta" id="mediaWebTag">每 5 分钟检测</span>
+            <span class="media-section-meta" id="mediaWebTag"></span>
           </div>
         </summary>
         <div class="media-web-grid" id="mediaWeb"></div>
@@ -6087,6 +6131,7 @@ kbd{font:inherit}
     <button id="collectorRefresh" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>刷新目录</span></button>
     <form method="dialog"><button>关闭</button></form>
   </div>
+  <section id="pluginGuide" aria-label="本机使用指南" hidden></section>
   <div class="collector-tools">
     <div id="collectorFilters" role="group" aria-label="按兼容性筛选">
       <button type="button" data-filter="all" aria-pressed="true">全部 <span>0</span></button>
@@ -7609,7 +7654,7 @@ function esc(s){ s=(s==null)?"":String(s); return s.replace(/[&<>"]/g,c=>({"&":"
 
 /*
  * [INPUT]: 工作台同源会话、访客状态与快照接口
- * [OUTPUT]: 读取启动页面偏好、各视图快照、选题库与晨间速览的来源状态
+ * [OUTPUT]: 读取启动页面偏好、当前配置对应的网站快照、选题库与晨间速览的来源状态
  * [POS]: 内容视图共用数据层
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -8158,19 +8203,25 @@ async function loadWebPresence(background=false){
   if(guest) return;
   if(webPresenceLoading) return webPresenceLoading;
   webPresenceLoading=(async()=>{
-  if(SERVED && TOKEN){
+  if(SERVED){
     try{
       const r=await fetch(WEB_PRESENCE_API,{cache:"no-store"});
       if(r.ok){
-        const next=await r.json(), changed=!webPresence||next.generatedAt!==webPresence.generatedAt;
+        const next=await r.json();
+        if(guest)return;
+        const changed=!webPresence||next.generatedAt!==webPresence.generatedAt||next.monitorState!==webPresence.monitorState;
         webPresence=next; webPresenceErr=""; webPresenceNote="";
-        try{localStorage.setItem("wb_web_presence",JSON.stringify(webPresence));}catch(e){}
         if(background&&changed&&curType==="content") renderContent();
         return;
       }
       webPresenceErr=r.status===404?"还没有网站监控快照。":"读取网站监控失败：HTTP "+r.status;
     }catch(e){webPresenceErr="网站监控服务未响应："+e.message;}
-  }else if(SERVED&&!TOKEN){webPresenceErr="链接里没有访问令牌，读不到网站监控。";}
+    if(!guest){
+      webPresence=null;
+      if(background&&curType==="content")renderContent();
+    }
+    return;
+  }
   try{
     const t=localStorage.getItem("wb_web_presence");
     if(t){webPresence=JSON.parse(t);webPresenceNote="当前显示上一次监控快照。";}
@@ -9797,9 +9848,9 @@ function renderTimeBars(){
 }
 /*
  * [INPUT]: 微信、时间与自媒体账号快照及插件指标清单。
- * [OUTPUT]: 渲染微信、时间和自媒体指标。
+ * [OUTPUT]: 渲染微信、时间和自媒体指标，区分站点未配置与异常。
  * [POS]: 工作台页面脚本，通过拼装器进入主页面。
- * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 /* ═══════════════════════════════════════════════════════════════════════════
    微信页。数据来自 /wechat.json（scripts/sync/wechat-sync.py 生成的只读快照）。
@@ -11043,6 +11094,10 @@ function mediaFreshnessCopy(a, fresh=mediaEffectiveFreshness(a)){
 }
 function webPresenceStatus(w){
   if(!w) return {label:"未加载",tone:"warn",issues:0};
+  if(w.monitorState==="invalid")return {label:"设置需检查",tone:"warn",issues:1};
+  if(w.monitorState==="pending")return {label:"待同步",tone:"",issues:0};
+  if(w.monitorState==="off"&&!w.visitors)return {label:"未接入",tone:"",issues:0};
+  if(!w.sites?.length&&w.monitorState==="ready")return {label:w.blog?.feedUrl?"仅监控内容":"未配置站点",tone:"",issues:0};
   const sites=Array.isArray(w.sites)?w.sites:[], alerts=Array.isArray(w.alerts)?w.alerts:[];
   const down=sites.filter(s=>s&&s.state==="down").length;
   const slow=sites.filter(s=>s&&s.state==="slow").length;
@@ -11080,11 +11135,12 @@ function renderMediaPulse(source=social,presence=webPresence){
   const siteState=webPresenceStatus(presence);
   const siteOk=sites.filter(x=>x.state==="ok").length;
   const siteValue=siteState.label;
-  const blogCopy=blog.publishedAt?`博客 ${String(blog.publishedAt).slice(0,10)}`:"博客更新时间待读取";
-  const siteCopy=!presence?"网站监控数据不可用":sites.length?`${siteOk}/${sites.length} 个站点正常 · ${blogCopy}`:`尚未配置站点 · ${blogCopy}`;
-  const siteWarn=siteState.tone!=="ok";
+  const blogCopy=blog.publishedAt?" · 博客 "+String(blog.publishedAt).slice(0,10):"";
+  const siteCopy=!presence?"网站监控数据不可用":sites.length?`${siteOk}/${sites.length} 个站点正常${blogCopy}`:
+    presence.monitorState==="pending"?"等待首次网站同步":presence.blog?.feedUrl?"已配置博客 RSS":presence.search?"已设置搜索资源":"尚未配置站点，可在偏好设置中连接";
+  const siteWarn=siteState.tone==="warn"||siteState.tone==="dead";
   return dailyTile("wechat","公众号")+dailyTile("zsxq","知识星球")+
-    `<div class="media-pulse-item ${siteWarn?"is-warn":"is-ok"}">`+
+    `<div class="media-pulse-item ${siteWarn?"is-warn":siteState.tone==="ok"?"is-ok":""}">`+
     `<i class="media-pulse-dot" aria-hidden="true"></i><span class="media-pulse-title">网站与博客</span>`+
     `<strong class="media-pulse-value">${esc(siteValue)}</strong><span class="media-pulse-copy">${esc(siteCopy)}</span></div>`;
 }
@@ -11196,9 +11252,9 @@ function mediaAccountSummary(a){
 }
 /*
  * [INPUT]: 自媒体与知识星球快照和账号所属插件编号。
- * [OUTPUT]: 渲染运营面板并分发按来源刷新操作。
+ * [OUTPUT]: 按接入状态渲染站点、博客、搜索与运营面板。
  * [POS]: 工作台页面脚本，通过拼装器进入主页面。
- * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 /* ── 知识星球数据大盘 ────────────────────────────────────────────────
    数据全部来自 social.json（zsxq-cli 只读快照）。这里只算、不猜：
@@ -12417,36 +12473,41 @@ function renderKnowledgeBase(kb){
     secEmpty("知识库里暂未匹配到自媒体相关内容");
 }
 function renderWebPresence(w){
-  if(!w) return secEmpty(webPresenceErr||"没有网站监控数据");
+  const settings=SERVED&&!guest?'<button type="button" data-web-settings>设置网站与博客</button>':"";
+  if(!w) return secEmpty(webPresenceErr||"没有网站监控数据")+settings;
+  if(w.monitorState==="invalid")return secEmpty("网站配置无法读取，请检查 web-monitor.json。");
+  const tip=msg=>'<div class="media-web-note">'+esc(msg)+'</div>'+settings;
+  if(w.monitorState==="pending")return tip("设置已保存。下次网站同步后显示结果。");
+  if(w.monitorState==="off"&&!w.visitors&&!w.analytics?.schedule)return tip("可以单独连接网站、博客 RSS 或搜索流量。");
   const states={ok:["正常","ok"],checking:["复检中","warn"],slow:["偏慢","warn"],down:["异常","dead"]};
   const summary=webPresenceStatus(w);
   const siteRow=s=>{const meta=states[s.state]||states.down, latency=s.latencyMs==null?"未测得":s.latencyMs+" ms";
     return `<div class="media-site-row"><strong>${esc(s.name)}</strong><span class="site-meta">${esc(latency)}${s.status?" · HTTP "+esc(s.status):""}</span>`+
       `<span>${outLink(s.finalUrl||s.url,meta[0],"chip "+meta[1])}</span></div>`;};
   const sites=w.sites||[], active=sites.filter(s=>s.state!=="ok"), settled=sites.filter(s=>s.state==="ok");
-  const checks=(active.length?active.map(siteRow).join(""):secClear("当前没有站点异常"))+
+  const checks=!sites.length?"":(active.length?active.map(siteRow).join(""):secClear("当前没有站点异常"))+
     (settled.length?`<details class="completed-group"><summary>运行正常 ${settled.length} 个站点<span>收起展示</span></summary><div class="completed-list">${settled.map(siteRow).join("")}</div></details>`:"");
   const blog=w.blog||{}, latest=blog.latest||{}, latestUrl=safeUrl(latest.url), title=latestUrl?`<a href="${esc(latestUrl)}" target="_blank" rel="noopener noreferrer">${esc(latest.title||"最新文章")}</a>`:`<strong>${esc(latest.title||"尚未读到文章")}</strong>`;
   const newBadge=blog.newSinceLastCheck?`<span class="chip ok">检测到更新</span>`:"";
   const analytics=w.analytics||{};
   const vis=w.visitors||null;
-  const visBlock=vis?`<div class="media-visitor-row"><div class="mv-item"><b>${esc(String(vis.latest.pageviews??"—"))}</b><span>昨日浏览（${esc(vis.asOf)}）</span></div>`+
+  const visBlock=vis?`<div class="media-visitor-row"><div class="mv-item"><b>${esc(String(vis.latest.pageviews??"—"))}</b><span>浏览量（${esc(vis.asOf)}）</span></div>`+
     `<div class="mv-item"><b>${esc(String(vis.last7Pageviews??"—"))}</b><span>近 7 天浏览</span></div>`+
-    `<div class="mv-item"><b>${esc(String(vis.latest.visitors??"—"))}</b><span>昨日访客</span></div>`+
+    `<div class="mv-item"><b>${esc(String(vis.latest.visitors??"—"))}</b><span>当日访客</span></div>`+
     `<div class="mv-item"><b>${esc(String(vis.latest.topPage||"—"))}</b><span>热门页面</span></div></div>`+
-    `<div class="media-traffic-note"><b>访问数据：</b>${esc(vis.source||"")}。数字为每日 09:00 汇总，当天数据次日更新。</div>`:
+    `<div class="media-traffic-note"><b>访问数据：</b>${esc(vis.source||"")}。</div>`:
     `<div class="media-traffic-note"><b>访问数据：</b>${esc(analytics.cadenceLabel||"未接入")}。${esc(analytics.note||"")}</div>`;
   const searchBlock=renderSearchTraffic(w.search);
   return `<div><div class="media-web-alert"><div class="wt">站点状态 <span class="chip ${summary.tone}">${esc(summary.label)}</span></div>`+
-    `<div class="wd">${esc(w.dataPolicy||"")}${webPresenceNote?" · "+esc(webPresenceNote):""}</div></div>${checks}</div>`+
-    `<div><div class="media-blog-latest"><div class="eyebrow">博客最新更新 ${newBadge}</div>${title}<p>${latest.publishedAt?"发布 "+esc(String(latest.publishedAt).slice(0,16).replace("T"," ")):"RSS 暂未返回发布日期"}${blog.usingPrevious?" · 当前沿用上一次成功结果":""}</p></div>`+
-    visBlock+searchBlock+`</div>`;
+    `<div class="wd">${esc(w.dataPolicy||"")}${webPresenceNote?" · "+esc(webPresenceNote):""}</div></div>${checks}${settings}</div>`+
+    `<div>`+(blog.feedUrl||blog.latest?`<div class="media-blog-latest"><div class="eyebrow">博客最新更新 ${newBadge}</div>${title}<p>${latest.publishedAt?"发布 "+esc(String(latest.publishedAt).slice(0,16).replace("T"," ")):"RSS 暂未返回发布日期"}${blog.usingPrevious?" · 当前沿用上一次成功结果":""}</p></div>`:"")+
+    (vis||analytics.cadenceLabel?visBlock:"")+searchBlock+`</div>`;
 }
 function renderSearchTraffic(s){
   if(!s) return "";
   const sites=s.sites||[];
   if(s.notConfigured&&!sites.length)
-    return `<div class="media-traffic-note"><b>搜索流量：</b>未接入。Google Cloud 建服务账号并把密钥存为 ~/.config/daily-workbench/gsc-service-account.json，再到两个站点的 GSC 里给服务账号加查看权限。</div>`;
+    return `<div class="media-traffic-note"><b>搜索流量：</b>未接入。请在「偏好设置 → 网站与博客」查看服务账号配置说明。</div>`;
   if(s.error&&!sites.length)
     return `<div class="media-traffic-note"><b>搜索流量：</b>${esc(s.error)}</div>`;
   const dChip=v=>(v==null||typeof v!=="number")?"":` <span class="chip ${v<0?"warn":"ok"}">${v<0?"▼":"▲"}${esc(Math.abs(v*100).toFixed(0))}%</span>`;
@@ -12540,12 +12601,12 @@ function renderCompletionBoard(social){
 }
 /* [INPUT]: 运营快照、页面状态和 readBriefSnapshot。
  * [OUTPUT]: 运营概览、内容表现与健康度视图。
- * [POS]: 在自媒体页展示已核实的小红书笔记时间。
+ * [POS]: 在自媒体页分别展示站点接入状态和账号数据。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 /* ---------- 运营健康分（0-100）+ 诊断规则 ----------
    数据全部来自已接通的通道，缺哪块就按 0 分计入并在明细里说明，不编数。
-   五个维度各 20 分：发布节奏 / 账号新鲜度 / 内容表现 / 站点可用 / 数据链路。 */
+   只计有监控目标的站点。各项满分 20 分，按有效项折算百分制。发布节奏 / 账号新鲜度 / 内容表现 / 站点可用 / 数据链路。 */
 function opHealth(){
   const out={score:0,dims:[],issues:[]};
   const socialPosts=(social&&social.posts)||[];
@@ -12585,9 +12646,8 @@ function opHealth(){
   // 4) 站点可用
   const sites=(webPresence&&webPresence.sites)||[];
   const okSites=sites.filter(s=>s.state==="ok").length;
-  const siteScore=sites.length?okSites/sites.length*20:20;
-  out.dims.push({name:"站点可用",score:Math.round(siteScore),max:20,
-    note:sites.length?`${okSites}/${sites.length} 个站点正常`:"未配置站点监控"});
+  if(sites.length)out.dims.push({name:"站点可用",score:Math.round(okSites/sites.length*20),max:20,
+    note:`${okSites}/${sites.length} 个站点正常`});
   // 5) 数据链路：最后一次同步距今
   let syncScore=20,syncNote="未同步";
   try{
@@ -12599,7 +12659,7 @@ function opHealth(){
     }
   }catch(e){}
   out.dims.push({name:"数据链路",score:Math.round(syncScore),max:20,note:syncNote});
-  out.score=out.dims.reduce((a,d)=>a+d.score,0);
+  out.score=Math.round(100*out.dims.reduce((a,d)=>a+d.score,0)/out.dims.reduce((a,d)=>a+d.max,0));
   // 诊断规则：只输出需要行动的（低分维度自带说明，不再另加重复文案）
   out.dims.forEach(d=>{ if(d.score<=d.max*0.5) out.issues.push({level:"warn",text:`${d.name}：${d.note}`}); });
   return out;
@@ -12650,6 +12710,13 @@ function focusMediaVerification(){
   });
 }
 function renderContent(){
+  $("mediaWeb").innerHTML=renderWebPresence(webPresence);
+  const webSummary=webPresenceStatus(webPresence);
+  const feed=webPresence?.blog;
+  const feedNote=feed?.feedUrl||feed?.latest?(feed.state==="down"?" · RSS 暂不可用":" · 已接入 RSS"):"";
+  if($("mediaWebBrief"))$("mediaWebBrief").textContent=webSummary.label+feedNote;
+  if($("mediaWebTag"))$("mediaWebTag").textContent=webPresence?.generatedAt&&webPresence.monitorState!=="off"?
+    "更新于 "+String(webPresence.generatedAt).slice(11,16):"";
   const focusAction=$("mediaFocusAction");
   if(!social){
     $("socialFresh").innerHTML=`<div class="media-context"><span class="media-context-label">数据不可用</span><span class="media-context-copy">${esc(socialErr||"没有自媒体快照")}</span></div>`;
@@ -12657,7 +12724,7 @@ function renderContent(){
     $("mediaFocusTitle").textContent="自媒体数据暂不可用";
     $("mediaFocusNote").textContent="先恢复只读数据快照，再进行今日发布核验。";
     if(focusAction){focusAction.hidden=true;focusAction.disabled=true;}
-    $("contentStats").innerHTML=""; $("mediaAccounts").innerHTML=secEmpty("没有账号数据"); $("mediaTrend").innerHTML=secEmpty("没有可用的发布趋势数据"); $("mediaTrendBrief").textContent="数据不可用"; $("mediaWeb").innerHTML=renderWebPresence(webPresence); $("mediaMatrix").innerHTML=secEmpty(socialErr);
+    $("contentStats").innerHTML=""; $("mediaAccounts").innerHTML=secEmpty("没有账号数据"); $("mediaTrend").innerHTML=secEmpty("没有可用的发布趋势数据"); $("mediaTrendBrief").textContent="数据不可用"; $("mediaMatrix").innerHTML=secEmpty(socialErr);
     $("mediaPosts").innerHTML=secEmpty("没有逐条数据"); $("mediaWeeklyRecap").innerHTML=""; $("mediaKnowledge").innerHTML=secEmpty("没有知识库快照");
     $("mediaEnhancements").innerHTML="";
     renderPredictions();
@@ -12717,16 +12784,6 @@ function renderContent(){
     ? `${accountIssue.length} 个平台待补数据 · ${accountIssue.join("、")}`
     : `${accounts.length} 个平台 · 数据均新鲜`;
   $("mediaPerf").innerHTML=renderMediaPerf(social);
-  $("mediaWeb").innerHTML=renderWebPresence(webPresence);
-  const webSites=(webPresence&&webPresence.sites)||[];
-  const webSiteOk=webSites.filter(x=>x.state==="ok").length;
-  const webSummary=webPresenceStatus(webPresence);
-  if($("mediaWebBrief")) $("mediaWebBrief").textContent=!webPresence ? "监控数据未加载"
-    : !webSites.length ? "站点待检测 · 博客已监控"
-    : webSummary.issues ? `${webSummary.label} · 博客已监控`
-    : webSiteOk===webSites.length ? "站点正常 · 博客已监控"
-    : `${webSiteOk}/${webSites.length} 个站点正常 · 博客已监控`;
-  $("mediaWebTag").textContent=webPresence?`每 5 分钟检测 · ${esc(String(webPresence.generatedAt||"").slice(11,16))}`:"每 5 分钟检测";
   if($("mediaAccountsTag")) $("mediaAccountsTag").textContent=social&&social.guest?"访客示例 · 未接入不写 0":"真实快照 · 未接入不写 0";
   if($("mediaPostsTag")) $("mediaPostsTag").textContent=social&&social.guest?"访客示例 · 成熟样本优先":
     ((social.analysis||[]).length?`${social.analysis.length} 条信号 · 成熟样本优先`:"暂无可核验信号");
@@ -14123,7 +14180,7 @@ function renderMemoryHub(){
     mhubRenderStateCard(
       card,
       "未配置",
-      "尚未连接记忆中枢。请为本机工作台设置环境变量 <code>AGENT_MEMORY_HUB_URL</code> 与 <code>AGENT_MEMORY_HUB_TOKEN</code>。"
+      (wbCollab.on("receipts")?'<button type="button" data-guide-link="tasks">管理本机任务</button> · ':"")+"尚未连接记忆中枢。接入外部回执时，再设置 <code>AGENT_MEMORY_HUB_URL</code> 与 <code>AGENT_MEMORY_HUB_TOKEN</code>。"
     );
     return;
   }
@@ -14463,7 +14520,7 @@ if(typeof document!=="undefined"&&typeof document.addEventListener==="function"&
 /**
  * [INPUT]: 协作开关、返工包安装代次、工作台登录与访客状态、51-rework.html、同源 /api/rework。
  * [OUTPUT]: wbRework.configure 按插件状态挂载或释放总览与返工子页。
- * [POS]: 两个入口共享一份数据。列表与详情共用状态灯。只读示例仅在视图层追加。候选经确认才进入时间线与周报。
+ * [POS]: 两个入口共享一份数据。列表与详情共用状态灯。只读示例仅按需在视图层追加。候选经确认才进入时间线与周报。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 const wbRework=(()=>{
@@ -14484,7 +14541,7 @@ const wbRework=(()=>{
  const accessMode=()=>allowed()?[wbCollab.on('rework'),wbCollab.on('weekly')].join():'';
  function open(weekly=false){
   if(!app||!allowed()||!wbCollab.on(weekly?'weekly':'rework')){
-   notify('请先在插件库开启 AI 协作和对应的返工分项。','warn');return;
+   notify('请先在插件库开启返工记录，选择独立记录或协作分项。','warn');return;
   }
   return app.refresh(!weekly,false,weekly);
  }
@@ -14658,8 +14715,8 @@ function backup(){
 const exampleId=Symbol('返工示例');
 let example=null;
 const exampleKey='wb_rework_show_example';
-let showExample=true;
-try{showExample=localStorage.getItem(exampleKey)!=='0'}catch{}
+let showExample=false;
+try{showExample=localStorage.getItem(exampleKey)==='1'}catch{}
 function toggleExample(){
  showExample=!showExample;
  try{localStorage.setItem(exampleKey,showExample?'1':'0')}catch{notify('示例设置仅在当前页面生效')}
@@ -14981,11 +15038,11 @@ function updateHome(){
  $('fold').innerHTML=(collapsed?'展开':'收起')+ic('down');
  $('fold').setAttribute('aria-expanded',!collapsed);$('fold').setAttribute('aria-label',collapsed?'展开复查项':'收起复查项');
  $('pending').hidden=collapsed;
- $('pending').innerHTML=pending.slice(0,wbCollab.pkg().preview.rework).map(x=>{
+ $('pending').innerHTML=pending.slice(0,(wbCollab.pkg()?.preview.rework??3)).map(x=>{
   const n=streak(x);
   return '<button class="workline" data-open="'+x.id+'"><span class="textblock"><span class="flex"><strong>'+esc(x.title)+'</strong><span class="topic">'+esc(x.project)+'</span></span><span class="teaser">'+esc(x.rule)+'</span></span>'+
    '<span class="progress"><span class="progress-label">连续通过 <b>'+n+'/3</b></span>'+[1,2,3].map(k=>'<span class="tick '+(k<=n?'on':'')+'"></span>').join('')+'</span><span class="cta">查看记录</span></button>';
- }).join('')+(pending.length>wbCollab.pkg().preview.rework?'<button class="textlink" style="margin-bottom:15px" data-act="verify">查看全部 '+pending.length+' 项</button>':'')||'<div class="blankline">暂时没有待复查的规则。可以在复盘页查看全部检查项。</div>';
+ }).join('')+(pending.length>(wbCollab.pkg()?.preview.rework??3)?'<button class="textlink" style="margin-bottom:15px" data-act="verify">查看全部 '+pending.length+' 项</button>':'')||'<div class="blankline">暂时没有待复查的规则。可以在复盘页查看全部检查项。</div>';
  if(weekly)renderWeek();
 }
 function weekSlice(){
@@ -15117,7 +15174,8 @@ const wbFlows=(()=>{
     $("flowBody").innerHTML=`<div class="flow-line">
       ${checks([{id:"workflows",name:"开启工作流总览",enabled:p.enabled}])}
       ${allowed()?action("open","打开总览"):""}</div>
-      <p>${p.configured?"只读展示已配置的任务。切换来源不会启动或停止任务。":"请先配置 ~/.config/daily-workbench/workflows.json，再从顶栏打开总览。"}</p>
+      ${p.enabled?'<button type="button" data-guide-link="flows">管理个人流程</button>':""}
+      <p>${p.configured?"只读展示已配置的任务。切换来源不会启动或停止任务。":"可以先添加自己的流程，无需配置文件。"}</p>
       <h3>版本管理</h3>
       <p>正在使用${p.independent?"独立版":"内置版"} · ${version}</p>
       <div class="flow-actions">
@@ -16636,7 +16694,7 @@ function createWritingWorkspace(tasks,drafts,controller,onClose){
 /*
  * [INPUT]: 已登录的插件清单、隔离工具页、主站主题、手选资讯、来源摘要及选题建议。
  * [OUTPUT]: wbTopics 驱动选题视图、关键词、可选联网搜索、来源推荐、灵感、备份与手动建稿。
- * [POS]: 只向校验通过的本机选题包开放消息。SQLite 保存选题和分组，工作台原有编辑器负责正文。
+ * [POS]: 只向校验通过的本机选题包开放消息。旧选题经确认后导入。SQLite 保存选题和分组，工作台原有编辑器负责正文。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 const wbTopics=(()=>{
@@ -16759,10 +16817,12 @@ const wbTopics=(()=>{
     let old;
     try{old=localStorage.getItem(key)}catch{}
     if(!old)return pluginApi(storePath);
-    const marker=key+".migrated";
+    const marker=key+".public.migrated";
     const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(old)))).join(".");
     try{if(localStorage.getItem(marker)===fingerprint)return pluginApi(storePath)}catch{}
     let data;
+    // 同一浏览器地址可能曾运行别的工作台。未同意时不上传旧选题内容。
+    if(!allowed()||!confirm("发现本浏览器以前的选题和素材。确认属于你并合并到当前公开版？取消会跳过导入，保留原件。"))return pluginApi(storePath);
     try{data=await pluginApi(storePath,{action:"migrate",book:JSON.parse(old)})}
     catch(e){
       if(!(e instanceof SyntaxError)&&e.status!==400&&e.status!==413)throw e;
@@ -18617,11 +18677,11 @@ function setGoal(){
 
 /*
  * [INPUT]: 导航、阅读器、视图开关、订阅管理、插件与连接验证。
- * [OUTPUT]: openPreferences 展示并即时保存当前浏览器的偏好。
+ * [OUTPUT]: openPreferences 展示浏览器偏好和需要主动保存的站点清单。
  * [POS]: 教程完成后的设置入口。访客和离线版只显示浏览器偏好。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
-function openPreferences(){
+function openPreferences(section=""){
   if($("wbPreferences")) return;
   const menu=$("settingsBtn").closest("details");
   menu.open=false;
@@ -18650,7 +18710,26 @@ function openPreferences(){
       <div class="prefLinks">
         <button data-pref="rss">资讯订阅</button><button data-pref="x">连接 X</button>
         <button data-pref="xhs">连接小红书</button><button data-pref="plugins">插件设置</button>
-      </div>`}
+      </div>
+      <details id="prefWeb"><summary>网站与博客</summary>
+        <form autocomplete="off">
+          <p>只填想监控的来源。保存后，下次同步才会访问这些地址。清空对应字段并保存即可停用。</p>
+          <fieldset disabled>
+            <label for="prefSites">网站地址</label>
+            <textarea id="prefSites" rows="2" spellcheck="false" placeholder="输入域名或网址，每行一个"></textarea>
+            <label for="prefBlog">博客 RSS 地址</label>
+            <input id="prefBlog" type="text" spellcheck="false" maxlength="512" placeholder="粘贴公开的 RSS 链接">
+            <label for="prefGsc">Google 搜索资源（GSC）</label>
+            <textarea id="prefGsc" rows="2" spellcheck="false" placeholder="域名或完整网址前缀，每行一个"></textarea>
+            <details><summary>搜索流量接入说明</summary>
+              <p>请使用自己的 Search Console 资源，向服务账号授予读取权限。将密钥文件保存在本机的 <code>~/.config/daily-workbench/public/gsc-service-account.json</code>。请勿在这里粘贴密钥。</p>
+            </details>
+            <button type="submit">保存网站设置</button>
+            <button type="button" id="prefWebSync" disabled>仅同步网站</button>
+          </fieldset>
+          <p role="status"></p>
+        </form>
+      </details>`}
       <div id="prefSaved" role="status"></div><div id="prefError" role="alert"></div>
     </div>`;
   document.body.appendChild(box);
@@ -18732,10 +18811,74 @@ function openPreferences(){
   box.onkeydown=e=>e.stopPropagation();
   box.onclose=()=>box.remove();
   box.showModal();
+  bindWebMonitor(box,section==="web");
 }
 /*
+ * [INPUT]: 工作台会话、偏好设置对话框、同源网站配置接口。
+ * [OUTPUT]: 分别保存站点、RSS 与搜索资源。清空并保存即停用。
+ * [POS]: 手动同步只运行保存的站点、RSS 与 GSC。保存时不联网探测，不接收或展示密钥。关闭设置后丢弃迟到的结果。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+function bindWebMonitor(box,expand){
+  const details=box.querySelector("#prefWeb");
+  if(!details||guest||!SERVED)return;
+  const form=details.querySelector("form"), status=details.querySelector('[role="status"]');
+  const controls=form.querySelector("fieldset");
+  const valid=()=>box.open&&!guest&&SERVED;
+  let revision="",busy=false;
+  const refresh=form.querySelector("#prefWebSync");
+  async function request(save,sync=false){
+    if(!valid()||busy)return;
+    busy=true;controls.disabled=true;
+    const lines=id=>$(id).value.split(/\n/).map(v=>v.trim()).filter(Boolean);
+    const config=save?{sites:lines("prefSites"),rss:$("prefBlog").value.trim(),gsc:lines("prefGsc")}:null;
+    status.textContent=sync?"正在同步已保存的网站来源…":save?"正在保存…":"正在读取…";
+    try{
+      const res=await fetch("/api/plugins/web-monitor",save||sync?{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:sync?"refresh":"save",revision,config})}:{cache:"no-store"});
+      const result=await res.json();
+      if(!valid())return;
+      if(!res.ok)throw Error(result.error||"请重新打开设置后再试。");
+      revision=result.revision;
+      const cfg=result.config;
+      $("prefSites").value=cfg.sites.join("\n");
+      $("prefBlog").value=cfg.rss;
+      $("prefGsc").value=cfg.gsc.join("\n");
+      const any=cfg.sites.length||cfg.rss||cfg.gsc.length;
+      refresh.disabled=!any;
+      status.textContent=sync?"已更新快照，请在「自媒体运营 → 网站与博客」查看各来源状态。":save?(any?"已保存，下次网站同步时生效。":"已停用网站、博客和搜索监控。"):"";
+      if(cfg.gsc.length&&(!sync||!result.keyReady))status.textContent+=result.keyReady?" 已找到密钥，授权待同步验证。":" 尚未找到服务账号文件，请查看接入说明。";
+      if(save||sync){
+        if(webPresenceLoading)await webPresenceLoading;
+        if(guest)return;
+        webPresence=null;
+        await loadWebPresence();
+        if(!guest&&curType==="content")renderContent();
+      }
+    }catch(e){if(valid())status.textContent=e.message;}
+    finally{busy=false;controls.disabled=!revision;}
+  }
+  details.addEventListener("toggle",()=>{
+    if(details.open){
+      details.scrollIntoView({block:"start"});
+      if(!revision)request(false);
+    }
+  });
+  const help=details.querySelector("fieldset details");
+  help.addEventListener("toggle",()=>{
+    if(help.open)help.scrollIntoView({block:"nearest"});
+  });
+  form.addEventListener("input",()=>{refresh.disabled=true;});
+  refresh.onclick=()=>request(false,true);
+  form.onsubmit=e=>{e.preventDefault();request(true);};
+  if(expand)details.open=true;
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest?.("[data-web-settings]")&&SERVED&&!guest)openPreferences("web");
+});
+/*
  * [INPUT]: 标准采集包、选题库、工作流、AI 协作、返工记录、AI 写作与只读配套插件摘要。
- * [OUTPUT]: 按名称、用途和兼容性筛选，展示安装条件及本机安装与选题升级操作。
+ * [OUTPUT]: 按名称、用途和兼容性筛选，展示本机向导、账号验证、安装及选题升级操作。
  * [POS]: 插件库。配套插件只读，不能进入标准安装器。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -18766,7 +18909,8 @@ function renderCollectorRow(item,companion){
   const writing=item.id==="ai-writing"&&!companion;
   const pending=(item.id==="ai-rework"&&!companion&&item.enabled&&!wbCollab.review())||
     (writing&&item.ai&&!item.studio);
-  const label=pending?"待配置":writing&&item.studio&&!item.ai?"仅手写":flow&&item.enabled?(item.independent?"独立版":"内置版"):companion?"需配套工作台":item.installed?(item.enabled?"已开启":"已停用"):"可安装";
+  const account=!companion&&item.installed&&["x","xhs"].includes(item.id);
+  const label=account&&item.enabled?"已启用":pending?"待配置":writing&&item.studio&&!item.ai?"仅手写":flow&&item.enabled?(item.independent?"独立版":"内置版"):companion?"需配套工作台":item.installed?(item.enabled?"已开启":"已停用"):"可安装";
   const action=(op,title)=>`<button type="button" data-collector="${id}" data-operation="${op}" aria-label="${title} ${name}" ${collectorBusy?"disabled":""}>${title}</button>`;
   const more=`<button type="button" class="collector-details" aria-label="${open?"收起":"查看"}${name}的配套要求" data-more="${id}" aria-expanded="${open}" aria-controls="req-${id}">${open?"收起要求":"查看要求"}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>`;
   const collab=["ai-collab","ai-rework"].includes(item.id)&&!companion;
@@ -18779,6 +18923,7 @@ function renderCollectorRow(item,companion){
   else if(writing&&item.installed)controls=item.studio?action("open","打开"):action("enable","启用");
   else if(collab&&item.installed)controls=item.enabled?action("open","打开"):action("enable","启用");
   else if(topic&&item.installed)controls=item.enabled?action("open","打开"):action("enable","启用");
+  else if(account&&!item.enabled)controls=action("connect","连接")+action("uninstall","卸载");
   else if(item.installed)controls=action(item.enabled?"disable":"enable",item.enabled?"停用":"启用")+action("uninstall","卸载");
   const description=topic&&item.upgrade?"从本地素材筛选选题。升级后可搜索 Reddit 和 YouTube":item.description;
   const topicLinks=topic?[
@@ -18791,14 +18936,14 @@ function renderCollectorRow(item,companion){
   return `<section class="collector-row" aria-label="${name}" data-key="${id}">
     <svg class="collector-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${collectorSymbols[item.id]||collectorSymbols.xhs}"/></svg>
     <div class="collector-copy"><div class="collector-name"><a href="${url}" target="_blank" rel="noopener noreferrer" title="查看${name}的使用说明和截图">${name}</a><span>v${esc(item.version)}</span></div>
-    <p>${esc(description?.replace(/。$/,""))}${item.id==="ai-rework"&&!companion?" · 需开启 AI 协作":""}</p>
+    <p>${esc(description?.replace(/。$/,""))}${item.id==="ai-rework"&&!companion?" · 支持独立使用":""}</p>
     ${(collab||writing)?`<div class="topic-options">${action("settings","配置与版本")}${item.installed&&item.enabled?action("disable","停用"):""}</div>`:""}
     ${flow?`<div class="topic-options">${action("settings","配置与版本")}${!item.installed&&item.enabled?action("install","安装独立包"):""}</div>`:""}
     ${topic?`<div class="topic-options">${topicLinks}</div>`:""}</div>
     <div class="collector-status ${companion?"needs-host":item.installed&&!item.enabled?"inactive":"available"}">${label}</div>
     <div class="collector-actions">${controls}</div>
     ${topic||flow||collab||writing?"":companion?`<div class="collector-requirement" id="req-${id}" ${open?"":"hidden"}>${esc(item.requirement)} <a href="${url}" target="_blank" rel="noopener noreferrer">使用说明 ↗</a></div>`:
-      item.installed?`<div class="collector-requirement">${esc(item.id==="x"?"在「更多 → 偏好设置 → 连接 X」验证账号。":item.setup||"")}</div>`:""}
+      item.installed?`<div class="collector-requirement">${account?(item.enabled?action("connect","更换账号或重新验证"):"连接自己的账号，验证后开启采集。"):esc(item.setup||"")}</div>`:""}
   </section>`;
 }
 function renderCollectors(){
@@ -18905,6 +19050,7 @@ async function openCollectorSettings(){
   standardCollectors=[]; companionPlugins=[]; collectorExpanded.clear(); collectorFilter="all";
   renderCollectors();
   if(guest||!SERVED){$("collectorMessage").textContent="请在已登录的本地工作台管理插件。";return;}
+  wbGuide.reset();
   if(await loadCollectors() && Date.now()-catalogCheckedAt>300000) refreshCollectorCatalog();
 }
 $("openCollectorSettings").addEventListener("click",openCollectorSettings);
@@ -18913,6 +19059,9 @@ $("collectorSearch").addEventListener("input",renderCollectors);
 $("collectorRows").addEventListener("click",e=>{
   const b=e.target.closest("button[data-operation]");
   if(!b)return;
+  if(b.dataset.operation==="connect"){
+    return startSetup(false,b.dataset.collector);
+  }
   if(b.dataset.collector==="ai-writing")return wbWriting.manage(b.dataset.operation);
   if(b.dataset.collector==="ai-rework")return wbCollab.manage(b.dataset.operation,{},null,true);
   if(b.dataset.collector==="ai-collab")return wbCollab.manage(b.dataset.operation);
@@ -18954,8 +19103,125 @@ $("topicReleaseFile").addEventListener("change",e=>{
   if(file)manageTopic("install",file);
 });
 /*
+ * [INPUT]: 登录态、本机清单和插件开关，在用户选择后检测本机工具。
+ * [OUTPUT]: 可跳过的兴趣设置、环境提示、任务与手动流程。
+ * [POS]: 仅在插件库打开时读取。关闭或进入访客模式，清空内容并忽略迟到的响应。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+const wbGuide=(()=>{
+  const tabs={profile:"初次使用",checks:"环境检查",tasks:"本机任务",flows:"个人流程"};
+  const hints={
+    自媒体创作者:"先在选题库记下一个选题，再去 AI 写作整理草稿。接入社交账号是可选步骤。",
+    独立开发者:"用个人流程记录一次发布步骤，遇到问题时再添加返工记录。",
+    自由职业者:"用本机任务记录待办和负责人，常用的交付步骤可以存为个人流程。",
+    团队管理者:"从本机任务和返工复盘开始。多人协作需另接自己的中枢。",
+    个人学习:"将读到的问题保存到选题库，整理成自己的学习笔记。",
+    自定义:"按需开启下方插件。没有历史数据时，可先手动添加选题、流程或任务。"
+  };
+  const box=$("pluginGuide"), dialog=$("collectorSettings");
+  const button=(op,title,attr="")=>`<button type="button" data-guide="${op}" ${attr}>${title}</button>`;
+  let epoch=0, tab="", state=null, busy=false;
+  function reset(){
+    ++epoch; state=null; tab=""; busy=false;
+    if(!box)return;
+    box.innerHTML="";
+    box.hidden=guest||!SERVED||!dialog.open;
+    if(!box.hidden)paint();
+  }
+  const escValue=value=>esc(value).replaceAll('"',"&quot;").replaceAll("'","&#39;");
+  function profile(){
+    const {role,terms,domains}=state.profile;
+    return `<p>无需注册或连接账号。选择用途只会改变下方建议，不会替你启用插件。</p>
+    <label for="guideRole">主要用途<select id="guideRole" name="role">${Object.keys(hints).map(r=>`<option ${r===(role||"自定义")?"selected":""}>${r}</option>`).join("")}</select></label>
+    <p id="guideHint">${hints[role||"自定义"]}</p>
+    <label for="guideTerms">关注词（选填）<input id="guideTerms" name="terms" value="${escValue(terms.join("，"))}" placeholder="用逗号分隔，最多 30 个"></label>
+    <label for="guideDomains">排除域名（选填）<input id="guideDomains" name="domains" value="${escValue(domains.join("，"))}" placeholder="只填域名，多个用逗号分隔"></label>
+    <p>仅影响选题库的趋势推荐。关注词留空时，沿用启用的分组关键词或通用词。没有相关素材时不生成推荐。</p>
+    <button type="submit">保存到本机</button>`;
+  }
+  function checks(){
+    const c=state.checks;
+    if(!c)return "<p>只检查本机工具和登录状态，不联网验证，不安装软件。</p>"+button("check","开始检查");
+    return `<p>X · ${c.x}　小红书 · ${c.xhs}</p>
+      <p>Reddit · ${c.reddit?"检测到 Ego Lite":"需要 Ego Lite"}　YouTube · ${c.youtube?"检测到 yt-dlp":"需要 yt-dlp"}</p>
+      <p>${c.apple?"本机支持小红书引导安装。":"小红书服务需自行配置。"}${c.mac?"":"部分自动化来源只支持 macOS。"}账号仍需在对应插件中连接并验证。未连接也能手动录入。</p>
+      ${button("check","重新检查")}`;
+  }
+  function list(editing){
+    const flow=tab==="flows", items=state[tab], row=items.find(i=>i.id===editing);
+    if(flow?!state.canFlow:!state.canTask)return flow?
+      "<p>请在下方「工作流总览」中开启总览和个人流程来源。手动流程无需配置文件。</p>":
+      "<p>请先安装并开启下方的「AI 协作」和任务回执。本机任务无需连接外部服务。</p>";
+    return `<p>${flow?"按顺序记录操作步骤，可在工作流总览查看。不会自动执行。":"仅在这台设备保存，不会向负责人发送消息或同步到中枢。"}</p>
+      <input type="hidden" name="id" value="${escValue(row?.id||"")}">
+      <label for="guideTitle">${flow?"流程名称":"任务名称"}<input id="guideTitle" name="title" required maxlength="80" value="${escValue(row?.title||"")}"></label>
+      ${flow?`<label for="guideSteps">步骤<textarea rows="3" id="guideSteps" name="steps" required placeholder="每行一个步骤，最多 20 步">${esc(row?.steps.join("\n")||"")}</textarea></label>`:
+        `<label for="guideOwner">负责人<input id="guideOwner" name="owner" maxlength="32" placeholder="自己" value="${escValue(row?.owner||"")}"></label>`}
+      <button type="submit">${row?"保存修改":flow?"添加流程":"添加任务"}</button> ${row?button("cancel","取消"):""}
+      ${items.map((i,n)=>`<div class="guide-item"><span>${esc(i.title)} · ${flow?i.steps.length+" 步":esc(i.owner)+(i.done?" · 已完成":"")}</span>
+        ${button("edit","编辑",'data-n="'+n+'"')}${flow?"":button("finish",i.done?"重新打开":"完成",'data-n="'+n+'"')}</div>`).join("")}`;
+  }
+  function paint(editing="",message=""){
+    const controls=Object.entries(tabs).map(([id,text])=>button(id,text,`aria-pressed="${id===tab}"`)).join("");
+    const body=tab&&state?(tab==="profile"?profile():tab==="checks"?checks():list(editing)):"";
+    box.innerHTML=`<div class="guide-nav">${controls}</div>${body?`<form>${body}</form>`:""}<div role="status">${esc(message)}</div>`;
+  }
+  async function read(data){
+    if(guest||!SERVED||!dialog.open||busy)return;
+    const own=++epoch;
+    busy=true;
+    const status=box.querySelector('[role="status"]');
+    status.textContent="处理中…";
+    try{
+      const res=await fetch("/api/plugins/local",data?{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...data,revision:state.revision})}:{cache:"no-store"});
+      const result=await res.json();
+      if(own!==epoch||guest||!dialog.open)return;
+      if(!res.ok)throw Error(result.error||"保存失败，请重新打开。");
+      state=result;
+      paint("",data&&data.action!=="check"?"已保存到本机。":"");
+      if(data?.action==="flow")await loadCollectors();
+    }catch(e){if(own===epoch)status.textContent=e.message;}
+    finally{if(own===epoch)busy=false;}
+  }
+  async function open(kind){
+    if(guest||!SERVED||busy)return;
+    for(const id of ["workflowOptions","collabOptions"])if($(id)?.open)$(id).close();
+    if(!dialog.open)await openCollectorSettings();
+    if(guest||!dialog.open)return;
+    tab=kind; state=null; dialog.scrollTop=0; paint(); await read();
+  }
+  const fields=(s,pattern)=>s.split(pattern).map(t=>t.trim()).filter(Boolean);
+  box?.addEventListener("change",e=>{
+    if(e.target.name==="role")$("guideHint").textContent=hints[e.target.value];
+  });
+  box?.addEventListener("submit",e=>{
+    e.preventDefault();
+    const v=Object.fromEntries(new FormData(e.target));
+    if(tab==="profile")read({...v,action:"profile",terms:fields(v.terms,/[,，\n]/),domains:fields(v.domains,/[,，\s]/)});
+    if(tab==="tasks")read({...v,action:"task"});
+    if(tab==="flows")read({...v,action:"flow",steps:fields(v.steps,/\n/)});
+  });
+  box?.addEventListener("click",e=>{
+    const {guide:op,n}=e.target.dataset;
+    if(!op||busy||guest)return;
+    if(op===tab)return reset();
+    if(Object.hasOwn(tabs,op))return open(op);
+    if(op==="check")return read({action:"check"});
+    if(op==="cancel")return paint();
+    const item=state[tab][n];
+    if(op==="edit"){paint(item.id);box.querySelector('[name="title"]').focus();}
+    if(op==="finish")read({action:"finish",id:item.id,done:!item.done});
+  });
+  dialog?.addEventListener("close",reset);
+  document.addEventListener("click",e=>{
+    if(e.target.dataset?.guideLink)open(e.target.dataset.guideLink);
+  });
+  return {open,reset};
+})();
+/*
  * [INPUT]: 插件目录、协作与返工包安装代次、分项开关与本机会话状态。
- * [OUTPUT]: 插件安装、配置、恢复以及总览入口。工作台可见时按分钟读取回执。
+ * [OUTPUT]: 插件安装、配置、独立返工及本机任务入口。工作台可见时按分钟读取回执。
  * [POS]: 变更、停用或进入访客模式时清空旧内容并中止在途请求。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -18965,7 +19231,7 @@ const wbCollab=(()=>{
   let rw=null,editingRework=false,info=null,started=false,serial=0,timer=null;
   const pkg=()=>info?.package;
   const generation=()=>info?.generation;
-  const on=key=>!!info?.flags?.["ai-collab"]&&(!key||!!info.flags["ai-collab-"+key]);
+  const on=key=>(!!rw?.enabled&&rw.standalone&&["rework","weekly"].includes(key))||!!info?.flags?.["ai-collab"]&&(!key||!!info.flags["ai-collab-"+key]);
   const hub=()=>on("receipts")||on("analysis");
   const reworkInfo=()=>rw;
   const review=()=>!!rw?.enabled&&(on("rework")||on("weekly"));
@@ -19011,7 +19277,7 @@ const wbCollab=(()=>{
     $("collabFile").setAttribute("aria-label","选择 "+p.name+" 声明包");
     const button=(op,label)=>`<button type="button" data-collab-action="${op}">${label}</button>`;
     const checkbox=(key,label,locked=false)=>`<label for="opt-${key}">
-      <input type="checkbox" id="opt-${key}" data-feature="${key}" ${!locked&&(key==="ai-rework"?rw.enabled:info.flags[key])?"checked":""} ${locked?"disabled":""}>${label}</label>`;
+      <input type="checkbox" id="opt-${key}" data-feature="${key}" ${!locked&&(key==="ai-rework"?rw.enabled:key==="standalone"?rw.standalone:info.flags[key])?"checked":""} ${locked?"disabled":""}>${label}</label>`;
     const list=features.filter(([key])=>pkg()?.modules.includes(key));
     const active=list.filter(([key])=>["receipts","analysis"].includes(key));
     const parts=list.filter(([key])=>["rework","weekly"].includes(key));
@@ -19021,19 +19287,20 @@ const wbCollab=(()=>{
         ${review()&&on("rework")?button("book","查看记录"):""} ${review()&&on("weekly")?button("week","每周复盘"):""}</div>
       <p>候选经确认后才计入返工。示例不计入统计。自动扫描默认关闭，可在「待确认」中设置。</p>
       <h3>返工与复盘</h3>
-      ${on()&&parts.length?reviewChecks:""}
-      <p>${!on()?"需安装并开启 AI 协作。":!parts.length?"请更新 AI 协作以支持返工与复盘。":!p.enabled?"开启返工插件后可调整分项。":"只开周报时隐藏原话、备注和候选。"}
+      ${p.installed?'<div class="flow-checks">'+checkbox("standalone","独立记录与复盘")+'</div>':""}
+      ${!p.standalone&&on()&&parts.length?reviewChecks:""}
+      <p>${p.standalone?"本机手动登记，停用 AI 协作不影响返工。":!on()?"可选择独立记录，或接入 AI 协作。":!parts.length?"请更新 AI 协作以支持返工与复盘。":!p.enabled?"开启返工插件后可调整分项。":"只开周报时隐藏原话、备注和候选。"}
       ${button("collabSettings","配置 AI 协作")}</p>
       `:`
       <div class="flow-line">${p.installed?checkbox("ai-collab","开启 AI 协作"):"尚未安装"}
         ${hub()?button("open","查看总览"):""}</div>
-      <p>只读查看任务和交接。停用后停止读取，保留记录和分项设置。</p>
+      <p>${on("receipts")?button("localTasks","管理本机任务"):""} 外部任务和交接只读。停用后停止读取，保留记录和分项设置。</p>
       ${active.length?`<h3>总览</h3>
         <div class="flow-checks">${active.map(([key,label])=>checkbox("ai-collab-"+key,label)).join("")}</div>
         <p>仅开启协作分析时，页面只接收统计所需字段。</p>`:""}
       ${parts.length?`<h3>返工与复盘</h3>
-        ${reviewChecks}
-        <p>${rw?.enabled?"停用协作会同时暂停返工与复盘。":"需安装并开启「AI 返工记录」。"} ${rw?button("rwSettings","配置返工记录"):""}</p>`:""}`;
+        ${rw?.standalone?"":reviewChecks}
+        <p>${rw?.standalone?"独立记录已开启，返工与复盘不受协作开关影响。":rw?.enabled?"停用协作会同时暂停返工与复盘。":"需安装并开启「AI 返工记录」。"} ${rw?button("rwSettings","配置返工记录"):""}</p>`:""}`;
     $("collabBody").innerHTML=content+`
       <h3>版本管理</h3>
       <p>${p.installed?"已安装":"可安装"} v${esc(p.version)}</p>
@@ -19079,6 +19346,7 @@ const wbCollab=(()=>{
     if(!info||!SERVED||guest||collectorBusy)return;
     const p=forRework?rw:info;
     if(!p)return;
+    if(action==="localTasks")return wbGuide.open("tasks");
     if(action==="collabSettings")return settings();
     if(action==="rwSettings")return settings(true);
     if(action==="settings")return settings(forRework);
@@ -19141,6 +19409,7 @@ const wbCollab=(()=>{
     });
     $("collabBody").addEventListener("change",e=>{
       const key=e.target.dataset.feature;
+      if(key==="standalone")return manage("standalone",{enabled:e.target.checked},null,true);
       if(key==="ai-rework")return manage("toggle",{enabled:e.target.checked},null,true);
       if(key)manage("toggle",{feature:key==="ai-collab"?null:key.slice("ai-collab-".length),enabled:e.target.checked});
     });
@@ -19176,6 +19445,7 @@ async function startSetup(automatic=false,source=""){
   if($("wbSetup")) return;
   const box=document.createElement("dialog");
   box.id="wbSetup";
+  const fromCatalog=source&&$("collectorSettings")?.open;
   if(source) box.classList.add("setupSource");
   box.setAttribute("aria-labelledby","setupTitle");
   document.body.appendChild(box);
@@ -19402,7 +19672,7 @@ async function startSetup(automatic=false,source=""){
     const nextLabel=guide?"测试连接":source?"保存连接":!automatic?(step===2?finish[mode]:"继续"):
       step===lastStep()?"完成教程":step===0?"选择使用方式":step===1&&mode==="connect"?"选择数据源":"查看上手指南";
     box.classList.toggle("setupFirst",automatic);
-    const nav=source?'<div class="setupHead"><span>偏好设置</span><button data-do="close">返回设置</button></div>':automatic?rail(steps):`<div class="setupHead"><span>每日工作台 · 新手教程</span><button data-do="close">关闭</button></div>
+    const nav=source?'<div class="setupHead"><span>'+(fromCatalog?"插件库":"偏好设置")+'</span><button data-do="close">返回设置</button></div>':automatic?rail(steps):`<div class="setupHead"><span>每日工作台 · 新手教程</span><button data-do="close">关闭</button></div>
       <ol>${steps.map((s,i)=>`<li ${i===step?'aria-current="step"':""}>${i+1} ${s}</li>`).join("")}</ol>`;
     box.innerHTML=nav+`${automatic?'<section class="setupPane">':""}
       <div class="setupBody">${automatic?`<div class="setupPosition">新手教程 <span>0${step+1} / 0${steps.length}</span></div>`:""}<h2 tabindex="-1" id="setupTitle">${title}</h2>${body()}
@@ -19488,6 +19758,7 @@ async function startSetup(automatic=false,source=""){
           return;
         }
         if(source){
+          if(fromCatalog&&!guest)await loadCollectors();
           if($("prefSaved")) $("prefSaved").textContent=names[source]+" 已验证并开启。";
           await socialLoading;
           if(!guest){
@@ -19590,7 +19861,7 @@ async function startSetup(automatic=false,source=""){
     if(automatic&&typeof info.show!=="boolean") throw Error("无法确认教程完成状态。");
     if(automatic&&!info.show){clearDraft();box.remove();return;}
     $("wbTour")?.querySelector('[data-tour="exit"]').click();
-    if(source&&(!$("wbPreferences")?.open||guest)){box.remove();return;}
+    if(source&&(!$(fromCatalog?"collectorSettings":"wbPreferences")?.open||guest)){box.remove();return;}
     if(source&&!info.sources[source]) throw Error("请先在「插件设置」安装"+names[source]+"采集插件。");
     if(!source&&info.mode) mode=info.mode;
     if(!source&&(info.mode==="connect"||info.existing)) selected=new Set(Object.keys(info.switches).filter(k=>info.switches[k]));
@@ -19619,7 +19890,8 @@ async function startSetup(automatic=false,source=""){
   }catch(e){
     if(!automatic){
       box.remove();
-      if(source&&$("prefError")) $("prefError").textContent=e.message;
+      if(fromCatalog)$("collectorMessage").textContent=e.message;
+      else if(source&&$("prefError")) $("prefError").textContent=e.message;
       else notify(e.message,"warn");
       return;
     }
@@ -19713,6 +19985,7 @@ function noteSaveState(txt,err){
 function toggleTheme(){const r=document.documentElement;r.setAttribute("data-theme",r.getAttribute("data-theme")==="dark"?"light":"dark");localStorage.setItem("theme",r.getAttribute("data-theme"));$("themeBtn").textContent=r.getAttribute("data-theme")==="dark"?"浅色":"深色";}
 function toggleGuest(){
   guest=!guest;
+  if(guest&&typeof wbGuide!=="undefined")wbGuide.reset();
   if(SERVED){wbTopics.sync();wbFlows.sync();wbCollab.sync();wbWriting.sync();}
   if($("reviewShareOv")&&$("reviewShareOv").classList.contains("show")) closeOv("reviewShareOv");
   if(typeof cprState!=="undefined"){cprState.open=false;const p=$("clientPromptPanel");if(p)p.hidden=true;}

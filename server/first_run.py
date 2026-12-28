@@ -257,6 +257,8 @@ def save(data):
         else:
             db.execute("INSERT INTO first_run VALUES(1,?,'') ON CONFLICT(id) DO UPDATE SET mode=excluded.mode", (mode,))
         if mode != "connect":
+            if data.get("first") and not existing_data():
+                db.execute("UPDATE packages SET enabled=0 WHERE id IN ('x','xhs')")
             return
         selected = data.get("selected")
         if not isinstance(selected, list) or not selected or any(k not in ("x","xhs","rss") for k in selected):

@@ -1,6 +1,6 @@
 /*
  * [INPUT]: 标准采集包、选题库、工作流、AI 协作、返工记录、AI 写作与只读配套插件摘要。
- * [OUTPUT]: 按名称、用途和兼容性筛选，展示安装条件及本机安装与选题升级操作。
+ * [OUTPUT]: 按名称、用途和兼容性筛选，展示本机向导、账号验证、安装及选题升级操作。
  * [POS]: 插件库。配套插件只读，不能进入标准安装器。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -31,7 +31,8 @@ function renderCollectorRow(item,companion){
   const writing=item.id==="ai-writing"&&!companion;
   const pending=(item.id==="ai-rework"&&!companion&&item.enabled&&!wbCollab.review())||
     (writing&&item.ai&&!item.studio);
-  const label=pending?"待配置":writing&&item.studio&&!item.ai?"仅手写":flow&&item.enabled?(item.independent?"独立版":"内置版"):companion?"需配套工作台":item.installed?(item.enabled?"已开启":"已停用"):"可安装";
+  const account=!companion&&item.installed&&["x","xhs"].includes(item.id);
+  const label=account&&item.enabled?"已启用":pending?"待配置":writing&&item.studio&&!item.ai?"仅手写":flow&&item.enabled?(item.independent?"独立版":"内置版"):companion?"需配套工作台":item.installed?(item.enabled?"已开启":"已停用"):"可安装";
   const action=(op,title)=>`<button type="button" data-collector="${id}" data-operation="${op}" aria-label="${title} ${name}" ${collectorBusy?"disabled":""}>${title}</button>`;
   const more=`<button type="button" class="collector-details" aria-label="${open?"收起":"查看"}${name}的配套要求" data-more="${id}" aria-expanded="${open}" aria-controls="req-${id}">${open?"收起要求":"查看要求"}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>`;
   const collab=["ai-collab","ai-rework"].includes(item.id)&&!companion;
@@ -44,6 +45,7 @@ function renderCollectorRow(item,companion){
   else if(writing&&item.installed)controls=item.studio?action("open","打开"):action("enable","启用");
   else if(collab&&item.installed)controls=item.enabled?action("open","打开"):action("enable","启用");
   else if(topic&&item.installed)controls=item.enabled?action("open","打开"):action("enable","启用");
+  else if(account&&!item.enabled)controls=action("connect","连接")+action("uninstall","卸载");
   else if(item.installed)controls=action(item.enabled?"disable":"enable",item.enabled?"停用":"启用")+action("uninstall","卸载");
   const description=topic&&item.upgrade?"从本地素材筛选选题。升级后可搜索 Reddit 和 YouTube":item.description;
   const topicLinks=topic?[
@@ -56,14 +58,14 @@ function renderCollectorRow(item,companion){
   return `<section class="collector-row" aria-label="${name}" data-key="${id}">
     <svg class="collector-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${collectorSymbols[item.id]||collectorSymbols.xhs}"/></svg>
     <div class="collector-copy"><div class="collector-name"><a href="${url}" target="_blank" rel="noopener noreferrer" title="查看${name}的使用说明和截图">${name}</a><span>v${esc(item.version)}</span></div>
-    <p>${esc(description?.replace(/。$/,""))}${item.id==="ai-rework"&&!companion?" · 需开启 AI 协作":""}</p>
+    <p>${esc(description?.replace(/。$/,""))}${item.id==="ai-rework"&&!companion?" · 支持独立使用":""}</p>
     ${(collab||writing)?`<div class="topic-options">${action("settings","配置与版本")}${item.installed&&item.enabled?action("disable","停用"):""}</div>`:""}
     ${flow?`<div class="topic-options">${action("settings","配置与版本")}${!item.installed&&item.enabled?action("install","安装独立包"):""}</div>`:""}
     ${topic?`<div class="topic-options">${topicLinks}</div>`:""}</div>
     <div class="collector-status ${companion?"needs-host":item.installed&&!item.enabled?"inactive":"available"}">${label}</div>
     <div class="collector-actions">${controls}</div>
     ${topic||flow||collab||writing?"":companion?`<div class="collector-requirement" id="req-${id}" ${open?"":"hidden"}>${esc(item.requirement)} <a href="${url}" target="_blank" rel="noopener noreferrer">使用说明 ↗</a></div>`:
-      item.installed?`<div class="collector-requirement">${esc(item.id==="x"?"在「更多 → 偏好设置 → 连接 X」验证账号。":item.setup||"")}</div>`:""}
+      item.installed?`<div class="collector-requirement">${account?(item.enabled?action("connect","更换账号或重新验证"):"连接自己的账号，验证后开启采集。"):esc(item.setup||"")}</div>`:""}
   </section>`;
 }
 function renderCollectors(){
@@ -170,6 +172,7 @@ async function openCollectorSettings(){
   standardCollectors=[]; companionPlugins=[]; collectorExpanded.clear(); collectorFilter="all";
   renderCollectors();
   if(guest||!SERVED){$("collectorMessage").textContent="请在已登录的本地工作台管理插件。";return;}
+  wbGuide.reset();
   if(await loadCollectors() && Date.now()-catalogCheckedAt>300000) refreshCollectorCatalog();
 }
 $("openCollectorSettings").addEventListener("click",openCollectorSettings);
@@ -178,6 +181,9 @@ $("collectorSearch").addEventListener("input",renderCollectors);
 $("collectorRows").addEventListener("click",e=>{
   const b=e.target.closest("button[data-operation]");
   if(!b)return;
+  if(b.dataset.operation==="connect"){
+    return startSetup(false,b.dataset.collector);
+  }
   if(b.dataset.collector==="ai-writing")return wbWriting.manage(b.dataset.operation);
   if(b.dataset.collector==="ai-rework")return wbCollab.manage(b.dataset.operation,{},null,true);
   if(b.dataset.collector==="ai-collab")return wbCollab.manage(b.dataset.operation);

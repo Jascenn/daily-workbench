@@ -7,6 +7,7 @@
 from contextlib import closing, contextmanager, nullcontext
 import os
 import hashlib
+import re
 import json
 from pathlib import Path
 import sqlite3
@@ -126,8 +127,11 @@ def install(key):
     except (ValueError, SyntaxError) as exc:
         raise ValueError("采集脚本无法载入。") from exc
     with database() as db:
-        updated = db.execute("INSERT INTO packages VALUES(?,1,?) ON CONFLICT(id) DO UPDATE "
-                             "SET code=excluded.code, enabled=1 WHERE packages.code IS NULL", (key, code)).rowcount
+        # 从本地起步的用户重装采集包时，连接向导确认前保持停用。
+        off = key in DIGESTS and db.execute("SELECT 1 FROM first_run WHERE id=1").fetchone()
+        updated = db.execute("INSERT INTO packages VALUES(?,?,?) ON CONFLICT(id) DO UPDATE "
+                             "SET code=excluded.code, enabled=excluded.enabled WHERE packages.code IS NULL",
+                             (key, int(not off), code)).rowcount
         if updated:
             db.execute("INSERT OR REPLACE INTO installed_specs VALUES(?,?)", (key, raw))
 
@@ -148,14 +152,22 @@ def change(key, action):
             raise ValueError("请先安装这个插件。")
 
 
+def x_account():
+    # 采集和评论读取共用安装者确认过的账号，显式环境配置优先。
+    raw = os.environ.get("WB_X_ACCOUNT", "").strip()
+    if not raw:
+        with database() as db:
+            row = db.execute("SELECT account FROM first_run WHERE id=1").fetchone()
+        raw = row[0] if row else ""
+    name = (raw or "").removeprefix("@")
+    return name if re.fullmatch(r"[A-Za-z0-9_]{1,15}", name) else ""
+
+
 def run(code):
     # 只执行经过固定版本校验的本机安装副本。
     env = os.environ.copy()
-    if hashlib.sha256(code).hexdigest() == DIGESTS["x"] and not env.get("WB_X_ACCOUNT", "").strip():
-        with database() as db:
-            row = db.execute("SELECT account FROM first_run WHERE id=1").fetchone()
-            if row:
-                env["WB_X_ACCOUNT"] = row[0]
+    if hashlib.sha256(code).hexdigest() == DIGESTS["x"]:
+        env["WB_X_ACCOUNT"] = x_account()
     from server.setup_install import connection
     from scripts.sync.social.common import MCPORTER_CONFIG
     xhs = hashlib.sha256(code).hexdigest() == DIGESTS["xhs"]

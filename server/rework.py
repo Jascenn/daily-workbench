@@ -1,5 +1,5 @@
 """
-[INPUT]: 协作开关、工作台鉴权、rework_plugin 安装副本、私有记录与本机纠正候选。
+[INPUT]: 独立记录或协作开关、工作台鉴权、rework_plugin 安装副本、私有记录与本机纠正候选。
 [OUTPUT]: handle_rework 提供 GET/POST /api/rework。change_plugin 串行切换插件，start_scanner 启动增量扫描。
 [POS]: 串行写入返工记录、审核结果和扫描进度。候选不参与统计。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -29,7 +29,7 @@ class Conflict(Exception):
 
 
 def _path():
-    return Path.home() / ".config" / "daily-workbench" / "rework" / "records.json"
+    return Path.home() / ".config" / "daily-workbench" / "public" / "rework" / "records.json"
 
 
 def _load():
@@ -114,10 +114,14 @@ def _weekly_view(data):
     return {"rows": rows, "revision": data["revision"], "scan": {}, "candidates": [], "enabled": False}
 
 
+def _can_record():
+    return plugin.standalone() or collab_plugin.allowed("rework")
+
+
 def plugin_info():
     with _LOCK:
         info = plugin.status()
-        if info["enabled"] and collab_plugin.allowed("rework"):
+        if info["enabled"] and _can_record():
             try:
                 data = _load()
                 info.update(auto=data["enabled"], revision=data["revision"])
@@ -135,6 +139,8 @@ def change_plugin(body):
                 raise Conflict("插件已变化，请刷新。")
             update(body)
         else:
+            if body.get("action") == "toggle":
+                body = dict(body, standalone=not collab_plugin.status()["installed"])
             plugin.change(body)
             _CANCEL.set()
         return plugin_info()
@@ -146,7 +152,7 @@ def scan(auto=False, expected=None):
     try:
         with _LOCK:
             try:
-                if not collab_plugin.allowed("rework"):
+                if not _can_record():
                     raise plugin.Inactive
                 generation, package = plugin.active()
             except plugin.Inactive:
@@ -162,7 +168,7 @@ def scan(auto=False, expected=None):
                 return
         result = collect(data["cursors"], package=package, cancel=_CANCEL)
         with _LOCK:
-            if result is None or _CANCEL.is_set() or not collab_plugin.allowed("rework") or generation != plugin.active()[0]:
+            if result is None or _CANCEL.is_set() or not _can_record() or generation != plugin.active()[0]:
                 if auto:
                     return
                 raise Conflict("插件或采集设置已变化，已取消本次扫描。")
@@ -189,7 +195,7 @@ def update(body):
     if action == "scan":
         return scan(expected=body.get("generation"))
     with _LOCK:
-        if not collab_plugin.allowed("rework"):
+        if not _can_record():
             raise plugin.Inactive
         gen, _ = plugin.active()
         if body.get("generation", gen) != gen:
@@ -250,7 +256,7 @@ def handle_rework(handler, write):
         else:
             with _LOCK:
                 generation, package = plugin.active()
-                if collab_plugin.allowed("rework"):
+                if _can_record():
                     answer = _view(_load())
                     answer.update(example=package["example"], generation=generation, weeklyOnly=False)
                 elif collab_plugin.allowed("weekly"):

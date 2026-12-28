@@ -1,6 +1,6 @@
 /*
  * [INPUT]: 工作台同源会话、访客状态与快照接口
- * [OUTPUT]: 读取启动页面偏好、各视图快照、选题库与晨间速览的来源状态
+ * [OUTPUT]: 读取启动页面偏好、当前配置对应的网站快照、选题库与晨间速览的来源状态
  * [POS]: 内容视图共用数据层
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -549,19 +549,25 @@ async function loadWebPresence(background=false){
   if(guest) return;
   if(webPresenceLoading) return webPresenceLoading;
   webPresenceLoading=(async()=>{
-  if(SERVED && TOKEN){
+  if(SERVED){
     try{
       const r=await fetch(WEB_PRESENCE_API,{cache:"no-store"});
       if(r.ok){
-        const next=await r.json(), changed=!webPresence||next.generatedAt!==webPresence.generatedAt;
+        const next=await r.json();
+        if(guest)return;
+        const changed=!webPresence||next.generatedAt!==webPresence.generatedAt||next.monitorState!==webPresence.monitorState;
         webPresence=next; webPresenceErr=""; webPresenceNote="";
-        try{localStorage.setItem("wb_web_presence",JSON.stringify(webPresence));}catch(e){}
         if(background&&changed&&curType==="content") renderContent();
         return;
       }
       webPresenceErr=r.status===404?"还没有网站监控快照。":"读取网站监控失败：HTTP "+r.status;
     }catch(e){webPresenceErr="网站监控服务未响应："+e.message;}
-  }else if(SERVED&&!TOKEN){webPresenceErr="链接里没有访问令牌，读不到网站监控。";}
+    if(!guest){
+      webPresence=null;
+      if(background&&curType==="content")renderContent();
+    }
+    return;
+  }
   try{
     const t=localStorage.getItem("wb_web_presence");
     if(t){webPresence=JSON.parse(t);webPresenceNote="当前显示上一次监控快照。";}

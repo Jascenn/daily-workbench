@@ -23,7 +23,7 @@ COMPANIONS = {
         requirement="需要支持 AI 协作的工作台，能在总览中显示任务回执、交接记录和协作分析。"),
     "ai-rework": dict(package_id="ai-rework", format="daily-workbench.rework/1",
         name="AI 返工记录", description="记录纠正事项，按周复查",
-        requirement="需要同时开启 AI 协作和返工记录，并配置本机 Codex 或 Claude Code 会话来源，才能按周复盘。"),
+        requirement="可以独立手动记录和复盘。扫描本机会话需另行开启。"),
     "ai-writing": dict(package_id="ai-writing", format="daily-workbench.writing/1",
         name="AI 写作", description="在创作中心使用九步写作提示词",
         requirement="需要配套工作台的创作中心和九步写作流程。手动复制提示词、粘贴结果，由你决定是否采纳。"),
@@ -32,7 +32,7 @@ COMPANIONS = {
         requirement="需要支持选题库沙箱和本地数据库的工作台，并信任此版本。使用配套工作台从文件安装。"),
     "workflows": dict(package_id="workflows", format="daily-workbench.workflows/1",
         name="工作流总览", description="查看任务关系、运行记录、时间轴和关联工具",
-        requirement="需要配套工作台的工作流视图和本机 workflows.json。只能查看已配置的任务，不会执行工作流。"),
+        requirement="可在本机添加流程，按需配置额外的来源。工作台不执行流程。"),
 }
 BUNDLED_COMPANIONS = {
     "ai-collab": ["edc15cdb734e02ea03d4443e4977b77adae508aa", "1.0.0"],

@@ -1,7 +1,7 @@
 """
 [INPUT]: 依赖 server.runtime 绑定的入口模块命名空间与 Handler 实例
 [OUTPUT]: 导出 handle_post(handler)，承载全部 POST /api/* 写操作路由（含白名单校验、锁保护与防重）
-[POS]: 含选题库、AI 写作、协作与返工、工作流开关与本机初始化设置的 POST 路由分发子模块，由 app.py 的 Handler.do_POST 委托调用
+[POS]: 含选题库、AI 写作、协作与返工、工作流开关、网站来源与本机初始化设置的 POST 路由分发子模块，由 app.py 的 Handler.do_POST 委托调用
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 import datetime
@@ -154,7 +154,7 @@ def handle_post(self):
     if p == "/api/rework":
         from server.rework import handle_rework
         return handle_rework(self, write=True)
-    if p in ("/api/plugins", "/api/plugins/workflows", "/api/plugins/collab", "/api/plugins/rework", "/api/plugins/writing", "/api/plugins/writing/drafts") or p.startswith("/api/plugins/topics/") or p == "/api/plugins/topics":
+    if p in ("/api/plugins", "/api/plugins/local", "/api/plugins/web-monitor", "/api/plugins/workflows", "/api/plugins/collab", "/api/plugins/rework", "/api/plugins/writing", "/api/plugins/writing/drafts") or p.startswith("/api/plugins/topics/") or p == "/api/plugins/topics":
         from server.routes_collectors import handle
         return handle(self, write=True)
     if p == "/api/wechat/action":

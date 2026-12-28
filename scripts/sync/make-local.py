@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# [INPUT]: 服务端快照与插件状态
+# [INPUT]: 服务端快照、当前站点设置与插件状态
 # [OUTPUT]: 生成离线工作台
 # [POS]: 离线导出入口
-# [PROTOCOL]: Update this header on change, then check GEMINI.md
+# [PROTOCOL]: Update this header on change, then check AGENTS.md
 """把当前 data.json 内嵌进 workbench.html，生成不依赖服务的离线兜底版。
 
 为什么需要它：内置预览连不到沙箱里的 127.0.0.1:8787，file:// 直接打开在线版
@@ -186,10 +186,8 @@ def main():
             social = social_view(json.load(f))
     web = None
     if not args.no_web:
-        if not os.path.exists(WEB_PRESENCE):
-            raise SystemExit("缺少 %s —— 先跑 python3 scripts/sync/web-monitor.py" % WEB_PRESENCE)
-        with open(WEB_PRESENCE, encoding="utf-8") as f:
-            web = json.load(f)
+        from server import web_sources
+        web = web_sources.current(WEB_PRESENCE)
     zdaily = None
     if not args.no_zdaily:
         if not os.path.exists(ZSXQ_DAILY):

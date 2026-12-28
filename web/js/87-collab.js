@@ -1,6 +1,6 @@
 /*
  * [INPUT]: 插件目录、协作与返工包安装代次、分项开关与本机会话状态。
- * [OUTPUT]: 插件安装、配置、恢复以及总览入口。工作台可见时按分钟读取回执。
+ * [OUTPUT]: 插件安装、配置、独立返工及本机任务入口。工作台可见时按分钟读取回执。
  * [POS]: 变更、停用或进入访客模式时清空旧内容并中止在途请求。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -10,7 +10,7 @@ const wbCollab=(()=>{
   let rw=null,editingRework=false,info=null,started=false,serial=0,timer=null;
   const pkg=()=>info?.package;
   const generation=()=>info?.generation;
-  const on=key=>!!info?.flags?.["ai-collab"]&&(!key||!!info.flags["ai-collab-"+key]);
+  const on=key=>(!!rw?.enabled&&rw.standalone&&["rework","weekly"].includes(key))||!!info?.flags?.["ai-collab"]&&(!key||!!info.flags["ai-collab-"+key]);
   const hub=()=>on("receipts")||on("analysis");
   const reworkInfo=()=>rw;
   const review=()=>!!rw?.enabled&&(on("rework")||on("weekly"));
@@ -56,7 +56,7 @@ const wbCollab=(()=>{
     $("collabFile").setAttribute("aria-label","选择 "+p.name+" 声明包");
     const button=(op,label)=>`<button type="button" data-collab-action="${op}">${label}</button>`;
     const checkbox=(key,label,locked=false)=>`<label for="opt-${key}">
-      <input type="checkbox" id="opt-${key}" data-feature="${key}" ${!locked&&(key==="ai-rework"?rw.enabled:info.flags[key])?"checked":""} ${locked?"disabled":""}>${label}</label>`;
+      <input type="checkbox" id="opt-${key}" data-feature="${key}" ${!locked&&(key==="ai-rework"?rw.enabled:key==="standalone"?rw.standalone:info.flags[key])?"checked":""} ${locked?"disabled":""}>${label}</label>`;
     const list=features.filter(([key])=>pkg()?.modules.includes(key));
     const active=list.filter(([key])=>["receipts","analysis"].includes(key));
     const parts=list.filter(([key])=>["rework","weekly"].includes(key));
@@ -66,19 +66,20 @@ const wbCollab=(()=>{
         ${review()&&on("rework")?button("book","查看记录"):""} ${review()&&on("weekly")?button("week","每周复盘"):""}</div>
       <p>候选经确认后才计入返工。示例不计入统计。自动扫描默认关闭，可在「待确认」中设置。</p>
       <h3>返工与复盘</h3>
-      ${on()&&parts.length?reviewChecks:""}
-      <p>${!on()?"需安装并开启 AI 协作。":!parts.length?"请更新 AI 协作以支持返工与复盘。":!p.enabled?"开启返工插件后可调整分项。":"只开周报时隐藏原话、备注和候选。"}
+      ${p.installed?'<div class="flow-checks">'+checkbox("standalone","独立记录与复盘")+'</div>':""}
+      ${!p.standalone&&on()&&parts.length?reviewChecks:""}
+      <p>${p.standalone?"本机手动登记，停用 AI 协作不影响返工。":!on()?"可选择独立记录，或接入 AI 协作。":!parts.length?"请更新 AI 协作以支持返工与复盘。":!p.enabled?"开启返工插件后可调整分项。":"只开周报时隐藏原话、备注和候选。"}
       ${button("collabSettings","配置 AI 协作")}</p>
       `:`
       <div class="flow-line">${p.installed?checkbox("ai-collab","开启 AI 协作"):"尚未安装"}
         ${hub()?button("open","查看总览"):""}</div>
-      <p>只读查看任务和交接。停用后停止读取，保留记录和分项设置。</p>
+      <p>${on("receipts")?button("localTasks","管理本机任务"):""} 外部任务和交接只读。停用后停止读取，保留记录和分项设置。</p>
       ${active.length?`<h3>总览</h3>
         <div class="flow-checks">${active.map(([key,label])=>checkbox("ai-collab-"+key,label)).join("")}</div>
         <p>仅开启协作分析时，页面只接收统计所需字段。</p>`:""}
       ${parts.length?`<h3>返工与复盘</h3>
-        ${reviewChecks}
-        <p>${rw?.enabled?"停用协作会同时暂停返工与复盘。":"需安装并开启「AI 返工记录」。"} ${rw?button("rwSettings","配置返工记录"):""}</p>`:""}`;
+        ${rw?.standalone?"":reviewChecks}
+        <p>${rw?.standalone?"独立记录已开启，返工与复盘不受协作开关影响。":rw?.enabled?"停用协作会同时暂停返工与复盘。":"需安装并开启「AI 返工记录」。"} ${rw?button("rwSettings","配置返工记录"):""}</p>`:""}`;
     $("collabBody").innerHTML=content+`
       <h3>版本管理</h3>
       <p>${p.installed?"已安装":"可安装"} v${esc(p.version)}</p>
@@ -124,6 +125,7 @@ const wbCollab=(()=>{
     if(!info||!SERVED||guest||collectorBusy)return;
     const p=forRework?rw:info;
     if(!p)return;
+    if(action==="localTasks")return wbGuide.open("tasks");
     if(action==="collabSettings")return settings();
     if(action==="rwSettings")return settings(true);
     if(action==="settings")return settings(forRework);
@@ -186,6 +188,7 @@ const wbCollab=(()=>{
     });
     $("collabBody").addEventListener("change",e=>{
       const key=e.target.dataset.feature;
+      if(key==="standalone")return manage("standalone",{enabled:e.target.checked},null,true);
       if(key==="ai-rework")return manage("toggle",{enabled:e.target.checked},null,true);
       if(key)manage("toggle",{feature:key==="ai-collab"?null:key.slice("ai-collab-".length),enabled:e.target.checked});
     });

@@ -5,6 +5,7 @@
 
 ## 成员清单
 
+- `js/85-web-monitor.js` 连接本机网站设置。保存与仅同步网站使用不同操作。密钥不经过表单。
 - `js/85-preferences.js` 与 `styles/70-preferences.css` 提供偏好设置。复用导航、阅读器和视图开关。单项连接调用 startSetup(false, key)。访客与离线版只提供浏览器偏好。
 - `styles/86-setup-font.css` 内嵌霞鹜文楷 1.501 教程字形及 OFL 许可。首次教程、重看和实操提示离线可用。偏好设置的单项连接不切换字体。
 - `js/87-setup.js` 与 `styles/87-setup.css` 提供新手教程、按需安装、授权登录与手动设置和总览、项目、时间页实操。首次启动只显示独立教程，检测明细可展开，已走过的步骤可返回。X 设置显示候选用户名并允许手填。有效用户名才可安装或验证 X。首次教程在 sessionStorage 暂存步骤与输入。刷新须重新验证来源，完成后清空草稿。登录授权由用户单独发起。连接模式要求逐项验证。99-boot.js 等待教程完成后才加载工作台。更多菜单可重看。演示中仅查看专注时长，退出访客后才能计时。
@@ -48,6 +49,7 @@
 - `js/86-collectors.js` 和 `styles/71-collectors.css` 配合 templates/90-modals.html。按兼容性筛选。采集包可安装或停用。配套插件只显示使用说明和要求。选题库支持更新、从文件升级和恢复。
 - `js/52-task-receipts.js` 区分结单、验收和交付。缺少数据时不推算成功率。
 - `js/53-memory-hub.js` 与 `styles/55-memory-hub.css` 提供总览卡片、筛选、分析和只读抽屉。模板位于 10-screen-ledger.html 与 90-modals.html。
+- `js/86-plugin-guide.js` 和 `styles/72-plugin-guide.css` 提供插件库的可选起步面板、环境检查、任务和流程维护。关闭或进入访客模式时清空内容。
 - `js/87-collab.js` 处理协作和返工的安装、分项开关以及 #collab 和 #collab-analysis 入口。停用后取消读取并清空页面。插件设置复用 `styles/56-workflows.css`。
 - `templates/51-rework.html`、`styles/54-rework.css` 和 `js/54-rework.js` 提供 #rework 和 #rework-weekly。总览和复盘分别挂在 10-screen-ledger.html 与 50-screen-review.html 的独立容器。权限变化或切换访客时移除旧数据。待确认和示例均不计入周报。
 - `js/56-workflows.js`、`styles/56-workflows.css` 和 templates/90-modals.html 提供版本、来源、视图设置以及顶栏入口。`js/56-flow-tracker.js` 只比较匿名标识。

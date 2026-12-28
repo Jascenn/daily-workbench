@@ -1,53 +1,39 @@
 #!/usr/bin/env python3
-"""AI 用量快照：Jev 模型连通性 + token 面板基线 + 本机 Codex 明细下钻。
-
-三个数据源、三个口径，绝不互相加总（面板含 Codex，相加就是重复计数）：
-  1. panel   —— vibecodingapi.ai 中转后台面板的固定基线
-                （2026-10-12 用户确认：7.94B tokens / $5,739.82 / 69,941 请求，
-                覆盖全部走中转的工具和旧设备；接口侧 access token 未配置，
-                配好后在 TOKEN_FILE 里放 accessToken 即可自动切实时查询）
-  2. codex   —— 本机 ~/.codex 会话日志统计（scripts/tools/token-usage.py 的口径，
-                只含本机 Codex，仅作下钻参考）
-  3. jev     —— TypeSafe Jev 语义模型实时探测（走本机 7890 代理，
-                一次最小 systemone 判断调用，同时取回官方 token 用量）
-
-纯标准库。给 web-monitor.py 调用：上层永不抛异常，失败降级为上次缓存 +
-错误备注。Jev 探测最多 6 小时一次；Codex 扫描最多 12 小时一次（全量扫
-jsonl 约 9 秒）；面板基线不联网。
+"""
+[INPUT]: 显式启用的本机用量来源及公开版专用的用户配置。
+[OUTPUT]: 按来源生成用户自己的统计。没有数据时不填入任何历史数值。
+[POS]: 网站监控的可选扩展。面板与本机日志不相加。模型探测须单独开启。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
 import os
-import re
+import sys
 import subprocess
 import urllib.request
-from collections import defaultdict
+from urllib.parse import urlsplit
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 CACHE = ROOT / "ai-usage-cache.json"
 
-PANEL_FILE = Path(os.path.expanduser("~/.config/daily-workbench/relay-usage.json"))
-JEV_ENV = Path(os.path.expanduser("~/.config/jev-jarvis/env"))
-TOKEN_USAGE = Path(__file__).resolve().parent / "token-usage.py"  # 与本文件同目录
-
-PROXY = urllib.request.ProxyHandler({
-    "http": "http://127.0.0.1:7890", "https": "http://127.0.0.1:7890"})
-OPENER = urllib.request.build_opener(PROXY)
-
+PUBLIC = Path.home()/".config"/"daily-workbench"/"public"
+PANEL_FILE = PUBLIC/"relay-usage.json"
+JEV_ENV = PUBLIC/"jev.env"
+TOKEN_USAGE = Path(__file__).resolve().parent / "token-usage.py"
+OPENER = urllib.request.build_opener()
 JEV_REFRESH_HOURS = 6
 HTTP_TIMEOUT = 25
 
-# 2026-10-12 从 vibecodingapi.ai 面板人工确认的基线（全工具口径，含旧设备）。
-PANEL_BASELINE = {
-    "tokens": 7_940_000_000,
-    "costUsd": 5739.82,
-    "requests": 69941,
-    "cacheHitRate": 0.857,
-    "confirmedAt": "2026-10-12",
-}
+
+def _scope():
+    # 同一个工作台目录更换系统用户或来源后，不再复用旧账号数据。
+    return [str(Path.home()), *[os.getenv(k) == "1" for k in ("WB_CODEX_USAGE","WB_JEV_PROBE","WB_RELAY_USAGE")],
+            *[p.stat().st_mtime_ns if os.getenv(k)=="1" and p.is_file() else None
+              for p, k in ((PANEL_FILE,"WB_RELAY_USAGE"), (JEV_ENV,"WB_JEV_PROBE"))]]
+
 
 JEV_PROBE_QUESTIONS = {
     "intent": {
@@ -65,7 +51,7 @@ def now_iso() -> str:
 def _read_cache() -> dict:
     try:
         value = json.loads(CACHE.read_text(encoding="utf-8"))
-        return value if isinstance(value, dict) else {}
+        return value if isinstance(value, dict) and value.pop("_scope",None)==_scope() else {}
     except (OSError, ValueError):
         return {}
 
@@ -102,7 +88,7 @@ def _jev_probe() -> dict:
     base = (cfg.get("TYPESAFE_BASE_URL") or "https://api.typesafe.ai").rstrip("/")
     model = cfg.get("TYPESAFE_MODEL") or "jev-latest"
     if not key:
-        return {"configured": False, "note": "未找到 TYPESAFE_API_KEY（~/.config/jev-jarvis/env）"}
+        return {"configured": False, "note": "未找到 TYPESAFE_API_KEY（~/.config/daily-workbench/public/jev.env）"}
     payload = {
         "model": model,
         "state": "工作台每日健康检查：请判断这句示例消息的意图。",
@@ -116,65 +102,56 @@ def _jev_probe() -> dict:
         data = json.loads(resp.read().decode("utf-8"))
     except Exception as exc:  # noqa: BLE001 - 快照采集不向上抛
         code = getattr(exc, "code", None)
-        detail = ""
-        if code is not None:
-            try:
-                detail = exc.read().decode("utf-8")[:160]  # type: ignore[union-attr]
-            except Exception:  # noqa: BLE001
-                detail = ""
-        return {"configured": True, "ok": False,
-                "error": "HTTP %s %s" % (code or "?", detail or str(exc)[:120])}
+        return {"configured": True, "ok": False, "error": "探测失败，HTTP %s" % (code or "?")}
     usage = data.get("usage") or {}
     return {
         "configured": True, "ok": True,
         "model": data.get("model") or model,
         "requestModel": model,
-        "state": "已连通（走本机 7890 代理）",
+        "state": "已连通",
         "inputTokens": usage.get("input_tokens"),
         "outputTokens": usage.get("output_tokens"),
         "checkedAt": now_iso(),
     }
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
 def _panel_section() -> dict:
-    """面板口径：默认固定基线；TOKEN_FILE 配了 accessToken 后走实时接口。"""
-    section: dict = {
-        "source": "vibecodingapi.ai 面板",
-        "scope": "全部走中转的工具（Codex + Claude Code + 其他），含旧设备",
-        "mode": "baseline",
-        **PANEL_BASELINE,
-    }
+    """只使用当前用户提供的面板、账号、换算比例或手动基线。"""
     try:
-        token = PANEL_FILE.read_text(encoding="utf-8").strip()
-    except OSError:
-        token = ""
-    if not token or token.startswith("{{"):
-        section["note"] = "当前为人工确认的基线值；在 relay-usage.json 放入 accessToken 即切换为实时查询"
-        return section
-    req = urllib.request.Request(
-        "https://vibecodingapi.ai/api/user/self",
-        headers={"Authorization": "Bearer " + token, "New-Api-User": "5"})
-    try:
-        resp = urllib.request.build_opener().open(req, timeout=15)
-        data = json.loads(resp.read().decode("utf-8"))
-    except Exception as exc:  # noqa: BLE001
-        section["mode"] = "baseline"
-        section["error"] = "实时查询失败，仍显示基线：%s" % str(exc)[:120]
-        return section
-    if not (data.get("success") and isinstance(data.get("data"), dict)):
-        section["error"] = "接口返回异常，仍显示基线：%s" % str(data.get("message"))[:120]
-        return section
-    d = data["data"]
-    quota, used = d.get("quota"), d.get("used_quota")
-    if not isinstance(quota, (int, float)) or not isinstance(used, (int, float)):
-        section["error"] = "接口字段缺失，仍显示基线"
-        return section
+        cfg = json.loads(PANEL_FILE.read_text(encoding="utf-8"))
+        base = cfg.get("baseline") or {}
+        section = {"mode": "baseline", "source":"本机手动记录",
+                   **{k:v for k,v in base.items() if k in ("tokens","costUsd","requests","cacheHitRate")
+                      and type(v) in (int, float) and v >= 0}}
+        if len(section) == 2:
+            section = {"mode":"off", "configured":False}
+        if not cfg.get("accessToken"):
+            return section
+        url, user, unit = cfg["url"], str(cfg["userId"]), cfg["quotaPerUsd"]
+        parsed = urlsplit(url)
+        if not (parsed.scheme=="https" and parsed.hostname and not parsed.username and not parsed.password
+                and user.isdigit() and type(unit) in (int,float) and unit > 0):
+            return {"error":"请检查面板配置。"}
+        req = urllib.request.Request(url, headers={"Authorization":"Bearer "+cfg["accessToken"],"New-Api-User":user})
+        with urllib.request.build_opener(_NoRedirect()).open(req, timeout=15) as resp:
+            result = json.loads(resp.read(1024*1024))
+        data = result["data"] if result.get("success") else {}
+        quota, used = data["quota"], data["used_quota"]
+        if not all(type(v) in (int, float) for v in (quota,used)):
+            raise ValueError
+    except (ValueError, OSError, KeyError, TypeError, AttributeError):
+        return {"error":"未读取到用户面板，请核对本机配置。"}
+    section = {"source":"用户面板", "configured":True}
     section.update({
-        "mode": "live", "remainingUsd": round(quota / 500000, 2),
-        "usedUsd": round(used / 500000, 2), "totalUsd": round((quota + used) / 500000, 2),
+        "mode": "live", "remainingUsd": round(quota / unit, 2),
+        "usedUsd": round(used / unit, 2), "totalUsd": round((quota + used) / unit, 2),
         "checkedAt": now_iso(),
     })
-    section.pop("note", None)
     return section
 
 
@@ -185,7 +162,7 @@ def _codex_drilldown(cached: dict) -> dict:
         return {"ok": False, "error": "scripts/tools/token-usage.py 不存在"}
     try:
         proc = subprocess.run(
-            ["python3", str(TOKEN_USAGE), "--json"], capture_output=True, timeout=120)
+            [sys.executable, str(TOKEN_USAGE), "--json"], capture_output=True, timeout=120)
         data = json.loads(proc.stdout.decode("utf-8"))
     except Exception as exc:  # noqa: BLE001
         if isinstance(prev, dict) and prev.get("totals"):
@@ -208,23 +185,27 @@ def _codex_drilldown(cached: dict) -> dict:
 
 def build(cached: dict | None = None) -> dict:
     cached = cached or {}
-    jev = _jev_probe() if not _section_fresh(cached, "jev", JEV_REFRESH_HOURS) else cached["jev"]
+    jev = None
+    if os.getenv("WB_JEV_PROBE")=="1":
+        jev = _jev_probe() if not _section_fresh(cached, "jev", JEV_REFRESH_HOURS) else cached["jev"]
     return {
         "version": 1,
         "generatedAt": now_iso(),
-        "panel": _panel_section(),
-        "codex": _codex_drilldown(cached),
+        "panel": _panel_section() if os.getenv("WB_RELAY_USAGE")=="1" else None,
+        "codex": _codex_drilldown(cached) if os.getenv("WB_CODEX_USAGE")=="1" else None,
         "jev": jev,
-        "dataPolicy": "面板为全工具总口径；Codex 明细是其中本机部分的下钻；两者不相加。Jev 为实时探测。",
+        "dataPolicy": "按启用项分别统计。本机用量与面板数值不相加。",
     }
 
 
 def snapshot() -> dict:
     """给 web-monitor.py 的入口。永不抛异常，失败回退上次缓存。"""
+    if not any(os.getenv(k)=="1" for k in ("WB_CODEX_USAGE","WB_JEV_PROBE","WB_RELAY_USAGE")):
+        return {"notConfigured": True}
     try:
         fresh = build(_read_cache())
         tmp = CACHE.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(fresh, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.write_text(json.dumps(dict(fresh,_scope=_scope()), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         os.replace(tmp, CACHE)
         return fresh
     except Exception as exc:  # noqa: BLE001 - monitor 主循环不能死

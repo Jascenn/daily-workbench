@@ -1,6 +1,6 @@
 """
 [INPUT]: 公开目录或用户选择的返工 JSON 包。本机插件库。
-[OUTPUT]: 安装、启停、升级、卸载与运行配置。支持恢复上一版。
+[OUTPUT]: 安装、启停、升级、卸载与独立记录配置。支持恢复上一版。
 [POS]: 只接收固定来源、字面纠正词和示例文本。路径、扫描与写入由宿主控制。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -72,15 +72,27 @@ def _row(db):
     return row
 
 
+def _standalone(db):
+    db.execute("CREATE TABLE IF NOT EXISTS rework_preference (id INTEGER PRIMARY KEY, standalone INTEGER)")
+    row = db.execute("SELECT standalone FROM rework_preference WHERE id=1").fetchone()
+    return bool(row and row[0])
+
+
+def standalone():
+    with database() as db:
+        return _standalone(db)
+
+
 def status():
     with database() as db:
         gen, enabled, raw = _row(db)
+        independent = _standalone(db)
         previous = db.execute("SELECT previous FROM rework_plugin WHERE id=1").fetchone()[0] if gen else None
     previous = json.loads(previous) if previous else None
     package = validate(json.loads(raw)) if raw else None
     bundled = {"version": AVAILABLE}
     return {"id": "ai-rework", "name": META["name"], "description": META["description"],
-            "generation": gen, "installed": bool(package), "enabled": bool(enabled and package),
+            "standalone": independent, "generation": gen, "installed": bool(package), "enabled": bool(enabled and package),
             "version": package["version"] if package else AVAILABLE,
             "previous": previous["version"] if previous and previous != package else None,
             "available": AVAILABLE,
@@ -103,7 +115,15 @@ def change(body):
         gen, enabled, raw = _row(db)
         if type(body.get("generation")) is not int or gen != body["generation"]:
             raise Conflict("插件已变更，请刷新插件列表。")
+        if action == "standalone" and raw and type(body.get("enabled")) is bool:
+            _standalone(db)
+            db.execute("INSERT OR REPLACE INTO rework_preference VALUES(1,?)", (body["enabled"],))
+            db.execute("UPDATE rework_plugin SET generation=generation+1 WHERE id=1")
+            return
         if action == "toggle" and raw and type(body.get("enabled")) is bool:
+            if body["enabled"] and body.get("standalone") is True:
+                _standalone(db)
+                db.execute("INSERT OR IGNORE INTO rework_preference VALUES(1,1)")
             db.execute("UPDATE rework_plugin SET generation=generation+1,enabled=? WHERE id=1",
                        (body["enabled"],))
             return

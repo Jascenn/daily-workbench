@@ -1,7 +1,7 @@
 /*
  * [INPUT]: 已登录的插件清单、隔离工具页、主站主题、手选资讯、来源摘要及选题建议。
  * [OUTPUT]: wbTopics 驱动选题视图、关键词、可选联网搜索、来源推荐、灵感、备份与手动建稿。
- * [POS]: 只向校验通过的本机选题包开放消息。SQLite 保存选题和分组，工作台原有编辑器负责正文。
+ * [POS]: 只向校验通过的本机选题包开放消息。旧选题经确认后导入。SQLite 保存选题和分组，工作台原有编辑器负责正文。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 const wbTopics=(()=>{
@@ -124,10 +124,12 @@ const wbTopics=(()=>{
     let old;
     try{old=localStorage.getItem(key)}catch{}
     if(!old)return pluginApi(storePath);
-    const marker=key+".migrated";
+    const marker=key+".public.migrated";
     const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(old)))).join(".");
     try{if(localStorage.getItem(marker)===fingerprint)return pluginApi(storePath)}catch{}
     let data;
+    // 同一浏览器地址可能曾运行别的工作台。未同意时不上传旧选题内容。
+    if(!allowed()||!confirm("发现本浏览器以前的选题和素材。确认属于你并合并到当前公开版？取消会跳过导入，保留原件。"))return pluginApi(storePath);
     try{data=await pluginApi(storePath,{action:"migrate",book:JSON.parse(old)})}
     catch(e){
       if(!(e instanceof SyntaxError)&&e.status!==400&&e.status!==413)throw e;

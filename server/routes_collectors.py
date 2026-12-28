@@ -1,6 +1,6 @@
 """
 [INPUT]: 依赖工作台会话鉴权、标准采集包、选题库与公开搜索、AI 写作、协作、返工和工作流工具。
-[OUTPUT]: 分别列出可安装插件和只读配套插件，处理同源的目录刷新与安装操作。
+[OUTPUT]: 分别列出可安装插件和只读配套插件，处理同源的目录刷新、安装、站点和本机起步设置。
 [POS]: 插件设置专用本机 HTTP 路由，区分证书与网络错误。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 """
@@ -18,7 +18,9 @@ COLLAB = "/api/plugins/collab"
 REWORK = "/api/plugins/rework"
 WRITING = "/api/plugins/writing"
 DRAFTS = WRITING + "/drafts"
-TOOLS = {FLOW, COLLAB, REWORK, WRITING, DRAFTS}
+LOCAL = "/api/plugins/local"
+WEB = "/api/plugins/web-monitor"
+TOOLS = {WEB, LOCAL, FLOW, COLLAB, REWORK, WRITING, DRAFTS}
 TOPIC = "/api/plugins/topics"
 LIBRARY = TOPIC + "/library"
 SEARCH = TOPIC + "/search"
@@ -64,14 +66,20 @@ def handle(handler, *, write=False):
                 handler._send(403, {"error": "请从本机插件设置操作。"})
                 return
             size = int(handler.headers.get("Content-Length", "0"))
-            limit = {WRITING: 65536, DRAFTS: 3_000_000, REWORK: 65536, COLLAB: 65536, FLOW: 65536, LIBRARY: topic_store.LIMIT + 65536, TOPIC: 2*1024*1024}.get(path, 2048)
+            limit = {WEB: 32768, LOCAL: 32768, WRITING: 65536, DRAFTS: 3_000_000, REWORK: 65536, COLLAB: 65536, FLOW: 65536, LIBRARY: topic_store.LIMIT + 65536, TOPIC: 2*1024*1024}.get(path, 2048)
             if not 0 < size <= limit:
                 raise ValueError("请求大小无效。")
             data = json.loads(handler.rfile.read(size))
             if not isinstance(data, dict) or not isinstance(data.get("action"), str):
                 raise ValueError("插件操作无效。")
         if path in TOOLS:
-            if path == WRITING:
+            if path == WEB:
+                from server import web_sources
+                result = web_sources.handle(data)
+            elif path == LOCAL:
+                from server import plugin_guide
+                result = plugin_guide.handle(data)
+            elif path == WRITING:
                 result = writing_plugin.change(data) if write else writing_plugin.status()
             elif path == DRAFTS:
                 result = writing_drafts.handle(data)
@@ -102,7 +110,7 @@ def handle(handler, *, write=False):
     except (writing_plugin.Conflict, topic_store.Conflict, workflow_plugin.Conflict, collab_plugin.Conflict, rework.Conflict, rework_plugin.Conflict) as exc:
         handler._send(409, {"error":str(exc)}, headers=headers)
     except rework_plugin.Inactive:
-        handler._send(403, {"error": "请先启用 AI 协作与返工记录。"}, headers=headers)
+        handler._send(403, {"error": "请先启用返工记录并选择独立记录或 AI 协作。"}, headers=headers)
     except (topic_store.Disabled, writing_plugin.Inactive) as exc:
         handler._send(403, {"error":str(exc)}, headers=headers)
     except (UnicodeError, RecursionError, json.JSONDecodeError, TypeError):
