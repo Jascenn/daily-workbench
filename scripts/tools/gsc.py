@@ -1,20 +1,9 @@
 #!/usr/bin/env python3
-"""Google Search Console daily snapshot for the Daily Workbench.
-
-Pure standard library: no pip packages needed. Service-account auth is done
-with a hand-rolled RS256 JWT (hashlib + pow), all HTTPS via urllib.
-
-One-time setup (done by the user, once):
-  1. Google Cloud Console -> new project -> enable "Search Console API".
-  2. IAM & Admin -> Service Accounts -> create one -> download the JSON key.
-  3. In Google Search Console, add the service-account email to each property
-     (Settings > Users and permissions). Viewer is enough for reading.
-  4. Save the JSON key as ~/.config/daily-workbench/gsc-service-account.json
-
-Called from web-monitor.py (every 5 min). The actual Google API fetch runs at
-most once every REFRESH_HOURS; otherwise the on-disk cache is returned.
-This function never raises: on any failure it returns the last good cache
-with an error note, or a {"configured": False} hint.
+"""
+[INPUT]: 用户明确列出的 Search Console 资源与公开版专用服务账号文件。
+[OUTPUT]: 按资源及凭据版本缓存只读搜索摘要。未接入时不读取旧缓存。
+[POS]: 供网站监控调用，也可在本机单独运行。站点间的错误互不影响。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 from __future__ import annotations
 
@@ -23,6 +12,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -30,19 +20,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 CACHE = ROOT / "gsc-cache.json"
-KEY_FILE = Path(os.path.expanduser("~/.config/daily-workbench/gsc-service-account.json"))
+sys.path.insert(0, str(ROOT))
+from server import web_sources
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 GSC_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
 GSC_API = "https://www.googleapis.com/webmasters/v3"
-
-# (id, display name, GSC property)
-# 2026-10-24：博客从 lingyi.bio 迁至 lingyi.me（内容不变），
-# sc-domain:lingyi.me 已完成 DNS 验证并授权服务账号。
-SITES = [
-    ("tools", "lingyi.tools", "sc-domain:lingyi.tools"),
-    ("me", "lingyi.me", "sc-domain:lingyi.me"),
-]
 
 REFRESH_HOURS = 20
 DAYS = 28          # current window length
@@ -50,13 +33,8 @@ DATA_LAG_DAYS = 3  # GSC data is typically 2-3 days behind
 TOP_N = 8
 HTTP_TIMEOUT = 15
 
-# Google API 在直连下会被干扰（超时 / 假 400），统一走本地代理 —— 与
-# web-monitor.py 的 notion_daily_visitors 同一出口，保持一条网络策略。
-_PROXY = urllib.request.ProxyHandler({
-    "http": "http://127.0.0.1:7890", "https": "http://127.0.0.1:7890"})
-_opener = urllib.request.build_opener(_PROXY)
+_opener = urllib.request.build_opener()
 
-# ---------- minimal DER / RSA helpers (RS256 for the service-account JWT) ---
 
 def _tlv(data: bytes, pos: int):
     tag = data[pos]
@@ -222,16 +200,17 @@ def _fetch_site(token: str, site_id: str, name: str, prop: str,
     }
 
 
-def _refresh() -> dict:
-    key = json.loads(KEY_FILE.read_text(encoding="utf-8"))
+def _refresh(props, key_file: Path) -> dict:
+    key = json.loads(key_file.read_text(encoding="utf-8"))
     token = _access_token(key["client_email"], key["private_key"])
     today = dt.date.today()
     sites = []
-    for site_id, name, prop in SITES:
+    for prop in props:
+        site_id, name = web_sources.digest(prop)[:16], prop.removeprefix("sc-domain:")
         try:
             sites.append(_fetch_site(token, site_id, name, prop, today))
-        except Exception as e:  # one bad property must not kill the other
-            sites.append({"id": site_id, "name": name, "error": str(e)[:200]})
+        except Exception:
+            sites.append({"id": site_id, "name": name, "error": "无法查询，请检查资源名称和授权。"})
     return {
         "version": 1,
         "generatedAt": dt.datetime.now(
@@ -254,37 +233,37 @@ def _cache_fresh_enough(cached: dict | None) -> bool:
     try:
         gen = dt.datetime.fromisoformat(str(cached.get("generatedAt", "")))
         age = dt.datetime.now(dt.timezone.utc).astimezone(gen.tzinfo) - gen
-        return age < dt.timedelta(hours=REFRESH_HOURS)
+        return dt.timedelta(0) <= age < dt.timedelta(hours=REFRESH_HOURS)
     except (ValueError, TypeError):
         return False
 
 
-def gsc_snapshot() -> dict | None:
-    """Cached GSC summary for web-monitor.py. Never raises."""
+def gsc_snapshot(props=None) -> dict:
+    empty = {"notConfigured": True, "sites": []}
+    cached = None
     try:
-        if not KEY_FILE.exists():
-            cached = _read_cache()
-            if cached:
-                cached = dict(cached)
-                cached["notConfigured"] = True
-                return cached
-            return {"notConfigured": True, "sites": []}
-        cached = _read_cache()
+        if props is None:
+            props = web_sources.load()["gsc"]
+        if not props:
+            return empty
+        key_file = web_sources.directory()/"gsc-service-account.json"
+        if not key_file.is_file():
+            return dict(empty, needsKey=True)
+        scope = web_sources.digest([props, str(key_file), web_sources.key_stamp()])
+        old = _read_cache()
+        if old and old.get("scope") == scope:
+            cached = {k:v for k,v in old.items() if k != "scope"}
         if _cache_fresh_enough(cached):
             return cached
-        fresh = _refresh()
-        tmp = CACHE.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(fresh, ensure_ascii=False, indent=2) + "\n",
-                       encoding="utf-8")
+        fresh = _refresh(props, key_file)
+        tmp = CACHE.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(dict(fresh, scope=scope), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         os.replace(tmp, CACHE)
         return fresh
-    except Exception as e:  # noqa: BLE001 - monitor loop must not die
-        cached = _read_cache()
+    except Exception:
         if cached:
-            cached = dict(cached)
-            cached["error"] = "刷新失败，显示上次成功数据：%s" % str(e)[:160]
-            return cached
-        return {"error": str(e)[:200], "sites": []}
+            return dict(cached, error="刷新失败，显示相同配置的上次数据。")
+        return {"error": "无法查询搜索流量，请检查本机配置与授权。", "sites": []}
 
 
 if __name__ == "__main__":

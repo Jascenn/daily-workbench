@@ -1,8 +1,8 @@
 """
-[INPUT]: 依赖 scripts/sync-now.sh、sync-log.json、web-presence/wechat/radar 快照与 Jev 配置
+[INPUT]: 依赖 scripts/sync-now.sh、sync-log.json、当前站点、微信与雷达快照与 Jev 配置
 [OUTPUT]: 导出 _jev_*、_sync_log_append、_run_sync_process、_sync_timeout_entry、_parse_sync_step_*、_build_sync_steps
 [POS]: server/ 同步执行、超时进程组回收、日志解析与 Jev 代理子模块
-[PROTOCOL]: Update this header on change, then check GEMINI.md
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 import datetime
 import json
@@ -301,8 +301,8 @@ def _build_sync_steps(code, out, state):
 
     def web_line():
         try:
-            with open(_cfg("WEB_PRESENCE", WEB_PRESENCE), encoding="utf-8") as f:
-                wp = json.load(f)
+            from server import web_sources
+            wp = web_sources.current(_cfg("WEB_PRESENCE", WEB_PRESENCE))
             sites = wp.get("sites") if isinstance(wp, dict) else None
             if not isinstance(sites, list) or not sites:
                 return None

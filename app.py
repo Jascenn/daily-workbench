@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 [INPUT]: 本机 HTTP 请求、会话和可选的 --open 参数。
-[OUTPUT]: 启动环回服务，分发初始化及业务请求。
+[OUTPUT]: 启动环回服务，分发初始化、选题库及可选的定时搜索、AI 写作、协作与返工、只读工作流及业务请求。
 [POS]: 服务入口，绑定成功后才打开浏览器。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -15,8 +15,8 @@ Serves the folder statically and exposes a shared JSON store at /data.json:
   GET  /social.json -> 自媒体只读快照：账号、逐条内容、草稿能力与数据边界
   GET  /radar.json  -> 选题雷达：热点条目 + Jev 相关度/可写价值 + 来源可用性
                        （只读，由 scripts/sync/social-sync.py 生成，页面只写本地今日计划）
-  GET  /web-presence.json -> 网站健康、博客 RSS 与流量接入状态
-                             （只读，由 scripts/sync/web-monitor.py 每 5 分钟刷新）
+  GET  /web-presence.json -> 仅返回当前用户配置对应的网站快照与接入状态
+                             （只读，由网站同步或已配置的同步任务刷新）
   GET  /api/status -> {"served": true}  (lets the UI detect online mode)
   POST /api/sync   -> run scripts/sync-now.sh and return its output
                       (lets the UI's 「同步一次」 button trigger a real Notion pull;
@@ -100,8 +100,7 @@ from server.sync import (  # noqa: E402
 
 
 RSS_DATA = os.path.join(DIR, "rss-store.json")
-# 订阅兜底代理：本机 Surge 混合端口。部分源（如 lingyi.me）直连超时只有代理能通，
-# 插件侧不一定走代理，服务端代抓时用它兜底；可用 WB_FEED_PROXY 覆盖。
+# 资讯订阅代抓的兜底代理通过 WB_FEED_PROXY 指定，与网站监控分开。
 FEED_PROXY = os.environ.get("WB_FEED_PROXY") or "http://127.0.0.1:7890"
 SECTIONS_SCRIPT = os.path.join(DIR, "scripts", "sync", "sections.py")
 PORT = 8787
@@ -385,7 +384,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if p == "/api/setup":
             from server.first_run import handle
             return handle(self)
-        if p == "/api/plugins":
+        if p == "/api/memory-hub":
+            from server import memory_hub
+            return memory_hub.handle(self)
+        if p in ("/api/workflows", "/api/workflows/changes"):
+            from server.workflows import handle_workflows
+            return handle_workflows(self, summary=p.endswith("/changes"))
+        if p == "/api/rework":
+            from server.rework import handle_rework
+            return handle_rework(self, write=False)
+        if p in ("/api/plugins", "/api/plugins/local", "/api/plugins/web-monitor", "/api/plugins/workflows", "/api/plugins/collab", "/api/plugins/rework", "/api/plugins/writing", "/api/plugins/writing/drafts") or p.startswith("/api/plugins/topics/") or p == "/api/plugins/topics":
             from server.routes_collectors import handle
             return handle(self)
         if p in ("/data.json", "/api/data"):
@@ -833,12 +841,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not self._authorized():
                 self._send(401, {"error": "unauthorized"})
                 return
-            try:
-                with open(WEB_PRESENCE, encoding="utf-8") as f:
-                    self._send(200, f.read())
-            except FileNotFoundError:
-                self._send(404, {"error": "no website snapshot",
-                                 "hint": "先跑 python3 scripts/sync/web-monitor.py 生成网站监控快照"})
+            from server import web_sources
+            self._send(200, web_sources.current(WEB_PRESENCE), headers={"Cache-Control":"private, no-store"})
             return
         if p == "/wechat.json":
             # 与 data.json 共用令牌：里面是真实联系人名字和消息预览，不能裸奔。
@@ -932,6 +936,11 @@ if __name__ == "__main__":
             import webbrowser
             webbrowser.open(f"http://127.0.0.1:{PORT}/")
         try:
+            # 只在用户明确开启自动采集后才访问已启用的会话来源。
+            from server.rework import start_scanner
+            start_scanner()
+            from server.topic_search import start as start_topic_search
+            start_topic_search()
             httpd.serve_forever()
         except KeyboardInterrupt:
             print("工作台已退出。")

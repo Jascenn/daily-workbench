@@ -1,4 +1,9 @@
-  <!-- ── 类型：自媒体运营（真实快照 + 本地今日计划） ─────────────────── -->
+  <!--
+    [INPUT]: 自媒体及当前配置的网站快照、本地今日计划。
+    [OUTPUT]: 提供自媒体运营、网站与博客等视图的节点。
+    [POS]: 由运营模块填充状态与更新时间。
+    [PROTOCOL]: Update this header on change, then check AGENTS.md
+  -->
   <div class="screen" id="screenContent" hidden>
     <div class="subnav" role="toolbar" aria-label="自媒体运营子页面">
       <button class="segbtn on" type="button" onclick="setType('content')">账号概览</button>
@@ -50,7 +55,7 @@
           <div class="media-section-head" style="margin-bottom:0">
             <div class="media-section-title"><span class="media-section-index">02</span><h2 id="mediaWebTitle">网站与博客</h2></div>
             <span class="media-overview-brief" id="mediaWebBrief">检查中</span>
-            <span class="media-section-meta" id="mediaWebTag">每 5 分钟检测</span>
+            <span class="media-section-meta" id="mediaWebTag"></span>
           </div>
         </summary>
         <div class="media-web-grid" id="mediaWeb"></div>

@@ -1,8 +1,8 @@
 /*
  * [INPUT]: 微信、时间与自媒体账号快照及插件指标清单。
- * [OUTPUT]: 渲染微信、时间和自媒体指标。
+ * [OUTPUT]: 渲染微信、时间和自媒体指标，区分站点未配置与异常。
  * [POS]: 工作台页面脚本，通过拼装器进入主页面。
- * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 /* ═══════════════════════════════════════════════════════════════════════════
    微信页。数据来自 /wechat.json（scripts/sync/wechat-sync.py 生成的只读快照）。
@@ -1246,6 +1246,10 @@ function mediaFreshnessCopy(a, fresh=mediaEffectiveFreshness(a)){
 }
 function webPresenceStatus(w){
   if(!w) return {label:"未加载",tone:"warn",issues:0};
+  if(w.monitorState==="invalid")return {label:"设置需检查",tone:"warn",issues:1};
+  if(w.monitorState==="pending")return {label:"待同步",tone:"",issues:0};
+  if(w.monitorState==="off"&&!w.visitors)return {label:"未接入",tone:"",issues:0};
+  if(!w.sites?.length&&w.monitorState==="ready")return {label:w.blog?.feedUrl?"仅监控内容":"未配置站点",tone:"",issues:0};
   const sites=Array.isArray(w.sites)?w.sites:[], alerts=Array.isArray(w.alerts)?w.alerts:[];
   const down=sites.filter(s=>s&&s.state==="down").length;
   const slow=sites.filter(s=>s&&s.state==="slow").length;
@@ -1283,11 +1287,12 @@ function renderMediaPulse(source=social,presence=webPresence){
   const siteState=webPresenceStatus(presence);
   const siteOk=sites.filter(x=>x.state==="ok").length;
   const siteValue=siteState.label;
-  const blogCopy=blog.publishedAt?`博客 ${String(blog.publishedAt).slice(0,10)}`:"博客更新时间待读取";
-  const siteCopy=!presence?"网站监控数据不可用":sites.length?`${siteOk}/${sites.length} 个站点正常 · ${blogCopy}`:`尚未配置站点 · ${blogCopy}`;
-  const siteWarn=siteState.tone!=="ok";
+  const blogCopy=blog.publishedAt?" · 博客 "+String(blog.publishedAt).slice(0,10):"";
+  const siteCopy=!presence?"网站监控数据不可用":sites.length?`${siteOk}/${sites.length} 个站点正常${blogCopy}`:
+    presence.monitorState==="pending"?"等待首次网站同步":presence.blog?.feedUrl?"已配置博客 RSS":presence.search?"已设置搜索资源":"尚未配置站点，可在偏好设置中连接";
+  const siteWarn=siteState.tone==="warn"||siteState.tone==="dead";
   return dailyTile("wechat","公众号")+dailyTile("zsxq","知识星球")+
-    `<div class="media-pulse-item ${siteWarn?"is-warn":"is-ok"}">`+
+    `<div class="media-pulse-item ${siteWarn?"is-warn":siteState.tone==="ok"?"is-ok":""}">`+
     `<i class="media-pulse-dot" aria-hidden="true"></i><span class="media-pulse-title">网站与博客</span>`+
     `<strong class="media-pulse-value">${esc(siteValue)}</strong><span class="media-pulse-copy">${esc(siteCopy)}</span></div>`;
 }

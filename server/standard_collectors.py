@@ -1,12 +1,13 @@
 """
 [INPUT]: 随包清单和采集器、官方目录固定提交与本机数据库。
-[OUTPUT]: 初始化标准配置，发现、安装和启停兼容的官方采集包。
+[OUTPUT]: 管理标准采集包，配套插件版本单独缓存。
 [POS]: 供插件设置与初始化共用。按来源传入 X 用户名或临时小红书连接。
-[PROTOCOL]: Update this header on change, then check GEMINI.md
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 from contextlib import closing, contextmanager, nullcontext
 import os
 import hashlib
+import re
 import json
 from pathlib import Path
 import sqlite3
@@ -53,16 +54,29 @@ def database():
         db.execute("CREATE TABLE IF NOT EXISTS catalog(id TEXT PRIMARY KEY, manifest_sha TEXT, manifest TEXT, code_sha TEXT)")
         db.execute("CREATE TABLE IF NOT EXISTS installed_specs(id TEXT PRIMARY KEY, manifest TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS first_run(id INTEGER PRIMARY KEY, mode TEXT, account TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS companion_snapshot(slot INTEGER PRIMARY KEY, versions TEXT NOT NULL)")
         yield db
+
+
+def _companion_snapshot(db):
+    cached = db.execute("SELECT versions FROM companion_snapshot WHERE slot=1").fetchone()
+    return json.loads(cached[0]) if cached else official_catalog.BUNDLED_COMPANIONS
+
+
+def companions():
+    with database() as db:
+        return official_catalog.companion_rows(_companion_snapshot(db))
 
 
 def refresh_catalog():
     with database() as db:
         cached = {sha: json.loads(raw) for sha, raw in db.execute("SELECT manifest_sha,manifest FROM catalog")}
-    entries = official_catalog.discover(cached)
+        previous = _companion_snapshot(db)
+    entries, snapshot = official_catalog.discover(cached, previous)
     with database() as db:
         db.execute("DELETE FROM catalog")
         db.executemany("INSERT INTO catalog VALUES(?,?,?,?)", entries)
+        db.execute("INSERT OR REPLACE INTO companion_snapshot VALUES(1,?)", (json.dumps(snapshot),))
 
 
 def inventory():
@@ -86,7 +100,13 @@ def active_packages():
         return [(key, json.loads(raw) if raw else manifest(key), code) for key, raw, code in rows]
 
 
+def _check_target(key):
+    if not official_catalog.PACKAGE_ID.fullmatch(key) or key in official_catalog.COMPANIONS:
+        raise ValueError("此插件不支持通过标准采集器安装或管理。")
+
+
 def install(key):
+    _check_target(key)
     with database() as db:
         if db.execute("SELECT 1 FROM packages WHERE id=? AND code IS NOT NULL", (key,)).fetchone():
             return
@@ -107,8 +127,11 @@ def install(key):
     except (ValueError, SyntaxError) as exc:
         raise ValueError("采集脚本无法载入。") from exc
     with database() as db:
-        updated = db.execute("INSERT INTO packages VALUES(?,1,?) ON CONFLICT(id) DO UPDATE "
-                             "SET code=excluded.code, enabled=1 WHERE packages.code IS NULL", (key, code)).rowcount
+        # 从本地起步的用户重装采集包时，连接向导确认前保持停用。
+        off = key in DIGESTS and db.execute("SELECT 1 FROM first_run WHERE id=1").fetchone()
+        updated = db.execute("INSERT INTO packages VALUES(?,?,?) ON CONFLICT(id) DO UPDATE "
+                             "SET code=excluded.code, enabled=excluded.enabled WHERE packages.code IS NULL",
+                             (key, int(not off), code)).rowcount
         if updated:
             db.execute("INSERT OR REPLACE INTO installed_specs VALUES(?,?)", (key, raw))
 
@@ -117,6 +140,7 @@ def change(key, action):
     if action == "install":
         install(key)
         return
+    _check_target(key)
     if action not in ("enable", "disable", "uninstall"):
         raise ValueError("插件操作无效。")
     with database() as db:
@@ -128,14 +152,22 @@ def change(key, action):
             raise ValueError("请先安装这个插件。")
 
 
+def x_account():
+    # 采集和评论读取共用安装者确认过的账号，显式环境配置优先。
+    raw = os.environ.get("WB_X_ACCOUNT", "").strip()
+    if not raw:
+        with database() as db:
+            row = db.execute("SELECT account FROM first_run WHERE id=1").fetchone()
+        raw = row[0] if row else ""
+    name = (raw or "").removeprefix("@")
+    return name if re.fullmatch(r"[A-Za-z0-9_]{1,15}", name) else ""
+
+
 def run(code):
     # 只执行经过固定版本校验的本机安装副本。
     env = os.environ.copy()
-    if hashlib.sha256(code).hexdigest() == DIGESTS["x"] and not env.get("WB_X_ACCOUNT", "").strip():
-        with database() as db:
-            row = db.execute("SELECT account FROM first_run WHERE id=1").fetchone()
-            if row:
-                env["WB_X_ACCOUNT"] = row[0]
+    if hashlib.sha256(code).hexdigest() == DIGESTS["x"]:
+        env["WB_X_ACCOUNT"] = x_account()
     from server.setup_install import connection
     from scripts.sync.social.common import MCPORTER_CONFIG
     xhs = hashlib.sha256(code).hexdigest() == DIGESTS["xhs"]

@@ -1,0 +1,23 @@
+/* [INPUT]: 插件库主题、文字和间距。
+   [OUTPUT]: 扁平的本机向导、表单和窄屏清单。
+   [POS]: 插件设置与本机任务入口。
+   [PROTOCOL]: Update this header on change, then check AGENTS.md */
+#pluginGuide { font-size:max(15px,var(--fs-base)); line-height:1.6; color:var(--ink); margin-top:12px; }
+#pluginGuide .guide-nav,#pluginGuide .guide-item { display:flex; align-items:center; flex-wrap:wrap; gap:4px 22px; }
+#pluginGuide .guide-nav { color:var(--muted); }
+#pluginGuide .guide-item { border-top:1px solid var(--line); padding:5px 0; }
+#pluginGuide .guide-item span { flex:1; min-width:110px; overflow-wrap:anywhere; }
+#pluginGuide button { min-height:36px; }
+#pluginGuide button:is(:hover,[aria-pressed=true],[type=submit]),[data-guide-link] { color:var(--ink); text-decoration:underline; text-underline-offset:4px; }
+#pluginGuide button:is([aria-pressed=true],[type=submit]) { font-weight:600; }
+#pluginGuide form { border-block:1px solid var(--line); padding:10px 0; }
+#pluginGuide label { display:grid; grid-template-columns:145px minmax(0,1fr); align-items:center; margin:10px 0; }
+#pluginGuide :is(select,input:not([type=hidden]),textarea) { box-sizing:border-box; width:100%; min-width:0; border:1px solid var(--line-strong); border-radius:var(--radius-sm); font:inherit; padding:6px 10px; color:var(--ink); background:var(--card); }
+#pluginGuide :is(input,textarea)::placeholder { color:var(--muted); opacity:1; }
+#pluginGuide p { margin:6px 0; color:var(--muted); }
+#pluginGuide [role=status]:not(:empty) { margin:6px 0 0; }
+@media(max-width:640px){
+  #pluginGuide .guide-nav { gap:0 12px; justify-content:space-between; }
+  #pluginGuide label { grid-template-columns:1fr; gap:5px; }
+  #pluginGuide button { min-height:42px; }
+}

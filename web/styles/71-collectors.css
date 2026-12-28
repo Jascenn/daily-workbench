@@ -1,9 +1,78 @@
-/* 插件设置复用工作台的明暗主题颜色。 */
-#collectorSettings { width: min(34rem, calc(100% - 2rem)); max-height: 85vh; box-sizing: border-box; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:var(--radius-md); padding:1.25rem; }
-#collectorSettings::backdrop { background:rgba(10,16,30,.45); }
-.collector-heading, .collector-actions { display:flex; align-items:center; gap:.6rem; }
-.collector-heading { justify-content:space-between; margin-bottom:1rem; }
-#collectorSearch { display:block; width:100%; margin:.4rem 0 1rem; box-sizing:border-box; padding:.45rem; color:inherit; background:transparent; border:1px solid var(--line); }
-.collector-row { padding:.75rem 0; border-top:1px solid var(--line); }
-.collector-row p, #collectorMessage { font-size:var(--fs-base); margin:.35rem 0; }
-.collector-actions { flex-wrap:wrap; margin-top:.5rem; }
+/* [INPUT]: 工作台字阶、明暗主题、写作工具与采集包状态。
+   [OUTPUT]: 平铺插件列表、兼容要求和窄屏布局。
+   [POS]: 仅作用于插件库。
+   [PROTOCOL]: Update this header on change, then check AGENTS.md */
+#collectorSettings {
+  width:min(920px,calc(100% - 32px)); max-height:90vh; color:var(--ink); background:var(--card);
+  border:1px solid var(--line); border-radius:var(--radius-lg); padding:22px 26px 6px;
+  color-scheme:light; --collector-copper:#905a2e; --collector-green:#216c4a;
+}
+[data-theme="dark"] #collectorSettings { color-scheme:dark; --collector-copper:#dbaf7a; --collector-green:#81cba3; }
+#collectorSettings::backdrop { background:rgba(10,16,30,.43); }
+#collectorSettings button { cursor:pointer; font:inherit; background:none; color:inherit; padding:0; margin:0; border:0; }
+#collectorSettings button:disabled { opacity:.6; cursor:wait; }
+#collectorSettings svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+#collectorSettings :is(a,button):focus-visible { outline:2px solid var(--muted); outline-offset:2px; border-radius:var(--radius-xs); box-shadow:none; }
+.collector-heading,.collector-tools,.collector-find,#collectorFilters,.collector-actions,.collector-name,#collectorRefresh,.collector-details,.collector-status { display:flex; align-items:center; }
+.collector-heading { gap:18px; color:var(--muted); font-size:var(--fs-base); }
+#collectorTitle { margin:0 auto 0 0; color:var(--ink); font-size:var(--fs-2xl); font-weight:650; }
+#collectorRefresh { gap:6px; min-height:34px; }
+#collectorRefresh:hover,.collector-heading form:hover,.collector-details:hover { text-decoration:underline; text-underline-offset:4px; }
+.collector-tools { justify-content:space-between; gap:8px; margin:9px 0 0; border-bottom:1px solid var(--line); }
+#collectorFilters { gap:26px; }
+#collectorFilters button { white-space:nowrap; padding:15px 0 14px; color:var(--muted); border-bottom:2px solid transparent; margin-bottom:-1px; }
+#collectorFilters button[aria-pressed="true"] { color:var(--ink); border-color:currentColor; font-weight:600; }
+#collectorFilters button:hover { color:var(--ink); }
+#collectorFilters span { margin-left:2px; font-variant-numeric:tabular-nums; }
+.collector-find { width:235px; color:var(--muted); border:1px solid var(--line-strong); border-radius:var(--radius-sm); padding:0 10px; gap:7px; }
+.collector-find:focus-within { border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
+#collectorSearch { color:var(--ink); background:transparent; width:100%; height:33px; min-width:0; font:inherit; font-size:var(--fs-base); padding:0; border:0; outline:none; box-shadow:none; }
+#collectorSearch::placeholder { color:var(--muted); }
+.collector-row { display:grid; align-items:center; grid-template-columns:26px 1fr 126px 110px; gap:0 14px; padding:14px 0; }
+.collector-row+.collector-row { border-top:1px solid var(--line); }
+#collectorSettings .collector-icon { color:var(--muted); width:23px; height:23px; stroke-width:1.6; justify-self:center; }
+#collectorSettings [data-key=x] .collector-icon { color:var(--ink); }
+#collectorSettings [data-key=xhs] .collector-icon { color:light-dark(#a55348,#dc9185); }
+#collectorSettings [data-key=ai-collab] .collector-icon { color:light-dark(#466788,#8fb6da); }
+#collectorSettings [data-key=ai-rework] .collector-icon { color:var(--collector-copper); }
+#collectorSettings [data-key=ai-writing] .collector-icon { color:light-dark(#536b60,#96c7ad); }
+#collectorSettings [data-key=topics] .collector-icon { color:light-dark(#966e2e,#e0bc72); }
+.collector-name { gap:9px; line-height:1.4; }
+.collector-name a { font-weight:600; color:var(--ink); text-decoration:none; font-size:var(--fs-lg); }
+.collector-name a:hover,.collector-requirement a { text-decoration:underline; text-underline-offset:3px; }
+.collector-name span { font-size:var(--fs-sm); color:var(--muted); }
+.collector-copy p { color:var(--muted); margin:3px 0 0; font-size:var(--fs-base); }
+.collector-status { gap:8px; font-size:var(--fs-base); color:var(--muted); white-space:nowrap; }
+.collector-status::before { content:""; width:6px; height:6px; border-radius:var(--radius-full); background:currentColor; }
+.collector-status.needs-host { color:var(--collector-copper); }
+.collector-status.available { color:var(--collector-green); }
+.collector-actions { justify-content:flex-end; gap:13px; font-size:var(--fs-base); }
+#collectorSettings .collector-actions button { min-height:34px; white-space:nowrap; }
+#collectorSettings button:is([data-operation="install"],[data-operation="open"]) { border:1px solid var(--line); border-radius:var(--radius-sm); min-width:82px; }
+#collectorSettings [data-operation="install"]:hover { border-color:var(--muted); background:var(--bg); }
+#collectorSettings [data-operation]:not([data-operation="install"]):hover,.collector-empty button { text-decoration:underline; }
+.collector-details { gap:4px; }
+.collector-details[aria-expanded="true"] svg { transform:rotate(180deg); }
+.collector-requirement { grid-column:2/-1; border-left:2px solid var(--line); margin:10px 0 3px; padding:1px 0 1px 12px; line-height:1.75; overflow-wrap:anywhere; }
+.collector-requirement a { white-space:nowrap; }
+.collector-empty { text-align:center; padding:60px 0; color:var(--muted); }
+#collectorMessage:not(:empty) { color:var(--muted); padding:9px 0; font-size:var(--fs-sm); border-top:1px solid var(--line); }
+@media(max-width:760px) {
+  #collectorSettings { padding:16px 16px 4px; width:calc(100% - 20px); }
+  .collector-tools { flex-direction:column-reverse; align-items:stretch; gap:1px; margin-top:12px; }
+  .collector-find { width:auto; }
+  #collectorSearch { height:37px; font-size:var(--fs-lg); }
+  #collectorFilters { gap:16px; font-size:var(--fs-base); }
+  #collectorFilters button { padding:12px 0 11px; }
+  .collector-row { grid-template-columns:1fr auto; gap:6px 8px; padding:13px 0 9px; }
+  #collectorSettings .collector-icon { display:none; }
+  .collector-copy { grid-column:1/-1; }
+  .collector-actions { gap:18px; }
+  .collector-requirement { grid-column:1/-1; margin:0 0 6px; }
+  #collectorSettings button:is([data-operation="install"],[data-operation="open"]) { min-width:74px; }
+}
+@media(max-width:380px) {
+  #collectorFilters { gap:12px; font-size:var(--fs-sm); }
+  #collectorFilters span { margin-left:0; }
+  .collector-heading { gap:10px; }
+}

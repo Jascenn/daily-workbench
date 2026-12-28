@@ -1,11 +1,11 @@
 /* [INPUT]: 运营快照、页面状态和 readBriefSnapshot。
  * [OUTPUT]: 运营概览、内容表现与健康度视图。
- * [POS]: 在自媒体页展示已核实的小红书笔记时间。
+ * [POS]: 在自媒体页分别展示站点接入状态和账号数据。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 /* ---------- 运营健康分（0-100）+ 诊断规则 ----------
    数据全部来自已接通的通道，缺哪块就按 0 分计入并在明细里说明，不编数。
-   五个维度各 20 分：发布节奏 / 账号新鲜度 / 内容表现 / 站点可用 / 数据链路。 */
+   只计有监控目标的站点。各项满分 20 分，按有效项折算百分制。发布节奏 / 账号新鲜度 / 内容表现 / 站点可用 / 数据链路。 */
 function opHealth(){
   const out={score:0,dims:[],issues:[]};
   const socialPosts=(social&&social.posts)||[];
@@ -45,9 +45,8 @@ function opHealth(){
   // 4) 站点可用
   const sites=(webPresence&&webPresence.sites)||[];
   const okSites=sites.filter(s=>s.state==="ok").length;
-  const siteScore=sites.length?okSites/sites.length*20:20;
-  out.dims.push({name:"站点可用",score:Math.round(siteScore),max:20,
-    note:sites.length?`${okSites}/${sites.length} 个站点正常`:"未配置站点监控"});
+  if(sites.length)out.dims.push({name:"站点可用",score:Math.round(okSites/sites.length*20),max:20,
+    note:`${okSites}/${sites.length} 个站点正常`});
   // 5) 数据链路：最后一次同步距今
   let syncScore=20,syncNote="未同步";
   try{
@@ -59,7 +58,7 @@ function opHealth(){
     }
   }catch(e){}
   out.dims.push({name:"数据链路",score:Math.round(syncScore),max:20,note:syncNote});
-  out.score=out.dims.reduce((a,d)=>a+d.score,0);
+  out.score=Math.round(100*out.dims.reduce((a,d)=>a+d.score,0)/out.dims.reduce((a,d)=>a+d.max,0));
   // 诊断规则：只输出需要行动的（低分维度自带说明，不再另加重复文案）
   out.dims.forEach(d=>{ if(d.score<=d.max*0.5) out.issues.push({level:"warn",text:`${d.name}：${d.note}`}); });
   return out;
@@ -110,6 +109,13 @@ function focusMediaVerification(){
   });
 }
 function renderContent(){
+  $("mediaWeb").innerHTML=renderWebPresence(webPresence);
+  const webSummary=webPresenceStatus(webPresence);
+  const feed=webPresence?.blog;
+  const feedNote=feed?.feedUrl||feed?.latest?(feed.state==="down"?" · RSS 暂不可用":" · 已接入 RSS"):"";
+  if($("mediaWebBrief"))$("mediaWebBrief").textContent=webSummary.label+feedNote;
+  if($("mediaWebTag"))$("mediaWebTag").textContent=webPresence?.generatedAt&&webPresence.monitorState!=="off"?
+    "更新于 "+String(webPresence.generatedAt).slice(11,16):"";
   const focusAction=$("mediaFocusAction");
   if(!social){
     $("socialFresh").innerHTML=`<div class="media-context"><span class="media-context-label">数据不可用</span><span class="media-context-copy">${esc(socialErr||"没有自媒体快照")}</span></div>`;
@@ -117,7 +123,7 @@ function renderContent(){
     $("mediaFocusTitle").textContent="自媒体数据暂不可用";
     $("mediaFocusNote").textContent="先恢复只读数据快照，再进行今日发布核验。";
     if(focusAction){focusAction.hidden=true;focusAction.disabled=true;}
-    $("contentStats").innerHTML=""; $("mediaAccounts").innerHTML=secEmpty("没有账号数据"); $("mediaTrend").innerHTML=secEmpty("没有可用的发布趋势数据"); $("mediaTrendBrief").textContent="数据不可用"; $("mediaWeb").innerHTML=renderWebPresence(webPresence); $("mediaMatrix").innerHTML=secEmpty(socialErr);
+    $("contentStats").innerHTML=""; $("mediaAccounts").innerHTML=secEmpty("没有账号数据"); $("mediaTrend").innerHTML=secEmpty("没有可用的发布趋势数据"); $("mediaTrendBrief").textContent="数据不可用"; $("mediaMatrix").innerHTML=secEmpty(socialErr);
     $("mediaPosts").innerHTML=secEmpty("没有逐条数据"); $("mediaWeeklyRecap").innerHTML=""; $("mediaKnowledge").innerHTML=secEmpty("没有知识库快照");
     $("mediaEnhancements").innerHTML="";
     renderPredictions();
@@ -177,16 +183,6 @@ function renderContent(){
     ? `${accountIssue.length} 个平台待补数据 · ${accountIssue.join("、")}`
     : `${accounts.length} 个平台 · 数据均新鲜`;
   $("mediaPerf").innerHTML=renderMediaPerf(social);
-  $("mediaWeb").innerHTML=renderWebPresence(webPresence);
-  const webSites=(webPresence&&webPresence.sites)||[];
-  const webSiteOk=webSites.filter(x=>x.state==="ok").length;
-  const webSummary=webPresenceStatus(webPresence);
-  if($("mediaWebBrief")) $("mediaWebBrief").textContent=!webPresence ? "监控数据未加载"
-    : !webSites.length ? "站点待检测 · 博客已监控"
-    : webSummary.issues ? `${webSummary.label} · 博客已监控`
-    : webSiteOk===webSites.length ? "站点正常 · 博客已监控"
-    : `${webSiteOk}/${webSites.length} 个站点正常 · 博客已监控`;
-  $("mediaWebTag").textContent=webPresence?`每 5 分钟检测 · ${esc(String(webPresence.generatedAt||"").slice(11,16))}`:"每 5 分钟检测";
   if($("mediaAccountsTag")) $("mediaAccountsTag").textContent=social&&social.guest?"访客示例 · 未接入不写 0":"真实快照 · 未接入不写 0";
   if($("mediaPostsTag")) $("mediaPostsTag").textContent=social&&social.guest?"访客示例 · 成熟样本优先":
     ((social.analysis||[]).length?`${social.analysis.length} 条信号 · 成熟样本优先`:"暂无可核验信号");

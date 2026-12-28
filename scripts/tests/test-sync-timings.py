@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""分阶段同步耗时的解析与合并测试（不触发真实同步）。"""
+"""
+[INPUT]: 隔离快照与当前来源编号。
+[OUTPUT]: 验证分阶段同步耗时的解析与合并。
+[POS]: 不触发真实同步。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+"""
 import importlib.util
 import json
 import os
 import tempfile
+from unittest.mock import patch
 
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -54,10 +60,11 @@ original_rss = app._rss_read
 original_web_presence = app.WEB_PRESENCE
 try:
     app._rss_read = lambda: {"subscriptions": [{"name": "源 A"}, {"name": "源 B"}]}
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"HOME":tmp, "USERPROFILE":tmp}):
         app.WEB_PRESENCE = os.path.join(tmp, "web-presence.json")
         with open(app.WEB_PRESENCE, "w", encoding="utf-8") as f:
-            json.dump({"sites": [{"name": "站点 A", "state": "ok"}]}, f)
+            from server import web_sources
+            json.dump({"scope": web_sources.scope(web_sources.load()), "sites": [{"name": "站点 A", "state": "ok"}]}, f)
         steps = app._build_sync_steps(0, sample, {
             "earnings": [{"id": "e1"}],
             "projects": [{"id": "p1"}],

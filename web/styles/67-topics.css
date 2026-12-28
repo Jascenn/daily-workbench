@@ -1,0 +1,33 @@
+/*
+ * [INPUT]: 主站工作区令牌、写作子页和插件状态。
+ * [OUTPUT]: 隔离选题框、关键词和联网搜索入口、来源弹窗和手机入口布局。
+ * [POS]: 仅调整工具边界，插件内样式由插件包提供。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+#screenWriting [hidden]:is(#wrViewBar,#wrTopicsActions,#wrTopicsOnline,#wrTopicsView,#wrTopicsStatus){display:none!important}
+#screenWriting[data-topic-view] > :is(.workspace-head,.writing-summary,.grid){display:none}
+#wrViewBar{display:flex;gap:var(--space-5);border-bottom:1px solid var(--line);margin-bottom:var(--space-4)}
+#wrViewBar button{padding:10px 0;background:none;border:0;border-bottom:2px solid transparent;font:inherit;color:var(--muted);cursor:pointer}
+#wrViewBar button[aria-pressed="true"]{font-weight:600;color:var(--ink);border-color:currentColor}
+#wrTopicsActions{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;margin-bottom:var(--space-4)}
+#wrTopicsActions div{margin-right:auto}
+#wrTopicsActions h2{font-size:var(--fs-xl);margin:0}
+#wrDescription{margin:var(--space-1) 0 0;color:var(--muted);font-size:var(--fs-sm)}
+#wrTopicsFrame{min-width:0}
+#wrTopicsFrame iframe{display:block;width:100%;height:clamp(530px,calc(100dvh - 310px),1120px);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--card)}
+#collectorSettings .topic-options{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;margin-top:6px;font-size:var(--fs-sm);color:var(--muted)}
+#collectorSettings .topic-options button{padding:5px 0;text-decoration:underline;text-underline-offset:3px}
+#collectorSettings .topic-options button:hover{color:var(--ink)}
+#wrTopicsSource{max-width:min(480px,93vw);padding:var(--space-5);background:var(--card);color:var(--ink);
+ border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);overflow-wrap:anywhere}
+#wrTopicsSource a{margin-left:var(--space-3)}
+#wrTopicsSource::backdrop{background:color-mix(in srgb,var(--ink) 20%,transparent)}
+@media(max-width:760px){
+ #wrTopicsActions div{flex-basis:100%}
+ #wrTopicsActions button{font-size:var(--fs-sm);padding:7px 9px}
+ #wrTopicsFrame iframe{height:max(485px,calc(100dvh - 336px))}
+ #wrViewBar{margin-bottom:var(--space-2)}
+}
+@media(max-width:384px){
+ #wrTopicsActions:has(#wrTopicsOnline:not([hidden])) button{flex:1 1 40%}
+}

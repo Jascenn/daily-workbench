@@ -1,0 +1,15 @@
+/*
+ * [INPUT]: 原有 AI 协作卡片与复盘主屏。
+ * [OUTPUT]: 按启用的分项合并两段卡片边框，切换返工子页和复盘指标入口。
+ * [POS]: 组件内部样式留在返工模板，避免影响工作台的其他视图。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+#memoryHubCard:not([hidden]):has(+ #wbReworkHome:not([hidden],.weekly-only)){
+  margin-bottom:0;border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;
+}
+#wbReworkBook:not([hidden]) ~ *{display:none!important}
+/* 指标属于复盘主屏。返回主屏后继续沿用原来的展开状态。 */
+body:has(#screenReview:not([hidden]) > #wbReworkBook:not([hidden])) :is(#metricBtn,#metricsMenuBtn,#typeHint){display:none}
+#memoryHubCard[hidden],#wbReworkHome[hidden],#wbReworkBook[hidden],#wbReworkEntry[hidden]{display:none!important}
+#wbReworkHome{scroll-margin-top:76px}
+[data-theme="dark"] :is(#wbReworkHome,#wbReworkBook){--rework-red:#ff947d}

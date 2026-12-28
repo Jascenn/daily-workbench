@@ -1,6 +1,6 @@
 /*
  * [INPUT]: 本机账本、视图偏好、访客示例和晨间速览预读。
- * [OUTPUT]: 备忘、主题、访客切换、导入导出和命令面板。
+ * [OUTPUT]: 备忘、主题、访客切换与选题、工作流、AI 写作、协作及返工隔离、导入导出和命令面板。
  * [POS]: 退出演示时恢复本机视图，补读演示期间跳过的来源。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -31,6 +31,8 @@ function noteSaveState(txt,err){
 function toggleTheme(){const r=document.documentElement;r.setAttribute("data-theme",r.getAttribute("data-theme")==="dark"?"light":"dark");localStorage.setItem("theme",r.getAttribute("data-theme"));$("themeBtn").textContent=r.getAttribute("data-theme")==="dark"?"浅色":"深色";}
 function toggleGuest(){
   guest=!guest;
+  if(guest&&typeof wbGuide!=="undefined")wbGuide.reset();
+  if(SERVED){wbTopics.sync();wbFlows.sync();wbCollab.sync();wbWriting.sync();}
   if($("reviewShareOv")&&$("reviewShareOv").classList.contains("show")) closeOv("reviewShareOv");
   if(typeof cprState!=="undefined"){cprState.open=false;const p=$("clientPromptPanel");if(p)p.hidden=true;}
   if(guest){
@@ -318,6 +320,11 @@ let cmdItems=[],cmdActive=0;
 function cmdCommands(){
   const nav=TYPES.map(([id,label])=>({label:"跳到「"+label+"」",hint:"页签",run:()=>setType(id)}));
   const acts=guest?[]:[
+    ...(wbCollab.review()&&wbCollab.on("rework")?[{label:"AI 返工记录",hint:"直达",run:()=>wbRework.open()}]:[]),
+    ...(wbCollab.review()&&wbCollab.on("weekly")?[{label:"每周返工复盘",hint:"直达",run:()=>wbRework.open(true)}]:[]),
+    ...(wbWriting.active()?[{label:"创作中心 · 九步写作",hint:"直达",run:()=>wbWriting.open()}]:[]),
+    ...(wbCollab.hub()?[{label:"查看 AI 协作",hint:"直达",run:()=>wbCollab.open()}]:[]),
+    ...(wbFlows.allowed()?[{label:"打开工作流总览",hint:"直达",run:wbFlows.open}]:[]),
     {label:"打开微信批奏折",hint:"直达",run:()=>{setType("wechat");setWxView("brief");}},
     {label:"展开星球简报详版",hint:"直达",run:()=>{setType("zsxq");openZsxqDigestModal();}},
     {label:"记一笔收益",hint:"动作",run:openEarn},

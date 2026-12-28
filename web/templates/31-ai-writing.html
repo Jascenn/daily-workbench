@@ -1,0 +1,72 @@
+<!--
+[INPUT]: 写作包与工作台主题。由 64-ai-writing.js 连接本机稿件。
+[OUTPUT]: 写作设置、版本操作和九步创作中心。
+[POS]: 使用原生对话框。标题和正文只进入表单及纯文本节点。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+<dialog class="wb-package-options" id="awOptions" aria-labelledby="awName">
+  <div class="flow-line"><h2 id="awName">AI 写作</h2><form method="dialog"><button>关闭</button></form></div>
+  <fieldset id="awControls" aria-label="AI 写作设置"></fieldset>
+  <input id="awFile" type="file" accept=".json,application/json" hidden aria-label="选择 AI 写作声明包">
+  <div role="status" id="awNotice"></div>
+</dialog>
+<dialog id="awStudio" aria-labelledby="awHeading">
+  <div class="awTop">
+    <h2 id="awHeading">创作中心</h2>
+    <select aria-label="切换稿件" id="awList"></select>
+    <button type="button" data-aw="new">新建</button>
+    <button type="button" data-aw="close" aria-label="关闭创作中心">关闭</button>
+  </div>
+  <div id="awSteps" role="group" aria-label="九步写作"></div>
+  <div class="awWork">
+    <section id="awPaper" aria-labelledby="awTitle">
+      <div class="awRow"><h3 id="awTitle"></h3><span id="awPage"></span></div>
+      <div id="awFirst">
+        <label for="awSubject">稿件标题</label>
+        <input id="awSubject" maxlength="160" placeholder="这篇稿件要回答什么问题？" autocomplete="off">
+      </div>
+      <div id="awChannelBox" hidden>
+        <label for="awChannel">当前平台</label>
+        <select id="awChannel"></select>
+      </div>
+      <label for="awValue" id="awLabel"></label>
+      <textarea id="awValue" rows="6"></textarea>
+      <div id="awPlatforms" role="group" aria-label="目标平台"></div>
+      <div class="awRow awSub"><span id="awHint"></span><span id="awCount"></span></div>
+      <div class="awRow awTools">
+        <button type="button" data-aw="previous" hidden>查看上一版</button>
+        <button type="button" data-aw="clone">另存为新稿</button>
+      </div>
+    </section>
+    <aside id="awSide" aria-label="AI 写作协作">
+      <div class="awRow"><h3>AI 协作</h3><span>手动交接</span></div>
+      <div class="awRow awProvider">
+        <select id="awProvider" aria-label="提示词交给"><option>Codex</option><option>Claude Code</option><option>其他 AI</option></select>
+        <button type="button" class="awBtn" data-aw="copy">复制提示词</button>
+      </div>
+      <p class="awSub" id="awProviderHint"></p>
+      <details open id="awPromptBox">
+        <summary>查看或编辑本步提示词</summary>
+        <div id="awContext" role="group" aria-label="附带材料"></div>
+        <textarea id="awPrompt" rows="5" aria-label="本步提示词"></textarea>
+        <button type="button" data-aw="reset">恢复本步提示词</button>
+      </details>
+      <label for="awReply">粘贴 AI 结果</label>
+      <textarea id="awReply" rows="5" placeholder="对比原稿后再决定是否采纳。"></textarea>
+      <div id="awCompare" hidden><b>当前原稿</b><div id="awOriginal"></div></div>
+      <div class="awRow awTools">
+        <button type="button" class="awBtn" data-aw="adopt">采纳结果</button>
+        <button type="button" data-aw="compare">对比原稿</button>
+        <button type="button" data-aw="undo" hidden>撤销采纳</button>
+      </div>
+      <p class="awSub">未采纳的结果和临时提示词只保留到关闭窗口。</p>
+    </aside>
+  </div>
+  <div class="awBottom">
+    <span id="awMessage" role="status" aria-live="polite"></span>
+    <button type="button" data-aw="switch">AI 协作</button>
+    <button type="button" data-aw="prev">上一步</button>
+    <button type="button" data-aw="next">下一步</button>
+    <button type="button" data-aw="save" class="awBtn">保存到本机</button>
+  </div>
+</dialog>

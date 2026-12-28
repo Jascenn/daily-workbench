@@ -1,9 +1,34 @@
-  <!-- ── 类型：写作 ──────────────────────────────────────────────────────── -->
+<!-- [INPUT]: 写作快照、选题库和创作中心开关。
+     [OUTPUT]: 创作中心入口、写作与选题的视图切换、含联网搜索的工具栏和隔离页面容器。
+     [POS]: 工作台写作区，不改变主导航顺序。
+     [PROTOCOL]: Update this header on change, then check AGENTS.md -->
   <div class="screen workspace-screen" id="screenWriting" hidden>
+    <div id="wrViewBar" hidden role="group" aria-label="写作视图">
+      <button type="button" id="wrViewDocs" aria-pressed="true" onclick="wbTopics.view(false)">写作</button>
+      <button type="button" id="wrViewTopics" aria-pressed="false" onclick="wbTopics.view(true)">选题库</button>
+    </div>
+    <div id="wrTopicsActions" hidden>
+      <div><h2>选题库</h2><p id="wrDescription" role="status"></p></div>
+      <button class="btn ghost" type="button" onclick="wbTopics.action('keywords')">关键词管理</button>
+      <button id="wrTopicsOnline" hidden class="btn ghost" type="button" onclick="wbTopics.action('online')">联网搜索</button>
+      <button class="btn ghost" type="button" onclick="wbTopics.action('backup')">数据与备份</button>
+      <button class="btn" type="button" onclick="wbTopics.action('capture')">＋ 记灵感</button>
+    </div>
+    <section id="wrTopicsView" aria-label="选题库" hidden>
+      <p id="wrTopicsStatus" role="status"></p><div id="wrTopicsFrame"></div>
+      <dialog id="wrTopicsSource" aria-label="打开选题来源">
+        <strong>打开来源</strong><p></p>
+        <button class="btn ghost" type="button" onclick="this.parentNode.close()">取消</button>
+        <a rel="noopener noreferrer" target="_blank" onclick="this.parentNode.close()">在新标签页打开 ↗</a>
+      </dialog>
+    </section>
     <header class="workspace-head">
       <div><span class="workspace-eyebrow">写作 · 内容</span><h2>今天写什么</h2>
         <p>小说、公众号、Twitter 与知识星球统一进入 Obsidian 原生 Markdown；先选类型，再直接写正文。</p></div>
-      <div class="workspace-source"><b>Obsidian 创作/</b> + 旧小说项目</div>
+      <div class="workspace-cta">
+        <button type="button" class="btn" id="aiWritingEntry" hidden>创作中心</button>
+        <div class="workspace-source"><b>Obsidian 创作/</b> + 旧小说项目</div>
+      </div>
     </header>
     <section class="writing-summary" aria-label="写作进度摘要">
       <div id="wrFresh"></div>

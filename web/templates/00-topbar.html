@@ -1,6 +1,6 @@
 <!--
 [INPUT]: 品牌信息、导航、视图偏好和本机操作。
-[OUTPUT]: 工作台顶栏和更多菜单。
+[OUTPUT]: 工作台顶栏、工作流入口和更多菜单。
 [POS]: 偏好设置与重看教程各有独立入口。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 -->
@@ -21,6 +21,7 @@
     <nav class="actions" id="actions" aria-label="页面操作">
       <button class="btn primary" onclick="openEarn()">+ 记一笔</button>
       <button class="btn" id="syncTop" type="button" onclick="runSync()" aria-live="polite"><span class="sync-dot lead" id="syncDotTop" title="同步状态"></span>同步数据</button>
+      <button class="btn" id="workflowEntry" type="button" hidden>工作流</button>
       <details class="actionmenu">
         <summary class="btn ghost">更多 ▾</summary>
         <div class="morepanel">

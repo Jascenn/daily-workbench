@@ -1,8 +1,8 @@
 /*
- * [INPUT]: 服务端访问状态、本机偏好与晨间速览预读
+ * [INPUT]: 服务端访问状态、本机偏好、选题、工作流、AI 协作与写作插件与晨间速览预读
  * [OUTPUT]: 本机首次教程通过后才加载业务数据、恢复视图和启动轮询
  * [POS]: 工作台启动入口
- * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 /* ---------- polling (online mode) ---------- */
 async function poll(){
@@ -34,6 +34,10 @@ async function poll(){
 /* ---------- keyboard ---------- */
 document.addEventListener("keydown",e=>{
   if(!workbenchReady) return;
+  if($("memoryHubDrawerOv")?.classList.contains("show")){
+    if(e.key==="Escape"){e.preventDefault();closeMemoryHubDrawer();}
+    return;
+  }
   if($("writingEditorOv")&&$("writingEditorOv").classList.contains("show")){
     if((e.metaKey||e.ctrlKey)&&(e.key==="s"||e.key==="S")){
       e.preventDefault();
@@ -106,6 +110,8 @@ let workbenchReady=false;
   // 微信、选题雷达与星球简报后台静默预取：不阻塞总览首屏，加载回来后同步点亮微信角标与「晨间速览」卡片。
   setTimeout(preloadMorningBrief,1200);
   setType(curType);      // 应用上次选的类型；同时补齐 aria-pressed 与各屏 hidden
+  if(SERVED&&!guest)wbTopics.sync(true);
+  if(SERVED){wbFlows.boot();wbCollab.boot();wbWriting.boot();}
   renderWorldClock();
   syncWorldClockControls();
   restoreFocusTimer();
