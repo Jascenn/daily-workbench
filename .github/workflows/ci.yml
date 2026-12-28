@@ -39,6 +39,10 @@ jobs:
 
       - name: Run logic suite
         run: node scripts/tests/test-workbench-logic.mjs
+      - name: Check collaboration and workflow interfaces
+        run: |
+          node scripts/tests/test-memory-hub-ui.mjs
+          node scripts/tests/test-workflow-watch.mjs
 
   python:
     name: Python compile check
@@ -56,6 +60,11 @@ jobs:
           python3 -m json.tool server/mcporter.lock.json > /dev/null
           python3 scripts/tests/test-first-run.py
       - run: python3 scripts/tests/test-standard-collectors.py
+      - name: Check plugin compatibility without external accounts
+        run: |
+          for suite in topics topic-search workflows memory-hub rework ai-writing writing-store workbench-build; do
+            python3 "scripts/tests/test-$suite.py"
+          done
       - run: python3 scripts/build-workbench.py --check --lint-css
       - run: python3 -m py_compile app.py server/*.py scripts/build-workbench.py scripts/sync/*.py scripts/sync/social/*.py scripts/tools/*.py scripts/tests/*.py
       - run: bash -n scripts/sync-now.sh scripts/sync/daily-sync.sh scripts/tools/*.sh scripts/diagnostics/*.sh

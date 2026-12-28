@@ -1,8 +1,8 @@
 """
 [INPUT]: 随包清单和采集器、官方目录固定提交与本机数据库。
-[OUTPUT]: 初始化标准配置，发现、安装和启停兼容的官方采集包。
+[OUTPUT]: 管理标准采集包，配套插件版本单独缓存。
 [POS]: 供插件设置与初始化共用。按来源传入 X 用户名或临时小红书连接。
-[PROTOCOL]: Update this header on change, then check GEMINI.md
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 from contextlib import closing, contextmanager, nullcontext
 import os
@@ -53,16 +53,29 @@ def database():
         db.execute("CREATE TABLE IF NOT EXISTS catalog(id TEXT PRIMARY KEY, manifest_sha TEXT, manifest TEXT, code_sha TEXT)")
         db.execute("CREATE TABLE IF NOT EXISTS installed_specs(id TEXT PRIMARY KEY, manifest TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS first_run(id INTEGER PRIMARY KEY, mode TEXT, account TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS companion_snapshot(slot INTEGER PRIMARY KEY, versions TEXT NOT NULL)")
         yield db
+
+
+def _companion_snapshot(db):
+    cached = db.execute("SELECT versions FROM companion_snapshot WHERE slot=1").fetchone()
+    return json.loads(cached[0]) if cached else official_catalog.BUNDLED_COMPANIONS
+
+
+def companions():
+    with database() as db:
+        return official_catalog.companion_rows(_companion_snapshot(db))
 
 
 def refresh_catalog():
     with database() as db:
         cached = {sha: json.loads(raw) for sha, raw in db.execute("SELECT manifest_sha,manifest FROM catalog")}
-    entries = official_catalog.discover(cached)
+        previous = _companion_snapshot(db)
+    entries, snapshot = official_catalog.discover(cached, previous)
     with database() as db:
         db.execute("DELETE FROM catalog")
         db.executemany("INSERT INTO catalog VALUES(?,?,?,?)", entries)
+        db.execute("INSERT OR REPLACE INTO companion_snapshot VALUES(1,?)", (json.dumps(snapshot),))
 
 
 def inventory():
@@ -86,7 +99,13 @@ def active_packages():
         return [(key, json.loads(raw) if raw else manifest(key), code) for key, raw, code in rows]
 
 
+def _check_target(key):
+    if not official_catalog.PACKAGE_ID.fullmatch(key) or key in official_catalog.COMPANIONS:
+        raise ValueError("此插件不支持通过标准采集器安装或管理。")
+
+
 def install(key):
+    _check_target(key)
     with database() as db:
         if db.execute("SELECT 1 FROM packages WHERE id=? AND code IS NOT NULL", (key,)).fetchone():
             return
@@ -117,6 +136,7 @@ def change(key, action):
     if action == "install":
         install(key)
         return
+    _check_target(key)
     if action not in ("enable", "disable", "uninstall"):
         raise ValueError("插件操作无效。")
     with database() as db:

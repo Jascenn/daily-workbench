@@ -1,3 +1,9 @@
+<!--
+[INPUT]: 总览与本机插件状态。
+[OUTPUT]: 账本、当日行动、AI 协作、返工记录和每周复盘。
+[POS]: 总览页容器，协作及返工入口随插件权限变化。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
   <div class="screen workspace-screen" id="screenLedger">
   <header class="workspace-head">
     <div><span class="workspace-eyebrow">总览 · 今日</span><h2>先推进最重要的事，再看经营证据</h2>
@@ -19,6 +25,8 @@
       <div class="morning-grid" id="morningBriefGrid"></div>
     </details>
   </section>
+  <section class="card mhub-card" id="memoryHubCard" hidden tabindex="-1" aria-label="AI 协作任务单"></section>
+  <div id="wbReworkHome" hidden></div>
   <section class="card todaystrip" aria-label="打卡与备忘">
     <div class="ts-streak">
       <div class="hlab">打卡 · 连续记录</div>

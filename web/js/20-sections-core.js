@@ -1,8 +1,8 @@
 /*
- * [INPUT]: 工作台会话与快照接口
- * [OUTPUT]: 读取启动页面偏好、各视图快照和晨间速览的来源状态
+ * [INPUT]: 工作台同源会话、访客状态与快照接口
+ * [OUTPUT]: 读取启动页面偏好、各视图快照、选题库与晨间速览的来源状态
  * [POS]: 内容视图共用数据层
- * [PROTOCOL]: Update this header on change, then check GEMINI.md
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 /* ---------- 功能类型区（资讯 / 写作 / 复盘） ----------
    数据来自 /sections.json：一份**只读派生快照**，由 scripts/sync/sections.py 从 Obsidian 插件
@@ -408,21 +408,27 @@ function freshBar(f,label,compact){
 }
 
 async function loadSections(){
+  if(guest)return;
   if(sectionsLoading) return sectionsLoading;
   sectionsLoading=(async()=>{
   // 在线先读服务（唯一真源）；读不到再退本地快照，并**把"退到了哪一份"说出来**。
   // 静默拿旧快照冒充最新，是这个工作台已经踩过两次的坑（离线页过期、令牌 401 用缓存）。
-  if(SERVED && TOKEN){
+  // 直接打开插件链接时，已登录会话由同源 Cookie 提供。由服务端判断访问权限。
+  if(SERVED){
     try{
       const r=await fetch(SECTIONS_API,{cache:"no-store"});
-      if(r.ok){ sections=await r.json(); secErr="";
+      if(guest)return;
+      if(r.ok){
+        const snapshot=await r.json();
+        if(guest)return;
+        sections=snapshot; secErr="";secNote="";
         try{localStorage.setItem("wb_sections",JSON.stringify(sections));}catch(e){}
         return; }
       secErr = (r.status===404)
         ? "服务端还没有 sections.json。在终端跑一次：python3 scripts/sync/sections.py --write"
         : "读取类型区失败：HTTP "+r.status;
-    }catch(e){ secErr="服务未响应："+e.message; }
-  }else if(SERVED&&!TOKEN){ secErr="链接里没有访问令牌，读不到类型区数据。"; }
+    }catch(e){ if(guest)return;secErr="服务未响应："+e.message; }
+  }
   try{
     const t=localStorage.getItem("wb_sections");
     if(t){ sections=JSON.parse(t);
@@ -638,6 +644,8 @@ function renderTypeBar(){
     if(curType==="project"){
       const ps=(state&&state.projectsSource&&state.projectsSource.name)||"项目管理";
       txt=ps+" · Notion 可回写 · "+((state&&state.projects)||[]).length+" 个"+(guest?"示例":"真实")+"项目";
+    }else if(curType==="writing"&&!guest&&$("wrTopicsView")?.hidden===false){
+      txt="选题库 · 选题与素材保存在本机";
     }else if(curType==="content"){
       const g=social&&social.generatedAt?String(social.generatedAt).replace("T"," ").slice(0,16):"—";
       txt=guest?("访客模式 · 自媒体数据为虚构示例 · 快照生成 "+g)
@@ -653,7 +661,7 @@ function renderTypeBar(){
     }  // 本地试验区：自定义提示，不读 sections.json
     else{
       const s=secOf(curType);
-      if(!s){ txt=secErr||"类型区数据未加载"; if(secErr) warn=true; }
+      if(!s){ txt=secErr||(sections?"暂无此页快照":"类型区数据未加载"); if(secErr) warn=true; }
       else{
         const f=s.freshness||{};
         warn=!!f.stale;
@@ -705,7 +713,7 @@ function setType(k){
       || (k==="wechat"&&!wechat)
       || (["news","writing","review"].includes(k)&&!sections)){
     renderSections();
-    loadPageData(k).then(()=>{if(curType===k){renderSections();renderWechatBadge();renderMetricToggle();}}).catch(()=>{});
+    loadPageData(k).then(()=>{if(curType===k){renderSections();renderTypeBar();renderMetricToggle();}}).catch(()=>{});
   }else{
     renderSections();
   }
@@ -965,7 +973,8 @@ function renderSections(){
   const s=secOf(curType);
   const box=$({news:"newsFresh",writing:"wrFresh",review:"rvFresh"}[curType]);
   if(!s){
-    if(box) box.innerHTML=secEmpty(secErr);
+    if(box) box.innerHTML=sections&&!secErr
+      ? '<div class="fresh"><span class="fnote">暂无此页快照</span></div>' :secEmpty(secErr);
     return;
   }
   if(box) box.innerHTML=freshBar(s.freshness,undefined,curType==="news"||curType==="writing")+

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 [INPUT]: 本机 HTTP 请求、会话和可选的 --open 参数。
-[OUTPUT]: 启动环回服务，分发初始化及业务请求。
+[OUTPUT]: 启动环回服务，分发初始化、选题库及可选的定时搜索、AI 写作、协作与返工、只读工作流及业务请求。
 [POS]: 服务入口，绑定成功后才打开浏览器。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -385,7 +385,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if p == "/api/setup":
             from server.first_run import handle
             return handle(self)
-        if p == "/api/plugins":
+        if p == "/api/memory-hub":
+            from server import memory_hub
+            return memory_hub.handle(self)
+        if p in ("/api/workflows", "/api/workflows/changes"):
+            from server.workflows import handle_workflows
+            return handle_workflows(self, summary=p.endswith("/changes"))
+        if p == "/api/rework":
+            from server.rework import handle_rework
+            return handle_rework(self, write=False)
+        if p in ("/api/plugins", "/api/plugins/workflows", "/api/plugins/collab", "/api/plugins/rework", "/api/plugins/writing", "/api/plugins/writing/drafts") or p.startswith("/api/plugins/topics/") or p == "/api/plugins/topics":
             from server.routes_collectors import handle
             return handle(self)
         if p in ("/data.json", "/api/data"):
@@ -932,6 +941,11 @@ if __name__ == "__main__":
             import webbrowser
             webbrowser.open(f"http://127.0.0.1:{PORT}/")
         try:
+            # 只在用户明确开启自动采集后才访问已启用的会话来源。
+            from server.rework import start_scanner
+            start_scanner()
+            from server.topic_search import start as start_topic_search
+            start_topic_search()
             httpd.serve_forever()
         except KeyboardInterrupt:
             print("工作台已退出。")

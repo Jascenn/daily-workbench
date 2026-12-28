@@ -1,8 +1,16 @@
+<!--
+[INPUT]: 复盘库和已启用的返工插件。
+[OUTPUT]: 复盘页和独立的返工记录入口。
+[POS]: 复盘页容器，切换时保留知识库状态。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
   <div class="screen workspace-screen" id="screenReview" hidden>
+    <div id="wbReworkBook" hidden></div>
     <header class="workspace-head">
       <div><span class="workspace-eyebrow">复盘 · 知识</span><h2>把过去的经验重新拿出来用</h2>
         <p>先按主题看分布，再进入具体记录；时间未知的内容也不会被静默丢掉。</p></div>
       <div class="workspace-cta">
+        <button class="btn" id="wbReworkEntry" type="button" hidden>AI 返工记录</button>
         <button class="btn primary sm" type="button" onclick="openReviewShareModal('share')">导出分享页</button>
         <button class="btn ghost sm" type="button" onclick="openReviewShareModal('prompt')">复制复盘提示词</button>
         <div class="workspace-source"><b>Obsidian</b> · 调试经验库</div>

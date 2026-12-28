@@ -1,3 +1,9 @@
+<!--
+[INPUT]: 本地工作台业务状态与插件设置。
+[OUTPUT]: 编辑、导出和插件管理弹窗及文件选择入口。
+[POS]: 包含 AI 写作副本入口、AI 协作设置、回执阅读抽屉和工作流设置。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
 <!-- ── 写作编辑器：正文仍是 Obsidian Markdown，工作台只负责编辑、预览与安全保存 ── -->
 <div class="ov" id="writingEditorOv">
   <article class="modal writing-editor-dialog" id="writingEditorDialog" data-view="edit"
@@ -12,6 +18,7 @@
         </div>
       </div>
       <div class="writing-editor-head-actions">
+        <button type="button" class="btn ghost" id="aiWritingImport" hidden>带副本到创作中心</button>
         <a class="writing-action-secondary" id="writingEditorObsidian" href="#"
           target="_blank" rel="noopener noreferrer">在 Obsidian 中打开</a>
         <button class="writing-editor-close" type="button" aria-label="关闭写作编辑器"
@@ -409,13 +416,69 @@
   </div>
 </div>
 
+<!-- [INPUT]: 公开版插件清单及兼容要求。[OUTPUT]: 插件筛选与安装入口。[POS]: 插件设置。
+     [PROTOCOL]: Update this header on change, then check AGENTS.md -->
+<!-- ── AI 协作任务单 / 交接单右侧阅读抽屉 ── -->
+<div class="mhub-drw-ov" id="memoryHubDrawerOv" aria-hidden="true">
+  <aside class="mhub-drw-panel" role="dialog" aria-modal="true" aria-labelledby="memoryHubDrawerTitle">
+    <div class="mhub-drw-head">
+      <div class="mhub-drw-head-main">
+        <div class="mhub-drw-eyebrow" id="memoryHubDrawerEyebrow"></div>
+        <h3 class="mhub-drw-title" id="memoryHubDrawerTitle"></h3>
+      </div>
+      <button class="mhub-drw-close" type="button" id="memoryHubDrawerClose" aria-label="关闭">×</button>
+    </div>
+    <div class="mhub-drw-body" id="memoryHubDrawerBody"></div>
+    <div class="mhub-drw-foot">
+      <span class="mhub-drw-id" id="memoryHubDrawerId"></span>
+      <div class="mhub-drw-acts">
+        <button class="mhub-btn-lite" type="button" id="memoryHubDrawerCopyPrompt">复制催办指令</button>
+        <button class="mhub-btn-lite" type="button" id="memoryHubDrawerCopyId">复制编号</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<dialog class="wb-package-options" id="collabOptions" aria-labelledby="collabTitle">
+  <div class="flow-line">
+    <h2 id="collabTitle">AI 协作</h2>
+    <form method="dialog"><button>关闭</button></form>
+  </div>
+  <fieldset id="collabBody" aria-label="AI 协作配置"></fieldset>
+  <input type="file" id="collabFile" accept=".json,application/json" hidden aria-label="选择 AI 协作声明包">
+  <div id="collabMessage" role="status"></div>
+</dialog>
+
+<dialog class="wb-package-options" id="workflowOptions" aria-labelledby="flowTitle">
+  <div class="flow-line">
+    <h2 id="flowTitle">工作流总览</h2>
+    <form method="dialog"><button>关闭</button></form>
+  </div>
+  <fieldset id="flowBody" aria-label="工作流配置"></fieldset>
+  <input type="file" id="flowPackageFile" accept=".json,application/json" hidden aria-label="选择工作流声明包">
+  <div id="flowMessage" role="status"></div>
+</dialog>
+
 <dialog id="collectorSettings" aria-labelledby="collectorTitle">
-  <div class="collector-heading"><h2 id="collectorTitle">插件设置</h2><form method="dialog"><button class="btn ghost">关闭</button></form></div>
-  <label for="collectorSearch">搜索插件</label>
-  <input type="search" id="collectorSearch" placeholder="名称或用途">
-  <button class="btn ghost" id="collectorRefresh" type="button">刷新官方插件库</button>
+  <div class="collector-heading">
+    <h2 id="collectorTitle">插件库</h2>
+    <button id="collectorRefresh" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>刷新目录</span></button>
+    <form method="dialog"><button>关闭</button></form>
+  </div>
+  <div class="collector-tools">
+    <div id="collectorFilters" role="group" aria-label="按兼容性筛选">
+      <button type="button" data-filter="all" aria-pressed="true">全部 <span>0</span></button>
+      <button type="button" data-filter="available" aria-pressed="false">可安装 <span>0</span></button>
+      <button type="button" data-filter="companion" aria-pressed="false">需配套工作台 <span>0</span></button>
+    </div>
+    <label class="collector-find" for="collectorSearch">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5 5"/></svg>
+      <input type="search" id="collectorSearch" aria-label="搜索插件" placeholder="搜索名称或用途" autocomplete="off">
+    </label>
+  </div>
   <div id="collectorRows"></div>
-  <p id="collectorMessage" role="status"></p>
+  <input type="file" id="topicReleaseFile" accept=".json,application/json" hidden aria-label="选择选题库安装文件">
+  <div id="collectorMessage" role="status"></div>
 </dialog>
 
 <!-- ── 复盘可分享产物与无 API 脱敏提示词弹窗 ── -->

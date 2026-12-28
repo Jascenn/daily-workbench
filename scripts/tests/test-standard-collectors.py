@@ -1,8 +1,8 @@
 """
 [INPUT]: 临时用户目录、标准采集包与旧版快照格式。
-[OUTPUT]: 验证独立启停、重装校验及离线周汇总。
+[OUTPUT]: 验证安装、离线周汇总和配套插件兼容边界。
 [POS]: 标准插件的本地回归入口。
-[PROTOCOL]: Update this header on change, then check GEMINI.md
+[PROTOCOL]: Update this header on change, then check AGENTS.md
 """
 import base64
 import hashlib
@@ -49,6 +49,63 @@ class StandardCollectorsTest(unittest.TestCase):
         env = patch.dict(os.environ, {"HOME": folder.name})
         env.start()
         self.addCleanup(env.stop)
+
+    def test_companions_are_read_only(self):
+        self.assertEqual([i["id"] for i in packages.inventory()], ["x", "xhs"])
+        self.assertEqual(len(packages.companions()), 5)
+        for key in [*official_catalog.COMPANIONS, "lingyi/topics"]:
+            for operation in ("install", "enable", "disable", "uninstall"):
+                with self.assertRaises(ValueError):
+                    packages.change(key, operation)
+        self.assertEqual(len(packages.active_packages()), 2)
+
+    def test_updated_companion_is_metadata_only(self):
+        responses = catalog_fixture()
+        tree = next(iter(responses.values()))
+        new = dict(id="lingyi/topics", format="daily-workbench.topics/1", version="1.3.0",
+                   html="ignore-html", name="ignore-name")
+
+        def publish_row():
+            raw = json.dumps(new).encode()
+            sha = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            tree["tree"] = [dict(path="topics.wbplugin.json", type="blob", mode="100644", sha=sha, size=len(raw))]
+            responses[f"/repos/{official_catalog.REPO}/git/blobs/{sha}"] = {
+                "encoding": "base64", "size": len(raw), "content": base64.b64encode(raw).decode()}
+
+        with patch.object(official_catalog, "fetch", side_effect=responses.__getitem__) as fetch:
+            publish_row()
+            packages.refresh_catalog()
+            packages.refresh_catalog()
+            self.assertEqual(fetch.call_count, 3)  # 两次目录，版本未变时不再读取包。
+            self.assertEqual(packages.companions()[0]["version"], "1.3.0")
+            self.assertNotIn("ignore-", json.dumps(packages.companions()))
+            with packages.database() as db:
+                self.assertNotIn("ignore-", db.execute("SELECT versions FROM companion_snapshot").fetchone()[0])
+            new["id"] = "other"
+            publish_row()
+            with self.assertRaises(ValueError):
+                packages.refresh_catalog()
+            self.assertEqual(packages.companions()[0]["version"], "1.3.0")
+            tree["tree"].clear()
+            packages.refresh_catalog()
+            self.assertEqual(packages.companions(), [])
+
+    def test_catalog_network_failure_preserves_local_state(self):
+        packages.change("x", "disable")
+        before = (packages.inventory(), packages.companions())
+        with patch.object(official_catalog, "fetch", side_effect=TimeoutError):
+            with self.assertRaises(TimeoutError):
+                packages.refresh_catalog()
+        self.assertEqual(before, (packages.inventory(), packages.companions()))
+
+    def test_companion_cannot_be_reclassified_by_name(self):
+        responses = catalog_fixture()
+        tree = next(iter(responses.values()))
+        for entry in tree["tree"]:
+            entry["path"] = entry["path"].replace("sample-feed/", "ai-collab/")
+        with patch.object(official_catalog, "fetch", side_effect=responses.__getitem__):
+            packages.refresh_catalog()
+        self.assertEqual([r["id"] for r in packages.inventory()], ["x", "xhs"])
 
     def test_discovered_package_lifecycle(self):
         responses = catalog_fixture()

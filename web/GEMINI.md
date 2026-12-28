@@ -45,6 +45,18 @@
 
 [PROTOCOL]: Update this header on change, then check GEMINI.md
 
-- `js/86-collectors.js` 和 `styles/71-collectors.css` 提供更多菜单中的官方目录搜索、刷新和本机插件开关。
+- `js/86-collectors.js` 和 `styles/71-collectors.css` 配合 templates/90-modals.html。按兼容性筛选。采集包可安装或停用。配套插件只显示使用说明和要求。选题库支持更新、从文件升级和恢复。
+- `js/52-task-receipts.js` 区分结单、验收和交付。缺少数据时不推算成功率。
+- `js/53-memory-hub.js` 与 `styles/55-memory-hub.css` 提供总览卡片、筛选、分析和只读抽屉。模板位于 10-screen-ledger.html 与 90-modals.html。
+- `js/87-collab.js` 处理协作和返工的安装、分项开关以及 #collab 和 #collab-analysis 入口。停用后取消读取并清空页面。插件设置复用 `styles/56-workflows.css`。
+- `templates/51-rework.html`、`styles/54-rework.css` 和 `js/54-rework.js` 提供 #rework 和 #rework-weekly。总览和复盘分别挂在 10-screen-ledger.html 与 50-screen-review.html 的独立容器。权限变化或切换访客时移除旧数据。待确认和示例均不计入周报。
+- `js/56-workflows.js`、`styles/56-workflows.css` 和 templates/90-modals.html 提供版本、来源、视图设置以及顶栏入口。`js/56-flow-tracker.js` 只比较匿名标识。
+- `workflows.html` 和 `workflow-notices.js` 由只读路由按需装入独立沙箱。清单不进入工作台静态文件。访客模式卸载页面。
+- `js/64-ai-writing.js` 接入插件目录、分项和 #ai-writing。写作页提供创作中心入口。原编辑器仅传入作者手选的副本。
+- `js/65-writing-workspace.js` 驱动九步手写和手动交接。初稿与润色共用正文，按平台保留改写。保存后回读，关闭时释放临时内容。
+- `templates/31-ai-writing.html` 与 `styles/64-ai-writing.css` 定义设置、稿件和步骤栏。桌面并排校对，手机切换稿件和协作。
+- `js/67-topics.js` 和 `styles/67-topics.css` 在 templates/30-screen-writing.html 内展示选题库。页面校验摘要后才挂载。访客模式卸载沙箱。开始写作只预填标题。js/20-sections-core.js 支持同源会话下直接打开插件页，访客模式忽略迟到的快照，选题视图提示本机存储。1.3.0 起显示联网搜索入口，设置定时计划前先保存分组。
 
 偏好设置允许调整顶层页签顺序和显示。时间页按浏览器默认专注时长初始化空计时器。
+
+[PROTOCOL]: Update this header on change, then check AGENTS.md
