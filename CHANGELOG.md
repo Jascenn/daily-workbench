@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- 官网页脚保留 2026 年作为起始年，结束年份随访问日期自动更新。
+
 - 网站、RSS 与 Search Console 改为首次使用时自行配置。「仅同步网站」不依赖 Notion。网站设置和服务账号放在公开版独立目录。更换来源或移除密钥后隐藏旧结果。
 - 新词、访问量、AI 用量和模型探测按配置启用。取消预置的站点、面板账号和历史数值。未接入的网站不计入运营评分。
 

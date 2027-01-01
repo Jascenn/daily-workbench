@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  [INPUT] 安装包发布地址、官网教程视频和主题样式。
+  [INPUT] 安装包发布地址、官网教程视频、主题样式和浏览器时钟。
   [OUTPUT] 工作台介绍、下载安装、视频教程与更新入口。
   [POS] 公开官网首页，安装帮助支持片段链接。
   [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -718,7 +718,7 @@ node scripts/tests/test-workbench-logic.mjs</pre>
       </div>
     </div>
     <div class="foot-bottom">
-      <span>© 2026 LingYi · 每日工作台（workbench.lingyi.tools）· v1.8.0</span>
+      <span>© <span id="copyright-years">2026</span> LingYi · 每日工作台（workbench.lingyi.tools）· v1.8.0</span>
       <span>本地优先 · 零云端依赖 · 数据归你自己</span>
     </div>
   </div>
@@ -734,6 +734,9 @@ node scripts/tests/test-workbench-logic.mjs</pre>
 </div>
 
 <script>
+const copyrightYear = new Date().getFullYear();
+if (copyrightYear > 2026) document.getElementById('copyright-years').textContent = `2026–${copyrightYear}`;
+
 const SHOTS = {
   overview: { src: "screenshots/overview.png", cap: "<b>总览</b> · 今日先做三件事、晨间速览（微信/雷达/星球）、经营 KPI 与月度目标" },
   wechat:   { src: "screenshots/wechat.png",   cap: "<b>微信 · 批奏折</b> · 双列发丝线归并待办/商机/咨询/群选题，支持进展 Diff 与只读三口吻草稿" },
